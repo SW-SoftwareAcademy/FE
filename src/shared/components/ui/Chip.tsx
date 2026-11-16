@@ -1,0 +1,39 @@
+import { X } from "lucide-react-native";
+import { Pressable } from "react-native";
+import Text from "@/shared/components/ui/Text";
+import { colors } from "@/shared/theme/colors";
+
+interface ChipProps {
+  label: string;
+  selected?: boolean;
+  onPress?: () => void;
+  onRemove?: () => void;
+}
+
+export default function Chip({ label, selected = false, onPress, onRemove }: ChipProps) {
+  if (onRemove) {
+    return (
+      <Pressable
+        onPress={onRemove}
+        className="h-8 flex-row items-center gap-1 rounded-full bg-tint px-4"
+        accessibilityLabel={`${label} 필터 해제`}
+      >
+        <Text className="font-medium text-[13px] text-sub">{label}</Text>
+        <X size={14} color={colors.sub} />
+      </Pressable>
+    );
+  }
+
+  return (
+    <Pressable
+      onPress={onPress}
+      className={`h-[34px] items-center justify-center rounded-full border px-3.5 ${
+        selected ? "border-navy bg-navy" : "border-line bg-card"
+      }`}
+    >
+      <Text className={`text-[13px] ${selected ? "font-bold text-card" : "font-medium text-ink"}`}>
+        {label}
+      </Text>
+    </Pressable>
+  );
+}
