@@ -1,18 +1,21 @@
 import { Image } from "expo-image";
+import { router } from "expo-router";
 import { ChevronRight } from "lucide-react-native";
 import { Pressable, View } from "react-native";
 import OpenItemKindLabel from "@/features/news/components/OpenItemKindLabel";
 import type { OpenItem } from "@/features/news/types";
+import { SURVEYS } from "@/features/survey/api/surveyMock";
+import { useMySurveyQuantity } from "@/features/survey/store/surveyResponseStore";
 import Text from "@/shared/components/ui/Text";
 import { colors } from "@/shared/theme/colors";
 
-const describe = (item: OpenItem) =>
+const describe = (item: OpenItem, respondentCount?: number, requestedQuantity?: number) =>
   item.kind === "survey"
-    ? `${item.artistName} · ${item.respondentCount}명이 ${item.requestedQuantity}개를 원해요`
+    ? `${item.artistName} · ${respondentCount}명이 ${requestedQuantity}개를 원해요`
     : `${item.artistName} · ${item.currentQuantity} / ${item.goalQuantity}개`;
 
-function OpenItemAction({ item }: { item: OpenItem }) {
-  if (item.kind === "survey" && item.responded) {
+function OpenItemAction({ item, responded }: { item: OpenItem; responded: boolean }) {
+  if (item.kind === "survey" && responded) {
     return (
       <View className="flex-row items-center">
         <Text className="font-medium text-[12px] text-navy">응답 완료</Text>
@@ -42,8 +45,23 @@ function OpenItemAction({ item }: { item: OpenItem }) {
 }
 
 export default function OpenItemRow({ item }: { item: OpenItem }) {
+  const myQuantity = useMySurveyQuantity(item.id);
+  const isSurvey = item.kind === "survey";
+  const survey = isSurvey ? SURVEYS.find((candidate) => candidate.id === item.id) : undefined;
+  const respondentCount = survey
+    ? survey.baseRespondentCount + (myQuantity > 0 ? 1 : 0)
+    : item.respondentCount;
+  const requestedQuantity = survey ? survey.baseQuantity + myQuantity : item.requestedQuantity;
+
   return (
-    <Pressable className="h-[76px] flex-row items-center gap-3.5 px-5">
+    <Pressable
+      onPress={
+        isSurvey
+          ? () => router.push({ pathname: "/surveys/[surveyId]", params: { surveyId: item.id } })
+          : undefined
+      }
+      className="h-[76px] flex-row items-center gap-3.5 px-5"
+    >
       <View className="h-16 w-16 overflow-hidden rounded-[10px] bg-tint">
         <Image source={item.image} style={{ width: 64, height: 64 }} contentFit="contain" />
       </View>
@@ -56,10 +74,10 @@ export default function OpenItemRow({ item }: { item: OpenItem }) {
           {item.title}
         </Text>
         <Text className="text-[13px] text-sub" numberOfLines={1}>
-          {describe(item)}
+          {describe(item, respondentCount, requestedQuantity)}
         </Text>
       </View>
-      <OpenItemAction item={item} />
+      <OpenItemAction item={item} responded={isSurvey && myQuantity > 0} />
     </Pressable>
   );
 }

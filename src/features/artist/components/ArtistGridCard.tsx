@@ -30,7 +30,7 @@ export default function ArtistGridCard({ artist }: { artist: Artist }) {
       <View className="my-3">
         <WorkThumbnails works={getGridWorks(artist)} radius={4} gap={4} />
       </View>
-      <FollowButton artistId={artist.id} variant="block" />
+      <FollowButton artistId={artist.id} artistName={artist.name} variant="block" />
     </Pressable>
   );
 }

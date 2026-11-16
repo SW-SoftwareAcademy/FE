@@ -1,0 +1,40 @@
+import { Image } from "expo-image";
+import { router } from "expo-router";
+import { Image as ImageIcon } from "lucide-react-native";
+import { Pressable, View } from "react-native";
+import PostReactions from "@/features/artistProfile/components/PostReactions";
+import type { ArtistPost } from "@/features/artistProfile/types";
+import Text from "@/shared/components/ui/Text";
+import { formatRelativeTime } from "@/shared/lib/format";
+import { colors } from "@/shared/theme/colors";
+
+export default function PostListItem({ post, artistId }: { post: ArtistPost; artistId: string }) {
+  return (
+    <View className="gap-3 px-5 pb-8">
+      <View className="flex-row items-center justify-between">
+        <View className="flex-row items-center gap-1.5">
+          <ImageIcon size={16} color={colors.sub} />
+          <Text className="font-medium text-[13px] text-sub">게시물</Text>
+        </View>
+        <Text className="text-[12px] text-sub">{formatRelativeTime(post.createdAt)}</Text>
+      </View>
+      <Pressable
+        onPress={() =>
+          router.push({
+            pathname: "/artists/[artistId]/posts/[postId]",
+            params: { artistId, postId: post.id },
+          })
+        }
+      >
+        <Image
+          source={post.images[0]}
+          style={{ width: "100%", height: 260, borderRadius: 12 }}
+          contentFit="cover"
+          transition={150}
+        />
+      </Pressable>
+      <Text className="text-[14px] leading-[21px]">{post.content}</Text>
+      <PostReactions likeCount={post.likeCount} />
+    </View>
+  );
+}

@@ -1,0 +1,172 @@
+import { zodResolver } from "@hookform/resolvers/zod";
+import { router, useLocalSearchParams } from "expo-router";
+import { Controller, useForm } from "react-hook-form";
+import {
+  KeyboardAvoidingView,
+  Platform,
+  Pressable,
+  ScrollView,
+  TextInput,
+  View,
+} from "react-native";
+import { SafeAreaView } from "react-native-safe-area-context";
+import { ARTIST_BY_ID } from "@/features/artist/api/artistMock";
+import { GOODS_TYPE_LABEL } from "@/features/artist/constants";
+import type { GoodsType } from "@/features/artist/types";
+import ArtworkPicker from "@/features/proposal/components/ArtworkPicker";
+import { MESSAGE_MAX_LENGTH, PRICE_RANGE_LABEL } from "@/features/proposal/constants";
+import useProposalArtworksQuery from "@/features/proposal/hooks/useProposalArtworksQuery";
+import useSendProposalMutation from "@/features/proposal/hooks/useSendProposalMutation";
+import { proposalSchema, type ProposalFormValues } from "@/features/proposal/schema";
+import type { PriceRange } from "@/features/proposal/types";
+import BackHeader from "@/shared/components/layout/BackHeader";
+import Chip from "@/shared/components/ui/Chip";
+import Text from "@/shared/components/ui/Text";
+import { useToastStore } from "@/shared/stores/toastStore";
+import { colors, fonts } from "@/shared/theme/colors";
+
+function SectionTitle({ title, optional = false }: { title: string; optional?: boolean }) {
+  return (
+    <View className="mb-3 flex-row items-center gap-1.5">
+      <Text className="font-bold text-[15px]">{title}</Text>
+      {optional && <Text className="text-[13px] text-sub">(선택)</Text>}
+    </View>
+  );
+}
+
+export default function GoodsProposal() {
+  const { artistId = "" } = useLocalSearchParams<{ artistId: string }>();
+  const artist = ARTIST_BY_ID[artistId.split("-")[0]] ?? ARTIST_BY_ID.harin;
+  const { data: artworks = [] } = useProposalArtworksQuery(artistId);
+  const sendProposal = useSendProposalMutation();
+  const showToast = useToastStore((state) => state.show);
+
+  const {
+    control,
+    handleSubmit,
+    formState: { isValid },
+  } = useForm<ProposalFormValues>({
+    resolver: zodResolver(proposalSchema),
+    mode: "onChange",
+    defaultValues: { artworkId: "", message: "" },
+  });
+
+  const onSubmit = handleSubmit((values) =>
+    sendProposal.mutate(
+      { artistId, ...values },
+      {
+        onSuccess: () => {
+          if (router.canGoBack()) router.back();
+          else router.replace({ pathname: "/artists/[artistId]", params: { artistId } });
+          showToast("제안이 작가님께 도착했어요. 결과는 알림으로 알려드려요");
+        },
+      },
+    ),
+  );
+
+  const canSubmit = isValid && !sendProposal.isPending;
+
+  return (
+    <SafeAreaView edges={["top", "bottom"]} className="flex-1 bg-paper">
+      <BackHeader title="굿즈 제안하기" />
+      <KeyboardAvoidingView
+        className="flex-1"
+        behavior={Platform.OS === "ios" ? "padding" : undefined}
+      >
+        <ScrollView
+          contentContainerClassName="px-5 pb-8 pt-3"
+          keyboardShouldPersistTaps="handled"
+          showsVerticalScrollIndicator={false}
+        >
+          <Text className="mb-6 font-bold text-[22px]">{artist.name} 작가님께 굿즈 제안하기</Text>
+
+          <SectionTitle title="굿즈 종류" />
+          <Controller
+            control={control}
+            name="goodsType"
+            render={({ field: { value, onChange } }) => (
+              <View className="flex-row flex-wrap gap-2">
+                {(Object.keys(GOODS_TYPE_LABEL) as GoodsType[]).map((type) => (
+                  <Chip
+                    key={type}
+                    label={GOODS_TYPE_LABEL[type]}
+                    selected={value === type}
+                    onPress={() => onChange(type)}
+                  />
+                ))}
+              </View>
+            )}
+          />
+
+          <View className="mt-6">
+            <SectionTitle title="어떤 작품으로 만들었으면 하나요?" />
+            <Controller
+              control={control}
+              name="artworkId"
+              render={({ field: { value, onChange } }) => (
+                <ArtworkPicker artworks={artworks} value={value} onChange={onChange} />
+              )}
+            />
+          </View>
+
+          <View className="mt-6">
+            <SectionTitle title="하고 싶은 말" />
+            <Controller
+              control={control}
+              name="message"
+              render={({ field: { value, onChange, onBlur } }) => (
+                <>
+                  <TextInput
+                    value={value}
+                    onChangeText={onChange}
+                    onBlur={onBlur}
+                    multiline
+                    maxLength={MESSAGE_MAX_LENGTH}
+                    placeholder="어떤 굿즈를 원하는지 자유롭게 적어 주세요"
+                    placeholderTextColor={colors.sub}
+                    className="min-h-[50px] rounded-xl border border-line bg-card px-[15px] py-3.5 text-[15px] text-ink"
+                    style={{ fontFamily: fonts.regular, textAlignVertical: "top" }}
+                  />
+                  <Text className="mt-1 text-right text-[12px] text-sub">
+                    {value.length}/{MESSAGE_MAX_LENGTH}
+                  </Text>
+                </>
+              )}
+            />
+          </View>
+
+          <View className="mt-4">
+            <SectionTitle title="희망 가격대" optional />
+            <Controller
+              control={control}
+              name="priceRange"
+              render={({ field: { value, onChange } }) => (
+                <View className="flex-row flex-wrap gap-2">
+                  {(Object.keys(PRICE_RANGE_LABEL) as PriceRange[]).map((range) => (
+                    <Chip
+                      key={range}
+                      label={PRICE_RANGE_LABEL[range]}
+                      selected={value === range}
+                      onPress={() => onChange(value === range ? undefined : range)}
+                    />
+                  ))}
+                </View>
+              )}
+            />
+          </View>
+        </ScrollView>
+        <View className="border-t border-line px-5 pb-3 pt-[30px]">
+          <Pressable
+            onPress={() => onSubmit()}
+            disabled={!canSubmit}
+            className={`h-[52px] items-center justify-center rounded-[10px] ${canSubmit ? "bg-navy" : "bg-[#E5E5E5]"}`}
+          >
+            <Text className={`font-bold text-[15px] ${canSubmit ? "text-white" : "text-ink"}`}>
+              제안 보내기
+            </Text>
+          </Pressable>
+        </View>
+      </KeyboardAvoidingView>
+    </SafeAreaView>
+  );
+}

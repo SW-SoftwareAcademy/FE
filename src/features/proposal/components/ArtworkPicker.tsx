@@ -1,0 +1,62 @@
+import { Image } from "expo-image";
+import { Check, Plus } from "lucide-react-native";
+import { Pressable, View } from "react-native";
+import { CUSTOM_ARTWORK_ID } from "@/features/proposal/constants";
+import type { ProposalArtwork } from "@/features/proposal/types";
+import Text from "@/shared/components/ui/Text";
+import { colors } from "@/shared/theme/colors";
+
+interface ArtworkPickerProps {
+  artworks: ProposalArtwork[];
+  value: string;
+  onChange: (artworkId: string) => void;
+}
+
+function SelectedMark() {
+  return (
+    <View className="absolute right-1 top-1 h-[18px] w-[18px] items-center justify-center rounded-full bg-navy">
+      <Check size={12} color="#FFFFFF" strokeWidth={3} />
+    </View>
+  );
+}
+
+export default function ArtworkPicker({ artworks, value, onChange }: ArtworkPickerProps) {
+  const customSelected = value === CUSTOM_ARTWORK_ID;
+
+  return (
+    <View className="flex-row justify-between">
+      {artworks.map((artwork, index) => {
+        const selected = artwork.id === value;
+
+        return (
+          <Pressable
+            key={artwork.id}
+            onPress={() => onChange(artwork.id)}
+            className={`h-16 w-16 overflow-hidden rounded-[10px] ${selected ? "border-2 border-navy" : ""}`}
+            accessibilityLabel={`작품 ${index + 1}`}
+            accessibilityState={{ selected }}
+          >
+            <Image
+              source={artwork.image}
+              style={{ width: "100%", height: "100%" }}
+              contentFit="cover"
+            />
+            {selected && <SelectedMark />}
+          </Pressable>
+        );
+      })}
+      <Pressable
+        onPress={() => onChange(CUSTOM_ARTWORK_ID)}
+        className={`h-16 w-16 items-center justify-center rounded-[10px] bg-card ${
+          customSelected ? "border-2 border-navy" : "border border-dashed border-line"
+        }`}
+        accessibilityLabel="직접 입력"
+        accessibilityState={{ selected: customSelected }}
+      >
+        <Plus size={20} color={colors.sub} />
+        <Text className="mt-0.5 font-medium text-[12px] text-sub">직접 입력</Text>
+        {customSelected && <SelectedMark />}
+      </Pressable>
+    </View>
+  );
+}

@@ -1,6 +1,7 @@
 import { Check } from "lucide-react-native";
 import { Pressable } from "react-native";
 import useFollow from "@/features/follow/hooks/useFollow";
+import { showFollowToast } from "@/features/follow/lib/followToast";
 import Text from "@/shared/components/ui/Text";
 import { colors } from "@/shared/theme/colors";
 
@@ -8,11 +9,20 @@ type FollowButtonVariant = "pill" | "check" | "block";
 
 interface FollowButtonProps {
   artistId: string;
+  artistName: string;
   variant?: FollowButtonVariant;
 }
 
-export default function FollowButton({ artistId, variant = "pill" }: FollowButtonProps) {
-  const { isFollowing, toggle } = useFollow(artistId);
+export default function FollowButton({
+  artistId,
+  artistName,
+  variant = "pill",
+}: FollowButtonProps) {
+  const { isFollowing, toggle: toggleFollow } = useFollow(artistId);
+  const toggle = () => {
+    if (!isFollowing) showFollowToast(artistName);
+    toggleFollow();
+  };
   const label = isFollowing ? "팔로잉" : "팔로우";
 
   if (variant === "check" && isFollowing) {

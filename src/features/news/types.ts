@@ -13,7 +13,6 @@ export interface OpenItem {
   requestedQuantity?: number;
   currentQuantity?: number;
   goalQuantity?: number;
-  responded?: boolean;
   boardingNumber?: number;
 }
 
@@ -28,6 +27,7 @@ export interface FollowingStory {
 
 export interface LinkedItem {
   kind: OpenItemKind;
+  targetId: string;
   label: string;
   title: string;
   image: ImageAsset;

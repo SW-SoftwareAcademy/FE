@@ -1,0 +1,98 @@
+import {
+  ChevronRight,
+  ExternalLink,
+  MessageCircle,
+  MessageSquare,
+  MessagesSquare,
+  Shield,
+} from "lucide-react-native";
+import type { ComponentType } from "react";
+import { Pressable, View } from "react-native";
+import type { ArtistProfileResponse, ExternalChannel } from "@/features/artistProfile/types";
+import BottomSheet from "@/shared/components/ui/BottomSheet";
+import Text from "@/shared/components/ui/Text";
+import { colors } from "@/shared/theme/colors";
+
+interface ChannelSheetProps {
+  visible: boolean;
+  onClose: () => void;
+  artistName: string;
+  channels: ArtistProfileResponse["channels"];
+  onSelectExternal: (channel: ExternalChannel) => void;
+}
+
+type IconComponent = ComponentType<{ size?: number; color?: string }>;
+
+function ChannelRow({
+  Icon,
+  title,
+  description,
+  external,
+  onPress,
+}: {
+  Icon: IconComponent;
+  title: string;
+  description: string;
+  external: boolean;
+  onPress?: () => void;
+}) {
+  return (
+    <Pressable onPress={onPress} className="flex-row items-center gap-3.5 py-3">
+      <View className="h-11 w-11 items-center justify-center rounded-full bg-tint">
+        <Icon size={20} color={colors.navy} />
+      </View>
+      <View className="flex-1">
+        <Text className="font-bold text-[15px]">{title}</Text>
+        <Text className="text-[12px] text-sub">{description}</Text>
+      </View>
+      {external ? (
+        <ExternalLink size={18} color={colors.sub} />
+      ) : (
+        <ChevronRight size={18} color={colors.sub} />
+      )}
+    </Pressable>
+  );
+}
+
+export default function ChannelSheet({
+  visible,
+  onClose,
+  artistName,
+  channels,
+  onSelectExternal,
+}: ChannelSheetProps) {
+  return (
+    <BottomSheet visible={visible} onClose={onClose}>
+      <Text className="font-bold text-[18px]">{artistName} 작가와 소통하기</Text>
+      <Text className="mt-1 text-[13px] text-sub">편한 방법을 골라 주세요</Text>
+      <View className="mt-4">
+        <ChannelRow
+          Icon={MessageSquare}
+          title="디스코드"
+          description={`${artistName}의 작업실 서버 · 멤버 ${channels.discord.memberCount.toLocaleString("ko-KR")}명`}
+          external
+          onPress={() => onSelectExternal(channels.discord)}
+        />
+        <ChannelRow
+          Icon={MessageCircle}
+          title="카카오톡 오픈채팅"
+          description={`${artistName} 굿즈 오픈채팅 · 참여 ${channels.openChat.memberCount.toLocaleString("ko-KR")}명`}
+          external
+          onPress={() => onSelectExternal(channels.openChat)}
+        />
+        <ChannelRow
+          Icon={MessagesSquare}
+          title="앱 안에서 소통하기"
+          description="작가 공지와 팬 댓글 · JOGAKBO 커뮤니티"
+          external={false}
+        />
+      </View>
+      <View className="mt-4 flex-row gap-2">
+        <Shield size={14} color={colors.sub} style={{ marginTop: 2 }} />
+        <Text className="flex-1 text-[12px] leading-[18px] text-sub">
+          결제는 앱 안에서 할 때만 보호돼요 채팅방에서 송금을 요청받으면 주의하세요
+        </Text>
+      </View>
+    </BottomSheet>
+  );
+}

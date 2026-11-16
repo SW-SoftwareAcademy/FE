@@ -33,7 +33,7 @@ export default function ArtistRankRow({ entry, showBio = true }: ArtistRankRowPr
         )}
         <Text className="font-bold text-[12px] text-terra">▲ {entry.metricLabel}</Text>
       </View>
-      <FollowButton artistId={artist.id} />
+      <FollowButton artistId={artist.id} artistName={artist.name} />
     </Pressable>
   );
 }
