@@ -25,7 +25,7 @@ export default function UpcomingArtistCard({ artist }: { artist: Artist }) {
             <Text className="text-[12px] text-sub">팔로워 {formatCount(artist.followerCount)}</Text>
           </View>
         </View>
-        <FollowButton artistId={artist.id} />
+        <FollowButton artistId={artist.id} artistName={artist.name} />
       </View>
       <Text className="mt-2.5 font-bold text-[12px] text-navy">
         진행 중인 배 {artist.activeShipCount}척

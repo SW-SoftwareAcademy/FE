@@ -1,4 +1,5 @@
 import { Image } from "expo-image";
+import { router } from "expo-router";
 import { ChevronRight } from "lucide-react-native";
 import { Pressable, View } from "react-native";
 import OpenItemKindLabel from "@/features/news/components/OpenItemKindLabel";
@@ -8,7 +9,15 @@ import { colors } from "@/shared/theme/colors";
 
 export default function LinkedItemCard({ item }: { item: LinkedItem }) {
   return (
-    <Pressable className="h-16 flex-row items-center gap-2.5 rounded-xl border border-line px-2.5">
+    <Pressable
+      onPress={
+        item.kind === "survey"
+          ? () =>
+              router.push({ pathname: "/surveys/[surveyId]", params: { surveyId: item.targetId } })
+          : undefined
+      }
+      className="h-16 flex-row items-center gap-2.5 rounded-xl border border-line px-2.5"
+    >
       <View className="h-11 w-11 overflow-hidden rounded-lg bg-tint">
         <Image
           source={item.image}

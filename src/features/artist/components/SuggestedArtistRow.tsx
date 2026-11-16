@@ -29,7 +29,7 @@ export default function SuggestedArtistRow({ artist }: { artist: Artist }) {
         contentFit="cover"
       />
       <View className="w-[76px]">
-        <FollowButton artistId={artist.id} variant="block" />
+        <FollowButton artistId={artist.id} artistName={artist.name} variant="block" />
       </View>
     </Pressable>
   );

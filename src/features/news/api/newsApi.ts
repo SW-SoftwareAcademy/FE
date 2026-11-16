@@ -32,7 +32,6 @@ export const getNewsFeed = async (followingIds: string[]): Promise<NewsFeedRespo
         image: goods.dancheongTigerKeyring,
         respondentCount: 43,
         requestedQuantity: 70,
-        responded: true,
       },
       {
         id: "ship-moon-rabbit",
@@ -54,7 +53,6 @@ export const getNewsFeed = async (followingIds: string[]): Promise<NewsFeedRespo
         image: goods.palaceNightSticker,
         respondentCount: 12,
         requestedQuantity: 20,
-        responded: false,
       },
     ],
     openItemTotalCount: 4,
@@ -71,6 +69,7 @@ export const getNewsFeed = async (followingIds: string[]): Promise<NewsFeedRespo
         imageFit: "contain",
         linked: {
           kind: "survey",
+          targetId: "survey-tiger-keyring",
           label: "수요조사 · D-11",
           title: "단청 호랑이 키링",
           image: goods.dancheongTigerKeyring,
@@ -89,6 +88,7 @@ export const getNewsFeed = async (followingIds: string[]): Promise<NewsFeedRespo
         images: [],
         linked: {
           kind: "recruiting",
+          targetId: "ship-talchum-badge",
           label: "공동제작 모집 · D-12",
           title: "탈춤 캐릭터 배지",
           image: artwork.leopardMinhwa,

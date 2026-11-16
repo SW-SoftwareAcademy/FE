@@ -31,7 +31,7 @@ export default function Chip({ label, selected = false, onPress, onRemove }: Chi
         selected ? "border-navy bg-navy" : "border-line bg-card"
       }`}
     >
-      <Text className={`text-[13px] ${selected ? "font-bold text-card" : "font-medium text-ink"}`}>
+      <Text className={`text-[13px] ${selected ? "font-bold text-white" : "font-medium text-ink"}`}>
         {label}
       </Text>
     </Pressable>
