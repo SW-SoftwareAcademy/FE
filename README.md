@@ -1,56 +1,59 @@
-# Welcome to your Expo app 👋
+# JOGAKBO FE
 
-This is an [Expo](https://expo.dev) project created with [`create-expo-app`](https://www.npmjs.com/package/create-expo-app).
+Expo SDK 58 · React Native 0.88 · TypeScript strict
 
-## Get started
-
-1. Install dependencies
-
-   ```bash
-   npm install
-   ```
-
-2. Start the app
-
-   ```bash
-   npx expo start
-   ```
-
-In the output, you'll find options to open the app in a
-
-- [development build](https://docs.expo.dev/develop/development-builds/introduction/)
-- [Android emulator](https://docs.expo.dev/workflow/android-studio-emulator/)
-- [iOS simulator](https://docs.expo.dev/workflow/ios-simulator/)
-- [Expo Go](https://expo.dev/go), a limited sandbox for trying out app development with Expo
-
-You can start developing by editing the files inside the **src/app** directory. This project uses [file-based routing](https://docs.expo.dev/router/introduction).
-
-## Get a fresh project
-
-When you're ready, run:
+## 시작
 
 ```bash
-npm run reset-project
+nvm use
+npm install
+cp .env.example .env
+npm run ios
+npm run android
+npx expo start
 ```
 
-This command will move the starter code to the **example** directory and create a blank **src/app** directory where you can start developing.
+## 폴더 구조
 
-### Other setup steps
+```
+src/
+  app/                    Expo Router 라우트, screens를 불러와 조립만 한다
+  screens/<PageName>/     페이지 단위 화면
+  features/<feature>/
+    components/
+    hooks/
+    api/
+    store/
+    types.ts
+  shared/
+    components/ui/
+    hooks/
+    lib/                  axiosInstance, queryClient, storage, firebase, notifications, payment, env
+    constants/
+    theme/
+    types/
+```
 
-- To set up ESLint for linting, run `npx expo lint`, or follow our guide on ["Using ESLint and Prettier"](https://docs.expo.dev/guides/using-eslint/)
-- If you'd like to set up unit testing, follow our guide on ["Unit Testing with Jest"](https://docs.expo.dev/develop/unit-testing/)
-- Learn more about the TypeScript setup in this template in our guide on ["Using TypeScript"](https://docs.expo.dev/guides/typescript/)
+## 컨벤션
 
-## Learn more
+- 경로 별칭 `@/` = `src/`
+- 컴포넌트·화면 PascalCase, 훅 `useXxx`, 스토어 `xxxStore`, API 파일 `xxxApi`
+- 서버 상태 TanStack Query, 클라이언트 상태 Zustand(persist는 `zustandStorage`)
+- 스타일 NativeWind, 색은 `tailwind.config.js`의 ink · sub · navy · tint · line · terra
+- 네이티브 패키지는 `npx expo install`로 설치
 
-To learn more about developing your project with Expo, look at the following resources:
+## 스크립트
 
-- [Expo documentation](https://docs.expo.dev/): Learn fundamentals, or go into advanced topics with our [guides](https://docs.expo.dev/guides).
-- [Learn Expo tutorial](https://docs.expo.dev/tutorial/introduction/): Follow a step-by-step tutorial where you'll create a project that runs on Android, iOS, and the web.
+| 명령 | 설명 |
+| --- | --- |
+| `npm run ios` / `npm run android` | 개발 빌드 |
+| `npm start` | Metro 실행 |
+| `npm run typecheck` | 타입 검사 |
+| `npm run lint` | ESLint |
+| `npm run format` | Prettier |
+| `npm test` | Jest |
+| `npm run doctor` | expo-doctor |
 
-## Join the community
+## Firebase
 
-Join our community of developers creating universal apps.
-
-- [Expo on GitHub](https://github.com/expo/expo): View our open source platform and contribute.
-- [Discord community](https://chat.expo.dev): Chat with Expo users and ask questions.
+`firebase/google-services.json`, `firebase/GoogleService-Info.plist`를 넣으면 `app.config.ts`가 자동으로 FCM 플러그인을 켠다. 두 파일은 git에 올리지 않는다.
