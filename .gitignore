@@ -41,3 +41,12 @@ example
 # generated native folders
 /ios
 /android
+
+# env
+.env
+
+# firebase
+firebase/google-services.json
+firebase/GoogleService-Info.plist
+google-services.json
+GoogleService-Info.plist
