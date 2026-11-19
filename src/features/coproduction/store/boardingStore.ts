@@ -20,18 +20,27 @@ export interface Waitlist {
   waitedAt: string;
 }
 
+export interface Payment {
+  paymentMethodId: PaymentMethodId;
+  amount: number;
+  paidAt: string;
+}
+
 interface BoardingState {
   boardings: Record<string, Boarding | null>;
   waitlists: Record<string, Waitlist | null>;
+  payments: Record<string, Payment>;
   board: (coproductionId: string, boarding: Boarding) => void;
   cancel: (coproductionId: string) => void;
   joinWaitlist: (coproductionId: string, waitlist: Waitlist) => void;
   leaveWaitlist: (coproductionId: string) => void;
+  pay: (coproductionId: string, payment: Payment) => void;
 }
 
 export const useBoardingStore = create<BoardingState>()((set) => ({
   boardings: {},
   waitlists: {},
+  payments: {},
   board: (coproductionId, boarding) =>
     set((state) => ({ boardings: { ...state.boardings, [coproductionId]: boarding } })),
   cancel: (coproductionId) =>
@@ -40,4 +49,6 @@ export const useBoardingStore = create<BoardingState>()((set) => ({
     set((state) => ({ waitlists: { ...state.waitlists, [coproductionId]: waitlist } })),
   leaveWaitlist: (coproductionId) =>
     set((state) => ({ waitlists: { ...state.waitlists, [coproductionId]: null } })),
+  pay: (coproductionId, payment) =>
+    set((state) => ({ payments: { ...state.payments, [coproductionId]: payment } })),
 }));

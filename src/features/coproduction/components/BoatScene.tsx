@@ -2,22 +2,9 @@ import { Image } from "expo-image";
 import { useEffect, useState } from "react";
 import { StyleSheet, View } from "react-native";
 import { BOAT_SEAT_COUNT } from "@/features/coproduction/constants";
+import { BOAT_IMAGES, SEAT_SPRITES, SEATS } from "@/features/coproduction/lib/boatSprites";
 import Text from "@/shared/components/ui/Text";
 import { colors } from "@/shared/theme/colors";
-
-const IMAGES = {
-  boatman: require("@/assets/images/made/detail/boat/magpie-boatman.webp"),
-  hull: require("@/assets/images/made/detail/boat/boat-hull.webp"),
-  wave: require("@/assets/images/made/detail/boat/wave-tile.webp"),
-  passengers: [
-    require("@/assets/images/made/detail/boat/passenger-1.webp"),
-    require("@/assets/images/made/detail/boat/passenger-2.webp"),
-    require("@/assets/images/made/detail/boat/passenger-3.webp"),
-    require("@/assets/images/made/detail/boat/passenger-4.webp"),
-    require("@/assets/images/made/detail/boat/passenger-5.webp"),
-    require("@/assets/images/made/detail/boat/passenger-6.webp"),
-  ],
-};
 
 const SCENE_WIDTH = 350;
 const SCENE_HEIGHT = 191;
@@ -25,12 +12,6 @@ const STEP_MS = 250;
 const STEPS = 8;
 const WAVE_STEP = 8;
 const WAVE_TILE = 64;
-const SEAT_SPRITES = [1, 2, 3, 1, 4, 1, 5, 3, 4, 5, 3, 6];
-const SEATS = [
-  ...[101, 129, 157, 185, 213, 241].map((left) => ({ left, top: 87 })),
-  ...[115, 143, 171, 199, 227, 255].map((left) => ({ left, top: 105 })),
-];
-
 interface BoatSceneProps {
   filledSeats: number;
   mySeat?: number;
@@ -54,7 +35,7 @@ export default function BoatScene({ filledSeats, mySeat }: BoatSceneProps) {
         {SEATS.slice(0, seats).map((seat, index) => (
           <Image
             key={index}
-            source={IMAGES.passengers[SEAT_SPRITES[index] - 1]}
+            source={BOAT_IMAGES.passengers[SEAT_SPRITES[index] - 1]}
             style={{
               position: "absolute",
               left: seat.left,
@@ -65,11 +46,11 @@ export default function BoatScene({ filledSeats, mySeat }: BoatSceneProps) {
           />
         ))}
         <Image
-          source={IMAGES.boatman}
+          source={BOAT_IMAGES.boatman}
           style={{ position: "absolute", left: 21, top: 56 + bobOffset, width: 78, height: 87 }}
         />
         <Image
-          source={IMAGES.hull}
+          source={BOAT_IMAGES.hull}
           style={{ position: "absolute", left: 15, top: 99 + bobOffset, width: 320, height: 76 }}
         />
         <View
@@ -77,7 +58,7 @@ export default function BoatScene({ filledSeats, mySeat }: BoatSceneProps) {
           style={{ left: -WAVE_STEP * step, top: 159, height: 24 }}
         >
           {Array.from({ length: Math.ceil(SCENE_WIDTH / WAVE_TILE) + 2 }, (_, index) => (
-            <Image key={index} source={IMAGES.wave} style={{ width: WAVE_TILE, height: 24 }} />
+            <Image key={index} source={BOAT_IMAGES.wave} style={{ width: WAVE_TILE, height: 24 }} />
           ))}
         </View>
         {mySeat !== undefined && mySeat < seats && (

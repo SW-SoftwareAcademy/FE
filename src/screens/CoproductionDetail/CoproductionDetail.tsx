@@ -35,6 +35,8 @@ import { COUNTRY_LABEL, MY_COUNTRY } from "@/shared/constants/country";
 import { shareMessage } from "@/shared/lib/share";
 import { useSessionStore } from "@/shared/stores/sessionStore";
 import { colors } from "@/shared/theme/colors";
+import PaymentExpiredBody from "@/screens/CoproductionDetail/PaymentExpiredBody";
+import PaymentPendingBody from "@/screens/CoproductionDetail/PaymentPendingBody";
 
 type SheetKind = "boarding" | "waitlist" | "login" | "cancelBoarding" | "cancelWaitlist";
 
@@ -71,7 +73,6 @@ function getCta(item: Detail, actions: CtaActions): Cta {
       : { label: "탑승하기", active: true, onPress: () => actions.open("boarding") };
   }
   if (item.status === "paying") {
-    if (item.boardingNumber) return { label: "결제 진행 중이에요", active: false };
     if (item.waitNumber) {
       return {
         label: `대기 중 · ${item.waitNumber}번`,
@@ -260,8 +261,7 @@ function BottomBar({ item, isGuest }: { item: Detail; isGuest: boolean }) {
   );
 }
 
-function DetailBody({ detail, isGuest }: { detail: Detail; isGuest: boolean }) {
-  const { item } = useMyBoarding(detail);
+function DetailBody({ item, isGuest }: { item: Detail; isGuest: boolean }) {
   const [tab, setTab] = useState<DetailTab>("story");
   const artist = ARTIST_BY_ID[item.artistId];
 
@@ -360,24 +360,76 @@ function DetailSkeleton() {
   );
 }
 
+function DetailSwitch({
+  detail,
+  isGuest,
+  methodsParam,
+  paymentParam,
+}: {
+  detail: Detail;
+  isGuest: boolean;
+  methodsParam?: string;
+  paymentParam?: string;
+}) {
+  const { item, boarding, payment } = useMyBoarding(detail);
+
+  if (item.status === "paying" && item.boardingNumber) {
+    if (paymentParam === "expired" && !item.myPaid) return <PaymentExpiredBody item={item} />;
+
+    return (
+      <PaymentPendingBody
+        item={item}
+        defaultMethodId={boarding?.paymentMethodId}
+        methodsParam={methodsParam}
+        cardFailed={paymentParam === "failed"}
+        payment={payment}
+      />
+    );
+  }
+
+  return (
+    <View className="flex-1">
+      <BackHeader title="" />
+      <DetailBody item={item} isGuest={isGuest} />
+    </View>
+  );
+}
+
 export default function CoproductionDetail() {
-  const { coproductionId = "", guest } = useLocalSearchParams<{
+  const {
+    coproductionId = "",
+    guest,
+    methods,
+    payment,
+  } = useLocalSearchParams<{
     coproductionId: string;
     guest?: string;
+    methods?: string;
+    payment?: string;
   }>();
   const { data, isPending } = useCoproductionQuery(coproductionId);
 
   return (
     <SafeAreaView edges={["top", "bottom"]} className="flex-1 bg-paper">
-      <BackHeader title="" />
       {isPending ? (
-        <DetailSkeleton />
+        <>
+          <BackHeader title="" />
+          <DetailSkeleton />
+        </>
       ) : data ? (
-        <DetailBody detail={data} isGuest={guest === "1"} />
+        <DetailSwitch
+          detail={data}
+          isGuest={guest === "1"}
+          methodsParam={methods}
+          paymentParam={payment}
+        />
       ) : (
-        <View className="flex-1 items-center justify-center">
-          <Text className="text-[14px] text-sub">공동제작을 찾을 수 없어요</Text>
-        </View>
+        <>
+          <BackHeader title="" />
+          <View className="flex-1 items-center justify-center">
+            <Text className="text-[14px] text-sub">공동제작을 찾을 수 없어요</Text>
+          </View>
+        </>
       )}
     </SafeAreaView>
   );

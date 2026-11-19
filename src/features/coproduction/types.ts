@@ -80,6 +80,8 @@ export interface CoproductionDetail extends CoproductionSummary {
   myQuantity?: number;
   waitingCount?: number;
   waitNumber?: number;
+  myPaid?: boolean;
+  myEstimatedTotal?: number;
   reviewSummary: { totalCount: number; scores: ReviewScore[] };
   reviews: ArtistReview[];
   inquiries: Inquiry[];
