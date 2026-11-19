@@ -27,7 +27,8 @@ export const getCoproductions = async (
 
   if (simulateError) throw new Error("COPRODUCTION_LIST_FAILED");
 
-  return COPRODUCTIONS.map(toSummary)
+  return COPRODUCTIONS.filter((item) => !item.closed)
+    .map(toSummary)
     .filter((item) => filter === "all" || item.status === filter)
     .sort(
       (a, b) =>

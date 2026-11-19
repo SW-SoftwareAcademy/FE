@@ -1,0 +1,37 @@
+import { Check } from "lucide-react-native";
+import { View } from "react-native";
+import { toApproxUsd } from "@/features/coproduction/lib/boardingEstimate";
+import Text from "@/shared/components/ui/Text";
+import { formatWon } from "@/shared/lib/currency";
+
+interface MyTicketCardProps {
+  boardingNumber?: number;
+  amount: number;
+  badge: string;
+}
+
+export const formatShortDate = (iso: string) =>
+  `${Number(iso.slice(5, 7))}.${Number(iso.slice(8, 10))}`;
+
+export default function MyTicketCard({ boardingNumber, amount, badge }: MyTicketCardProps) {
+  return (
+    <View className="rounded-2xl border-[1.5px] border-navy bg-card px-4 py-4">
+      <View className="flex-row items-center justify-between">
+        <Text className="font-bold text-[16px]">내 뱃표</Text>
+        <Text className="font-bold text-[13px] text-navy">탑승 번호 No.{boardingNumber}</Text>
+      </View>
+      <View className="mt-3 flex-row items-center gap-4">
+        <Text className="text-[13px] text-sub">결제 금액</Text>
+        <Text className="font-bold text-[15px]">
+          {formatWon(amount)} · {toApproxUsd(amount)}
+        </Text>
+      </View>
+      <View className="mt-3 flex-row">
+        <View className="flex-row items-center gap-1 rounded-md bg-[#E4EEE6] px-2 py-1">
+          <Check size={13} color="#4F7A5A" />
+          <Text className="font-bold text-[12px] text-[#4F7A5A]">{badge}</Text>
+        </View>
+      </View>
+    </View>
+  );
+}

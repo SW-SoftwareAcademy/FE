@@ -1,15 +1,16 @@
 import { Image } from "expo-image";
 import { router } from "expo-router";
-import { Check, CreditCard } from "lucide-react-native";
+import { CreditCard } from "lucide-react-native";
 import { useState } from "react";
 import { Pressable, ScrollView, View } from "react-native";
 import { PAYMENT_METHODS } from "@/features/coproduction/api/paymentMethodMock";
+import MyTicketCard, { formatShortDate } from "@/features/coproduction/components/MyTicketCard";
 import PaySheet from "@/features/coproduction/components/PaySheet";
 import PaymentBoatCard from "@/features/coproduction/components/PaymentBoatCard";
 import PaymentHeader from "@/features/coproduction/components/PaymentHeader";
 import PaymentItemSummary from "@/features/coproduction/components/PaymentItemSummary";
 import useCompletePayment from "@/features/coproduction/hooks/useCompletePayment";
-import { estimateBoarding, toApproxUsd } from "@/features/coproduction/lib/boardingEstimate";
+import { estimateBoarding } from "@/features/coproduction/lib/boardingEstimate";
 import { type Payment, useBoardingStore } from "@/features/coproduction/store/boardingStore";
 import { usePaymentMethodStore } from "@/features/coproduction/store/paymentMethodStore";
 import type { CoproductionDetail, PaymentMethodId } from "@/features/coproduction/types";
@@ -35,45 +36,6 @@ interface PaymentPendingBodyProps {
   methodsParam?: string;
   cardFailed?: boolean;
   payment?: Payment | null;
-}
-
-const formatShortDate = (iso: string) => `${Number(iso.slice(5, 7))}.${Number(iso.slice(8, 10))}`;
-
-function PaidTicket({
-  item,
-  amount,
-  payment,
-}: {
-  item: CoproductionDetail;
-  amount: number;
-  payment?: Payment | null;
-}) {
-  const method = PAYMENT_METHODS.find(({ id }) => id === payment?.paymentMethodId);
-  const methodLabel = method?.kind === "usdc" ? "USDC 결제" : "카드 자동 결제";
-
-  return (
-    <View className="mt-4 rounded-2xl border-[1.5px] border-navy bg-card px-4 py-4">
-      <View className="flex-row items-center justify-between">
-        <Text className="font-bold text-[16px]">내 뱃표</Text>
-        <Text className="font-bold text-[13px] text-navy">탑승 번호 No.{item.boardingNumber}</Text>
-      </View>
-      <View className="mt-3 flex-row items-center gap-4">
-        <Text className="text-[13px] text-sub">결제 금액</Text>
-        <Text className="font-bold text-[15px]">
-          {formatWon(amount)} · {toApproxUsd(amount)}
-        </Text>
-      </View>
-      <View className="mt-3 flex-row">
-        <View className="flex-row items-center gap-1 rounded-md bg-[#E4EEE6] px-2 py-1">
-          <Check size={13} color="#4F7A5A" />
-          <Text className="font-bold text-[12px] text-[#4F7A5A]">
-            {methodLabel}
-            {payment ? ` · ${formatShortDate(payment.paidAt)}` : ""}
-          </Text>
-        </View>
-      </View>
-    </View>
-  );
 }
 
 export default function PaymentPendingBody({
@@ -129,7 +91,15 @@ export default function PaymentPendingBody({
           <PaymentBoatCard item={item} />
         </View>
         {item.myPaid ? (
-          <PaidTicket item={item} amount={amount} payment={payment} />
+          <View className="mt-4">
+            <MyTicketCard
+              boardingNumber={item.boardingNumber}
+              amount={amount}
+              badge={`${paidMethod?.kind === "usdc" ? "USDC 결제" : "카드 자동 결제"}${
+                payment ? ` · ${formatShortDate(payment.paidAt)}` : ""
+              }`}
+            />
+          </View>
         ) : (
           <View className="mt-4 flex-row gap-2.5 rounded-xl bg-[#FBE9E6] px-3 py-3">
             <Image source={PASSENGER} style={{ width: 20, height: 22 }} />

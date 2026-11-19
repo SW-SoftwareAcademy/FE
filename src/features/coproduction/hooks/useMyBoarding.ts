@@ -1,4 +1,5 @@
 import { useMemo } from "react";
+import { PAYMENT_METHODS } from "@/features/coproduction/api/paymentMethodMock";
 import {
   type Boarding,
   type Payment,
@@ -49,10 +50,38 @@ const applyWaitlist = (item: CoproductionDetail, waitlist: Waitlist | null | und
       }
     : item;
 
-const applyPayment = (item: CoproductionDetail, payment: Payment | undefined) =>
-  payment && item.boardingNumber
-    ? { ...item, myPaid: true, paidPeople: (item.paidPeople ?? 0) + 1 }
-    : item;
+const applyPayment = (
+  item: CoproductionDetail,
+  payment: Payment | undefined,
+): CoproductionDetail => {
+  if (!payment || !item.boardingNumber) return item;
+
+  const paidPeople = (item.paidPeople ?? 0) + 1;
+  const methodKind = PAYMENT_METHODS.find(({ id }) => id === payment.paymentMethodId)?.kind;
+  const paid: CoproductionDetail = {
+    ...item,
+    myPaid: true,
+    paidPeople,
+    myPayment: { amount: payment.amount, paidAt: payment.paidAt, methodKind: methodKind ?? "card" },
+  };
+
+  if (item.totalPeople === undefined || paidPeople < item.totalPeople) return paid;
+
+  const date = payment.paidAt.slice(5, 10).replace("-", ".");
+
+  return {
+    ...paid,
+    status: "producing",
+    updates: [
+      {
+        id: "update-launch",
+        title: "출항했어요",
+        body: `${item.totalPeople}명 모두 결제 완료`,
+        date,
+      },
+    ],
+  };
+};
 
 export default function useMyBoarding(item: CoproductionDetail) {
   const stored = useBoardingStore((state) => state.boardings[item.id]);

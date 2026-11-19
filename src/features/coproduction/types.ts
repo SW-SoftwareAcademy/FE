@@ -28,6 +28,23 @@ export interface ShippingCountry {
   note?: string;
 }
 
+export interface ProductionUpdate {
+  id: string;
+  title: string;
+  body: string;
+  date: string;
+  image?: ImageAsset;
+  trackingUrl?: string;
+}
+
+export type ClosedReason = "underTarget" | "unpaid" | "removed";
+
+export interface MyPayment {
+  amount: number;
+  paidAt: string;
+  methodKind: "card" | "usdc";
+}
+
 export interface Inquiry {
   id: string;
   answered: boolean;
@@ -82,6 +99,10 @@ export interface CoproductionDetail extends CoproductionSummary {
   waitNumber?: number;
   myPaid?: boolean;
   myEstimatedTotal?: number;
+  myPayment?: MyPayment;
+  updates?: ProductionUpdate[];
+  shipment?: ProductionUpdate;
+  closed?: ClosedReason;
   reviewSummary: { totalCount: number; scores: ReviewScore[] };
   reviews: ArtistReview[];
   inquiries: Inquiry[];
