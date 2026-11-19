@@ -2,7 +2,7 @@ import { ChevronDown, CircleHelp, EllipsisVertical, ThumbsUp } from "lucide-reac
 import { Image } from "expo-image";
 import { Fragment } from "react";
 import { Pressable, View } from "react-native";
-import type { ArtistProfileResponse, ArtistReview } from "@/features/artistProfile/types";
+import type { ArtistReview, ReviewScore } from "@/features/artistProfile/types";
 import Text from "@/shared/components/ui/Text";
 import { colors } from "@/shared/theme/colors";
 
@@ -51,9 +51,13 @@ function ReviewItem({ review, artistName }: { review: ArtistReview; artistName: 
   );
 }
 
-export default function ReviewsTab({ profile }: { profile: ArtistProfileResponse }) {
-  const { reviewSummary, reviews, artist } = profile;
+interface ReviewsTabProps {
+  reviewSummary: { totalCount: number; scores: ReviewScore[] };
+  reviews: ArtistReview[];
+  artistName: string;
+}
 
+export default function ReviewsTab({ reviewSummary, reviews, artistName }: ReviewsTabProps) {
   return (
     <View className="px-5 pt-6">
       <View className="flex-row items-center justify-between">
@@ -85,7 +89,7 @@ export default function ReviewsTab({ profile }: { profile: ArtistProfileResponse
       {reviews.map((review, index) => (
         <Fragment key={review.id}>
           {index > 0 && <View className="h-px bg-line" />}
-          <ReviewItem review={review} artistName={artist.name} />
+          <ReviewItem review={review} artistName={artistName} />
         </Fragment>
       ))}
       <Pressable className="items-center py-3">

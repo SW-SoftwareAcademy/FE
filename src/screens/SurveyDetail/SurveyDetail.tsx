@@ -105,8 +105,17 @@ function SurveyBody({ survey }: { survey: Survey }) {
   const countedMine = survey.status === "open" ? myQuantity : 0;
 
   const bottomAction = (() => {
-    if (survey.status === "opened")
-      return { label: "공동제작 보러 가기", filled: true, onPress: undefined };
+    if (survey.status === "opened") {
+      return {
+        label: "공동제작 보러 가기",
+        filled: true,
+        onPress: () =>
+          router.push({
+            pathname: "/coproductions/[coproductionId]",
+            params: { coproductionId: "cp-dancheong-tiger-keyring" },
+          }),
+      };
+    }
     if (survey.status === "cancelled") {
       return {
         label: `${survey.artistName} 작가 다른 소식 보기`,

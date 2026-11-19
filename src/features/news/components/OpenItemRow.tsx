@@ -58,7 +58,11 @@ export default function OpenItemRow({ item }: { item: OpenItem }) {
       onPress={
         isSurvey
           ? () => router.push({ pathname: "/surveys/[surveyId]", params: { surveyId: item.id } })
-          : undefined
+          : () =>
+              router.push({
+                pathname: "/coproductions/[coproductionId]",
+                params: { coproductionId: item.id },
+              })
       }
       className="h-[76px] flex-row items-center gap-3.5 px-5"
     >

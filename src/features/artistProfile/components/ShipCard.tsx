@@ -1,4 +1,5 @@
 import { Image } from "expo-image";
+import { router } from "expo-router";
 import { Hammer, Sailboat } from "lucide-react-native";
 import { Pressable, View } from "react-native";
 import type { ArtistShip } from "@/features/artistProfile/types";
@@ -11,6 +12,11 @@ export default function ShipCard({ ship }: { ship: ArtistShip }) {
   const progress = Math.min(1, ship.currentQuantity / ship.goalQuantity);
   const accent = isRecruiting ? colors.coral : colors.navy;
   const Icon = isRecruiting ? Sailboat : Hammer;
+  const openDetail = () =>
+    router.push({
+      pathname: "/coproductions/[coproductionId]",
+      params: { coproductionId: ship.id },
+    });
 
   return (
     <View className="px-5 pb-10">
@@ -23,12 +29,14 @@ export default function ShipCard({ ship }: { ship: ArtistShip }) {
         </View>
         <Text className="text-[12px] text-sub">{ship.deadlineLabel}</Text>
       </View>
-      <Image
-        source={ship.image}
-        style={{ width: "100%", height: 210, borderRadius: 12, marginTop: 12 }}
-        contentFit="cover"
-        transition={150}
-      />
+      <Pressable onPress={openDetail}>
+        <Image
+          source={ship.image}
+          style={{ width: "100%", height: 210, borderRadius: 12, marginTop: 12 }}
+          contentFit="cover"
+          transition={150}
+        />
+      </Pressable>
       <Text className="mt-3 font-bold text-[17px]">{ship.title}</Text>
       <Text className="mt-1 text-[14px]">
         {formatWon(ship.price)} · {ship.goalQuantity}개가 모이면 출항해요
@@ -43,7 +51,10 @@ export default function ShipCard({ ship }: { ship: ArtistShip }) {
         />
       </View>
       {isRecruiting && (
-        <Pressable className="mt-4 h-[52px] items-center justify-center rounded-xl border border-navy bg-card">
+        <Pressable
+          onPress={openDetail}
+          className="mt-4 h-[52px] items-center justify-center rounded-xl border border-navy bg-card"
+        >
           <Text className="font-bold text-[16px] text-navy">
             {ship.boardingNumber ? `탑승 중 · No.${ship.boardingNumber}` : "탑승하기"}
           </Text>

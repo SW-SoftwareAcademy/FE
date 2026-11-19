@@ -1,8 +1,9 @@
 import { useEffect } from "react";
-import { Pressable, StyleSheet, View } from "react-native";
+import { Platform, Pressable, StyleSheet, View } from "react-native";
 import Animated, { FadeInUp, FadeOutUp } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import Text from "@/shared/components/ui/Text";
+import { WEB_STATUS_BAR_HEIGHT } from "@/shared/constants/layout";
 import { useToastStore } from "@/shared/stores/toastStore";
 import { colors } from "@/shared/theme/colors";
 
@@ -26,7 +27,7 @@ export default function ToastHost() {
     <View
       pointerEvents="box-none"
       className="absolute inset-x-0 top-0 items-center px-5"
-      style={{ paddingTop: insets.top + 8 }}
+      style={{ paddingTop: insets.top + (Platform.OS === "web" ? WEB_STATUS_BAR_HEIGHT : 0) + 8 }}
     >
       <Animated.View
         entering={FadeInUp.duration(200)}
