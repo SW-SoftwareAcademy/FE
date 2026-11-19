@@ -1,6 +1,7 @@
 import { useMemo } from "react";
 import {
   type Boarding,
+  type Payment,
   useBoardingStore,
   type Waitlist,
 } from "@/features/coproduction/store/boardingStore";
@@ -48,16 +49,23 @@ const applyWaitlist = (item: CoproductionDetail, waitlist: Waitlist | null | und
       }
     : item;
 
+const applyPayment = (item: CoproductionDetail, payment: Payment | undefined) =>
+  payment && item.boardingNumber
+    ? { ...item, myPaid: true, paidPeople: (item.paidPeople ?? 0) + 1 }
+    : item;
+
 export default function useMyBoarding(item: CoproductionDetail) {
   const stored = useBoardingStore((state) => state.boardings[item.id]);
   const waitlist = useBoardingStore((state) => state.waitlists[item.id]);
+  const payment = useBoardingStore((state) => state.payments[item.id]);
 
   return useMemo(
     () => ({
-      item: applyWaitlist(applyBoarding(item, stored), waitlist),
+      item: applyPayment(applyWaitlist(applyBoarding(item, stored), waitlist), payment),
       boarding: stored ?? null,
       waitlist: waitlist ?? null,
+      payment: payment ?? null,
     }),
-    [item, stored, waitlist],
+    [item, stored, waitlist, payment],
   );
 }

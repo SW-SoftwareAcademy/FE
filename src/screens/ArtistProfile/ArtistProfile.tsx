@@ -85,9 +85,12 @@ function TabSkeleton() {
 }
 
 export default function ArtistProfile() {
-  const { artistId = "" } = useLocalSearchParams<{ artistId: string }>();
+  const { artistId = "", tab: tabParam } = useLocalSearchParams<{
+    artistId: string;
+    tab?: string;
+  }>();
   const { data } = useArtistProfileQuery(artistId);
-  const [tab, setTab] = useState<ProfileTab>("posts");
+  const [tab, setTab] = useState<ProfileTab>(tabParam === "ships" ? "ships" : "posts");
   const [channelOpen, setChannelOpen] = useState(false);
   const [alertOpen, setAlertOpen] = useState(false);
   const [externalChannel, setExternalChannel] = useState<ExternalChannel | null>(null);
