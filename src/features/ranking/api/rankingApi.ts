@@ -62,7 +62,7 @@ export const getArtistRanking = async (
 
 const COPRODUCTIONS = [
   {
-    id: "c1",
+    id: "cp-dancheong-acrylic",
     title: "단청 문양 아크릴 키링",
     artistName: "소담",
     image: artwork.gatPortrait,
@@ -72,7 +72,7 @@ const COPRODUCTIONS = [
     change: { type: "up", amount: 5 },
   },
   {
-    id: "c2",
+    id: "cp-minhwa-tiger-sticker",
     title: "민화 호랑이 스티커 세트",
     artistName: "하린",
     image: artwork.leopardMinhwa,
@@ -82,7 +82,7 @@ const COPRODUCTIONS = [
     change: { type: "new" },
   },
   {
-    id: "c3",
+    id: "cp-moon-rabbit-postcard",
     title: "달토끼 엽서 세트",
     artistName: "다온",
     image: artwork.redLantern,
@@ -92,7 +92,7 @@ const COPRODUCTIONS = [
     change: { type: "up", amount: 2 },
   },
   {
-    id: "c4",
+    id: "cp-palace-acrylic-stand",
     title: "궁궐 야경 아크릴 스탠드",
     artistName: "누리",
     image: artwork.moonJarMuseum,
@@ -102,7 +102,7 @@ const COPRODUCTIONS = [
     change: { type: "same" },
   },
   {
-    id: "c5",
+    id: "cp-norigae-keyring",
     title: "노리개 매듭 키링",
     artistName: "아라",
     image: artwork.norigaeHanbok,
@@ -112,7 +112,7 @@ const COPRODUCTIONS = [
     change: { type: "down", amount: 1 },
   },
   {
-    id: "c6",
+    id: "ship-talchum-badge",
     title: "탈춤 캐릭터 배지",
     artistName: "해솔",
     image: artwork.namsanNight,

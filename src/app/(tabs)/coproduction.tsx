@@ -1,5 +1,5 @@
-import ComingSoon from "@/screens/ComingSoon/ComingSoon";
+import CoproductionList from "@/screens/CoproductionList/CoproductionList";
 
 export default function CoproductionRoute() {
-  return <ComingSoon title="나루터" />;
+  return <CoproductionList />;
 }

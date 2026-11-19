@@ -52,7 +52,15 @@ function PostsTab({ profile }: { profile: ArtistProfileResponse }) {
 function TabContent({ tab, profile }: { tab: ProfileTab; profile: ArtistProfileResponse }) {
   if (tab === "posts") return <PostsTab profile={profile} />;
   if (tab === "ships") return <ShipsTab ships={profile.ships} surveys={profile.surveys} />;
-  if (tab === "reviews") return <ReviewsTab profile={profile} />;
+  if (tab === "reviews") {
+    return (
+      <ReviewsTab
+        reviewSummary={profile.reviewSummary}
+        reviews={profile.reviews}
+        artistName={profile.artist.name}
+      />
+    );
+  }
 
   return <AboutTab about={profile.about} />;
 }

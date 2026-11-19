@@ -14,7 +14,11 @@ export default function LinkedItemCard({ item }: { item: LinkedItem }) {
         item.kind === "survey"
           ? () =>
               router.push({ pathname: "/surveys/[surveyId]", params: { surveyId: item.targetId } })
-          : undefined
+          : () =>
+              router.push({
+                pathname: "/coproductions/[coproductionId]",
+                params: { coproductionId: item.targetId },
+              })
       }
       className="h-16 flex-row items-center gap-2.5 rounded-xl border border-line px-2.5"
     >

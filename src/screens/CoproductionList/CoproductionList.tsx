@@ -1,0 +1,116 @@
+import { FlashList } from "@shopify/flash-list";
+import { router, useLocalSearchParams } from "expo-router";
+import { useState } from "react";
+import { ScrollView, View } from "react-native";
+import { SafeAreaView } from "react-native-safe-area-context";
+import CoproductionCard from "@/features/coproduction/components/CoproductionCard";
+import CoproductionGridSkeleton from "@/features/coproduction/components/CoproductionCardSkeleton";
+import { EMPTY_STATUS_LABEL, FILTER_LABEL, SORT_LABEL } from "@/features/coproduction/constants";
+import useCoproductionsQuery from "@/features/coproduction/hooks/useCoproductionsQuery";
+import type { CoproductionFilter, CoproductionSort } from "@/features/coproduction/types";
+import MainHeader from "@/shared/components/layout/MainHeader";
+import Button from "@/shared/components/ui/Button";
+import Chip from "@/shared/components/ui/Chip";
+import EmptyState from "@/shared/components/ui/EmptyState";
+import SortMenu from "@/shared/components/ui/SortMenu";
+import Text from "@/shared/components/ui/Text";
+import { TAB_BAR_HEIGHT } from "@/shared/constants/layout";
+
+const emptyMagpieBoat = require("@/assets/images/made/list/empty-magpie-boat.webp");
+
+function ErrorState({ onRetry }: { onRetry: () => void }) {
+  return (
+    <View className="items-center px-5 pt-14">
+      <View className="h-[120px] w-[120px] rounded-full bg-[#E8E2D6]" />
+      <Text className="mt-6 font-bold text-[17px]">목록을 불러오지 못했어요</Text>
+      <Text className="mt-1.5 text-[13px] text-sub">인터넷 연결을 확인하고 다시 시도해 주세요</Text>
+      <Button
+        label="다시 시도"
+        variant="outline"
+        className="mt-6 h-11 w-[152px]"
+        onPress={onRetry}
+      />
+    </View>
+  );
+}
+
+export default function CoproductionList() {
+  const { mockError } = useLocalSearchParams<{ mockError?: string }>();
+  const [filter, setFilter] = useState<CoproductionFilter>("all");
+  const [sort, setSort] = useState<CoproductionSort>("deadline");
+  const [simulateError, setSimulateError] = useState(mockError === "1");
+  const { data, isPending, isError } = useCoproductionsQuery(filter, sort, simulateError);
+
+  return (
+    <SafeAreaView edges={["top"]} className="flex-1 bg-paper">
+      <MainHeader
+        notificationCount={3}
+        onPressLogo={() => router.navigate("/")}
+        onPressCountry={() => router.navigate("/mypage")}
+      />
+      <View className="pt-2.5">
+        <ScrollView
+          horizontal
+          showsHorizontalScrollIndicator={false}
+          contentContainerClassName="gap-2 px-5"
+        >
+          {(Object.keys(FILTER_LABEL) as CoproductionFilter[]).map((key) => (
+            <Chip
+              key={key}
+              label={FILTER_LABEL[key]}
+              selected={key === filter}
+              onPress={() => setFilter(key)}
+            />
+          ))}
+        </ScrollView>
+      </View>
+      <View className="flex-row justify-end px-5 pb-4 pt-5">
+        <SortMenu value={sort} labels={SORT_LABEL} onChange={setSort} bold />
+      </View>
+      <View className="flex-1">
+        {isError ? (
+          <ErrorState onRetry={() => setSimulateError(false)} />
+        ) : isPending ? (
+          <CoproductionGridSkeleton />
+        ) : data && data.length === 0 && filter !== "all" ? (
+          <View className="flex-1 justify-center" style={{ paddingBottom: TAB_BAR_HEIGHT }}>
+            <EmptyState
+              image={emptyMagpieBoat}
+              imageWidth={296}
+              imageHeight={178}
+              title={`지금 ${EMPTY_STATUS_LABEL[filter]} 배가 없어요`}
+              description={
+                filter === "recruiting"
+                  ? "새 배가 뜨면 알려드릴게요"
+                  : "모집 중인 배에 먼저 탑승해 보세요"
+              }
+              action={
+                filter !== "recruiting" ? (
+                  <Button
+                    label="모집 중인 배 보기"
+                    variant="outline"
+                    className="h-11 w-[180px] rounded-full"
+                    onPress={() => setFilter("recruiting")}
+                  />
+                ) : undefined
+              }
+            />
+          </View>
+        ) : (
+          <FlashList
+            data={data ?? []}
+            numColumns={2}
+            keyExtractor={(item) => item.id}
+            renderItem={({ item, index }) => (
+              <View className={`pb-7 ${index % 2 === 0 ? "pl-5 pr-1.5" : "pl-1.5 pr-5"}`}>
+                <CoproductionCard item={item} />
+              </View>
+            )}
+            contentContainerStyle={{ paddingBottom: TAB_BAR_HEIGHT }}
+            showsVerticalScrollIndicator={false}
+          />
+        )}
+      </View>
+    </SafeAreaView>
+  );
+}
