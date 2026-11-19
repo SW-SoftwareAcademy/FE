@@ -6,6 +6,9 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { ARTIST_BY_ID } from "@/features/artist/api/artistMock";
 import ArtistName from "@/features/artist/components/ArtistName";
 import ReviewsTab from "@/features/artistProfile/components/ReviewsTab";
+import BoardingSheet, {
+  type BoardingInput,
+} from "@/features/coproduction/components/BoardingSheet";
 import BoatHero from "@/features/coproduction/components/BoatHero";
 import DetailGallery from "@/features/coproduction/components/DetailGallery";
 import DetailTabs, { type DetailTab } from "@/features/coproduction/components/DetailTabs";
@@ -16,19 +19,39 @@ import {
 } from "@/features/coproduction/components/InfoDetails";
 import InfoRow from "@/features/coproduction/components/InfoRow";
 import InquiryList from "@/features/coproduction/components/InquiryList";
+import LoginRequiredSheet from "@/features/coproduction/components/LoginRequiredSheet";
 import PriceTiers from "@/features/coproduction/components/PriceTiers";
 import useCoproductionQuery from "@/features/coproduction/hooks/useCoproductionQuery";
+import useMyBoarding from "@/features/coproduction/hooks/useMyBoarding";
+import { useBoardingStore } from "@/features/coproduction/store/boardingStore";
 import type { CoproductionDetail as Detail } from "@/features/coproduction/types";
 import FollowButton from "@/features/follow/components/FollowButton";
 import BackHeader from "@/shared/components/layout/BackHeader";
 import Avatar from "@/shared/components/ui/Avatar";
+import ConfirmDialog from "@/shared/components/ui/ConfirmDialog";
 import Skeleton from "@/shared/components/ui/Skeleton";
 import Text from "@/shared/components/ui/Text";
 import { COUNTRY_LABEL, MY_COUNTRY } from "@/shared/constants/country";
 import { shareMessage } from "@/shared/lib/share";
+import { useSessionStore } from "@/shared/stores/sessionStore";
 import { colors } from "@/shared/theme/colors";
 
-function getCta(item: Detail) {
+type SheetKind = "boarding" | "waitlist" | "login" | "cancelBoarding" | "cancelWaitlist";
+
+interface Cta {
+  label: string;
+  active: boolean;
+  onPress?: () => void;
+  withShare?: boolean;
+  cancel?: { label: string; sheet: SheetKind };
+}
+
+interface CtaActions {
+  open: (sheet: "boarding" | "waitlist") => void;
+  share: () => void;
+}
+
+function getCta(item: Detail, actions: CtaActions): Cta {
   if (!item.arrivalCountries.includes(MY_COUNTRY)) {
     return {
       label: "굿즈 제안하기",
@@ -38,24 +61,94 @@ function getCta(item: Detail) {
     };
   }
   if (item.status === "recruiting") {
+    return item.boardingNumber
+      ? {
+          label: "같은 나라 친구 태우기",
+          active: true,
+          onPress: actions.share,
+          cancel: { label: "탑승 취소", sheet: "cancelBoarding" },
+        }
+      : { label: "탑승하기", active: true, onPress: () => actions.open("boarding") };
+  }
+  if (item.status === "paying") {
+    if (item.boardingNumber) return { label: "결제 진행 중이에요", active: false };
+    if (item.waitNumber) {
+      return {
+        label: `대기 중 · ${item.waitNumber}번`,
+        active: false,
+        withShare: true,
+        cancel: { label: "대기 취소", sheet: "cancelWaitlist" },
+      };
+    }
+
     return {
-      label: item.boardingNumber ? `탑승 중 · No.${item.boardingNumber}` : "탑승하기",
-      active: !item.boardingNumber,
-      onPress: undefined,
+      label: `대기 탑승하기 · 대기 ${item.waitingCount ?? 0}명`,
+      active: true,
+      withShare: true,
+      onPress: () => actions.open("waitlist"),
     };
   }
-  if (item.status === "paying")
-    return { label: "결제 진행 중이에요", active: false, onPress: undefined };
-  if (item.status === "producing")
-    return { label: "제작 중이에요", active: false, onPress: undefined };
+  if (item.status === "producing") return { label: "제작 중이에요", active: false };
 
-  return { label: "발송 완료", active: false, onPress: undefined };
+  return { label: "발송 완료", active: false };
 }
 
-function BottomBar({ item }: { item: Detail }) {
+function BottomBar({ item, isGuest }: { item: Detail; isGuest: boolean }) {
   const [liked, setLiked] = useState(false);
-  const cta = getCta(item);
+  const [sheet, setSheet] = useState<SheetKind | null>(null);
+  const [sheetKey, setSheetKey] = useState(0);
+  const isLoggedIn = useSessionStore((state) => state.isLoggedIn) && !isGuest;
+  const { board, cancel, joinWaitlist, leaveWaitlist } = useBoardingStore();
   const blocked = !item.arrivalCountries.includes(MY_COUNTRY);
+  const closeSheet = () => setSheet(null);
+  const share = () => shareMessage(`JOGAKBO 공동제작 · ${item.title} 같이 타요`);
+
+  const cta = getCta(item, {
+    open: (next) => {
+      if (!isLoggedIn) {
+        setSheet("login");
+        return;
+      }
+      setSheetKey((prev) => prev + 1);
+      setSheet(next);
+    },
+    share,
+  });
+  const showIcons = !blocked && !cta.cancel && !cta.withShare;
+
+  const showResult = (type?: "waitlist") => {
+    closeSheet();
+    router.push({
+      pathname: "/coproductions/boarded/[coproductionId]",
+      params: type ? { coproductionId: item.id, type } : { coproductionId: item.id },
+    });
+  };
+
+  const handleConfirm = (input: BoardingInput) => {
+    const base = {
+      quantity: input.quantity,
+      countryCode: MY_COUNTRY,
+      paymentMethodId: input.paymentMethodId,
+      estimatedTotal: input.estimatedTotal,
+    };
+
+    if (sheet === "waitlist") {
+      joinWaitlist(item.id, {
+        ...base,
+        waitNumber: (item.waitingCount ?? 0) + 1,
+        waitedAt: new Date().toISOString(),
+      });
+      showResult("waitlist");
+      return;
+    }
+
+    board(item.id, {
+      ...base,
+      boardingNumber: item.participantCount + 1,
+      boardedAt: new Date().toISOString(),
+    });
+    showResult();
+  };
 
   return (
     <View
@@ -74,8 +167,8 @@ function BottomBar({ item }: { item: Detail }) {
           {item.arrivalCountries.map((code) => COUNTRY_LABEL[code]).join(" · ")}
         </Text>
       )}
-      <View className="flex-row items-center gap-2 px-4 pb-3 pt-3">
-        {!blocked && (
+      <View className={`flex-row items-center gap-2 px-4 pt-3 ${cta.cancel ? "pb-1" : "pb-3"}`}>
+        {showIcons && (
           <>
             <Pressable
               onPress={() => setLiked((prev) => !prev)}
@@ -99,28 +192,76 @@ function BottomBar({ item }: { item: Detail }) {
             </Pressable>
           </>
         )}
+        {cta.withShare && (
+          <Pressable
+            onPress={share}
+            className="h-[52px] w-[140px] items-center justify-center rounded-[10px] border border-navy bg-card"
+          >
+            <Text className="font-bold text-[16px] text-navy">공유하기</Text>
+          </Pressable>
+        )}
         <Pressable
           onPress={cta.onPress}
+          disabled={!cta.onPress}
           className={`ml-auto h-[52px] flex-1 items-center justify-center rounded-[10px] ${
-            cta.active
-              ? "bg-navy"
-              : item.boardingNumber
-                ? "border border-navy bg-card"
-                : "bg-[#E5E5E5]"
+            cta.active ? "bg-navy" : "bg-[#E5E5E5]"
           }`}
         >
-          <Text
-            className={`font-bold text-[16px] ${cta.active ? "text-white" : item.boardingNumber ? "text-navy" : "text-sub"}`}
-          >
+          <Text className={`font-bold text-[16px] ${cta.active ? "text-white" : "text-sub"}`}>
             {cta.label}
           </Text>
         </Pressable>
       </View>
+      {cta.cancel && (
+        <Pressable
+          onPress={() => cta.cancel && setSheet(cta.cancel.sheet)}
+          className="items-center pb-3 pt-2"
+        >
+          <Text className="text-[13px] text-sub underline">{cta.cancel.label}</Text>
+        </Pressable>
+      )}
+      <BoardingSheet
+        key={sheetKey}
+        visible={sheet === "boarding" || sheet === "waitlist"}
+        mode={sheet === "waitlist" ? "waitlist" : "boarding"}
+        item={item}
+        onClose={closeSheet}
+        onConfirm={handleConfirm}
+      />
+      <LoginRequiredSheet
+        visible={sheet === "login"}
+        onClose={closeSheet}
+        onLogin={closeSheet}
+        onSignUp={closeSheet}
+      />
+      <ConfirmDialog
+        visible={sheet === "cancelBoarding"}
+        title="탑승을 취소할까요?"
+        description={"결제 전까지는 언제든\n다시 탑승할 수 있어요"}
+        confirmLabel="탑승 취소하기"
+        onCancel={closeSheet}
+        onConfirm={() => {
+          cancel(item.id);
+          closeSheet();
+        }}
+      />
+      <ConfirmDialog
+        visible={sheet === "cancelWaitlist"}
+        title="대기를 취소할까요?"
+        description={"결제 기한 안에는 언제든\n다시 대기할 수 있어요"}
+        confirmLabel="대기 취소하기"
+        onCancel={closeSheet}
+        onConfirm={() => {
+          leaveWaitlist(item.id);
+          closeSheet();
+        }}
+      />
     </View>
   );
 }
 
-function DetailBody({ item }: { item: Detail }) {
+function DetailBody({ detail, isGuest }: { detail: Detail; isGuest: boolean }) {
+  const { item } = useMyBoarding(detail);
   const [tab, setTab] = useState<DetailTab>("story");
   const artist = ARTIST_BY_ID[item.artistId];
 
@@ -190,7 +331,7 @@ function DetailBody({ item }: { item: Detail }) {
         )}
         {tab === "inquiries" && <InquiryList inquiries={item.inquiries} />}
       </ScrollView>
-      <BottomBar item={item} />
+      <BottomBar item={item} isGuest={isGuest} />
     </View>
   );
 }
@@ -220,7 +361,10 @@ function DetailSkeleton() {
 }
 
 export default function CoproductionDetail() {
-  const { coproductionId = "" } = useLocalSearchParams<{ coproductionId: string }>();
+  const { coproductionId = "", guest } = useLocalSearchParams<{
+    coproductionId: string;
+    guest?: string;
+  }>();
   const { data, isPending } = useCoproductionQuery(coproductionId);
 
   return (
@@ -229,7 +373,7 @@ export default function CoproductionDetail() {
       {isPending ? (
         <DetailSkeleton />
       ) : data ? (
-        <DetailBody item={data} />
+        <DetailBody detail={data} isGuest={guest === "1"} />
       ) : (
         <View className="flex-1 items-center justify-center">
           <Text className="text-[14px] text-sub">공동제작을 찾을 수 없어요</Text>

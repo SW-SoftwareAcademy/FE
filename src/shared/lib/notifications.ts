@@ -13,3 +13,11 @@ export const setupForegroundNotification = () => {
     }),
   });
 };
+
+export const requestNotificationPermission = async () => {
+  if (Platform.OS === "web") return true;
+
+  const { granted } = await Notifications.requestPermissionsAsync();
+
+  return granted;
+};

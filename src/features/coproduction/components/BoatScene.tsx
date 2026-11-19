@@ -1,7 +1,9 @@
 import { Image } from "expo-image";
 import { useEffect, useState } from "react";
-import { View } from "react-native";
+import { StyleSheet, View } from "react-native";
 import { BOAT_SEAT_COUNT } from "@/features/coproduction/constants";
+import Text from "@/shared/components/ui/Text";
+import { colors } from "@/shared/theme/colors";
 
 const IMAGES = {
   boatman: require("@/assets/images/made/detail/boat/magpie-boatman.webp"),
@@ -29,7 +31,12 @@ const SEATS = [
   ...[115, 143, 171, 199, 227, 255].map((left) => ({ left, top: 105 })),
 ];
 
-export default function BoatScene({ filledSeats }: { filledSeats: number }) {
+interface BoatSceneProps {
+  filledSeats: number;
+  mySeat?: number;
+}
+
+export default function BoatScene({ filledSeats, mySeat }: BoatSceneProps) {
   const [step, setStep] = useState(0);
 
   useEffect(() => {
@@ -73,7 +80,30 @@ export default function BoatScene({ filledSeats }: { filledSeats: number }) {
             <Image key={index} source={IMAGES.wave} style={{ width: WAVE_TILE, height: 24 }} />
           ))}
         </View>
+        {mySeat !== undefined && mySeat < seats && (
+          <View
+            style={[
+              styles.myBadge,
+              { left: SEATS[mySeat].left + 3, top: SEATS[mySeat].top - 6 + bobOffset },
+            ]}
+          >
+            <Text style={styles.myBadgeText}>나</Text>
+          </View>
+        )}
       </View>
     </View>
   );
 }
+
+const styles = StyleSheet.create({
+  myBadge: {
+    position: "absolute",
+    width: 22,
+    height: 14,
+    borderRadius: 4,
+    backgroundColor: colors.terra,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  myBadgeText: { color: colors.card, fontSize: 11, lineHeight: 14, fontFamily: "NotoSansKR-Bold" },
+});

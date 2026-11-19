@@ -12,12 +12,19 @@ export interface CoproductionTier {
   minQuantity: number;
 }
 
+export interface ShippingFeeTier {
+  minQuantity: number;
+  fee: number;
+}
+
 export interface ShippingCountry {
   code: CountryCode;
   label: string;
   peopleCount: number;
   quantity: number;
   perUnitFee: number;
+  feeTiers: ShippingFeeTier[];
+  domesticFee: number;
   note?: string;
 }
 
@@ -53,6 +60,7 @@ export interface CoproductionSummary {
 export interface CoproductionDetail extends CoproductionSummary {
   images: ImageAsset[];
   participantCount: number;
+  maxPerPerson: number;
   tiers: CoproductionTier[];
   arrivalCountries: CountryCode[];
   shippingSummary: string;
@@ -70,7 +78,18 @@ export interface CoproductionDetail extends CoproductionSummary {
   shareCount: number;
   boardingNumber?: number;
   myQuantity?: number;
+  waitingCount?: number;
+  waitNumber?: number;
   reviewSummary: { totalCount: number; scores: ReviewScore[] };
   reviews: ArtistReview[];
   inquiries: Inquiry[];
+}
+
+export type PaymentMethodId = "card-4821" | "usdc-wallet";
+
+export interface PaymentMethod {
+  id: PaymentMethodId;
+  kind: "card" | "usdc";
+  label: string;
+  balanceLabel?: string;
 }

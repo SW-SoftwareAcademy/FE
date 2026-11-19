@@ -105,6 +105,7 @@ const BASE: CoproductionDetail = {
     artwork.dancheongPattern,
   ],
   participantCount: 30,
+  maxPerPerson: 5,
   tiers: [
     { label: "50개까지", price: 10500, minQuantity: 0 },
     { label: "80개부터", price: 9800, minQuantity: 80 },
@@ -114,8 +115,33 @@ const BASE: CoproductionDetail = {
   shippingSummary: "일본 배 · 개당 ₩2,000",
   shippingDescription: "일본·미국 수량을 합쳐 50개가 모이면 출항해요 · 지금 45개",
   shippingCountries: [
-    { code: "JP", label: "일본", peopleCount: 12, quantity: 18, perUnitFee: 2000 },
-    { code: "US", label: "미국", peopleCount: 6, quantity: 9, perUnitFee: 6000, note: "참고용" },
+    {
+      code: "JP",
+      label: "일본",
+      peopleCount: 11,
+      quantity: 16,
+      perUnitFee: 2000,
+      feeTiers: [
+        { minQuantity: 0, fee: 2500 },
+        { minQuantity: 10, fee: 2000 },
+        { minQuantity: 20, fee: 1500 },
+      ],
+      domesticFee: 2500,
+    },
+    {
+      code: "US",
+      label: "미국",
+      peopleCount: 6,
+      quantity: 9,
+      perUnitFee: 6000,
+      feeTiers: [
+        { minQuantity: 0, fee: 6000 },
+        { minQuantity: 10, fee: 5000 },
+        { minQuantity: 20, fee: 4000 },
+      ],
+      domesticFee: 4500,
+      note: "참고용",
+    },
   ],
   shippingNotes:
     "10개, 20개를 넘을 때마다 묶음 배송비가 내려가요\n관세·세금이 포함된 금액이라 받을 때 추가 비용이 없어요",
@@ -285,6 +311,7 @@ export const COPRODUCTIONS: CoproductionDetail[] = [
     remainingLabel: "1일 14시간",
     paidPeople: 18,
     totalPeople: 26,
+    waitingCount: 2,
     createdAt: "2026-11-05",
   }),
   make({
