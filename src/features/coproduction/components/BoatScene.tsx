@@ -15,16 +15,24 @@ const WAVE_TILE = 64;
 interface BoatSceneProps {
   filledSeats: number;
   mySeat?: number;
+  docked?: boolean;
 }
 
-export default function BoatScene({ filledSeats, mySeat }: BoatSceneProps) {
+const PIER = {
+  deck: require("@/assets/images/made/launch/pier-deck.webp"),
+  post: require("@/assets/images/made/launch/pier-post.webp"),
+};
+
+export default function BoatScene({ filledSeats, mySeat, docked = false }: BoatSceneProps) {
   const [step, setStep] = useState(0);
 
   useEffect(() => {
+    if (docked) return;
+
     const timer = setInterval(() => setStep((prev) => (prev + 1) % STEPS), STEP_MS);
 
     return () => clearInterval(timer);
-  }, []);
+  }, [docked]);
 
   const bobOffset = Math.floor(step / 2) % 2 === 1 ? 2 : 0;
   const seats = Math.max(0, Math.min(BOAT_SEAT_COUNT, filledSeats));
@@ -42,17 +50,32 @@ export default function BoatScene({ filledSeats, mySeat }: BoatSceneProps) {
               top: seat.top + bobOffset,
               width: 28,
               height: 30,
+              opacity: docked ? 0.4 : 1,
             }}
           />
         ))}
         <Image
           source={BOAT_IMAGES.boatman}
-          style={{ position: "absolute", left: 21, top: 56 + bobOffset, width: 78, height: 87 }}
+          style={{
+            position: "absolute",
+            left: 21,
+            top: 56 + bobOffset,
+            width: 78,
+            height: 87,
+            opacity: docked ? 0.4 : 1,
+          }}
         />
         <Image
           source={BOAT_IMAGES.hull}
           style={{ position: "absolute", left: 15, top: 99 + bobOffset, width: 320, height: 76 }}
         />
+        {docked && (
+          <>
+            <Image source={PIER.post} style={[styles.pierPost, { left: 12 }]} />
+            <Image source={PIER.post} style={[styles.pierPost, { left: 80 }]} />
+            <Image source={PIER.deck} style={styles.pierDeck} />
+          </>
+        )}
         <View
           className="absolute flex-row"
           style={{ left: -WAVE_STEP * step, top: 159, height: 24 }}
@@ -77,6 +100,8 @@ export default function BoatScene({ filledSeats, mySeat }: BoatSceneProps) {
 }
 
 const styles = StyleSheet.create({
+  pierDeck: { position: "absolute", left: 0, top: 140, width: 112, height: 12 },
+  pierPost: { position: "absolute", top: 152, width: 8, height: 40 },
   myBadge: {
     position: "absolute",
     width: 22,

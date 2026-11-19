@@ -1,5 +1,5 @@
 import { router, useLocalSearchParams } from "expo-router";
-import { Heart, Share2 } from "lucide-react-native";
+import { Ellipsis, Heart, Share2 } from "lucide-react-native";
 import { useState } from "react";
 import { Pressable, ScrollView, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
@@ -20,6 +20,7 @@ import {
 import InfoRow from "@/features/coproduction/components/InfoRow";
 import InquiryList from "@/features/coproduction/components/InquiryList";
 import LoginRequiredSheet from "@/features/coproduction/components/LoginRequiredSheet";
+import MoreSheet from "@/features/coproduction/components/MoreSheet";
 import PriceTiers from "@/features/coproduction/components/PriceTiers";
 import useCoproductionQuery from "@/features/coproduction/hooks/useCoproductionQuery";
 import useMyBoarding from "@/features/coproduction/hooks/useMyBoarding";
@@ -35,8 +36,10 @@ import { COUNTRY_LABEL, MY_COUNTRY } from "@/shared/constants/country";
 import { shareMessage } from "@/shared/lib/share";
 import { useSessionStore } from "@/shared/stores/sessionStore";
 import { colors } from "@/shared/theme/colors";
+import ClosedBody from "@/screens/CoproductionDetail/ClosedBody";
 import PaymentExpiredBody from "@/screens/CoproductionDetail/PaymentExpiredBody";
 import PaymentPendingBody from "@/screens/CoproductionDetail/PaymentPendingBody";
+import ProductionBody from "@/screens/CoproductionDetail/ProductionBody";
 
 type SheetKind = "boarding" | "waitlist" | "login" | "cancelBoarding" | "cancelWaitlist";
 
@@ -360,18 +363,60 @@ function DetailSkeleton() {
   );
 }
 
+function DetailHeader({ item }: { item: Detail }) {
+  const [open, setOpen] = useState(false);
+
+  return (
+    <>
+      <BackHeader
+        title=""
+        right={
+          <Pressable onPress={() => setOpen(true)} hitSlop={8} accessibilityLabel="더보기">
+            <Ellipsis size={24} color={colors.ink} />
+          </Pressable>
+        }
+      />
+      <MoreSheet
+        visible={open}
+        onClose={() => setOpen(false)}
+        onShare={() => {
+          setOpen(false);
+          shareMessage(`JOGAKBO 공동제작 · ${item.title}`);
+        }}
+        onReport={() => {
+          setOpen(false);
+          router.push({
+            pathname: "/coproductions/report/[coproductionId]",
+            params: { coproductionId: item.id },
+          });
+        }}
+      />
+    </>
+  );
+}
+
 function DetailSwitch({
   detail,
   isGuest,
   methodsParam,
   paymentParam,
+  stageParam,
 }: {
   detail: Detail;
   isGuest: boolean;
   methodsParam?: string;
   paymentParam?: string;
+  stageParam?: string;
 }) {
   const { item, boarding, payment } = useMyBoarding(detail);
+
+  if (item.closed) return <ClosedBody item={item} />;
+
+  if ((item.status === "producing" || item.status === "shipped") && item.boardingNumber) {
+    return (
+      <ProductionBody item={item} shipped={item.status === "shipped" || stageParam === "shipped"} />
+    );
+  }
 
   if (item.status === "paying" && item.boardingNumber) {
     if (paymentParam === "expired" && !item.myPaid) return <PaymentExpiredBody item={item} />;
@@ -389,7 +434,7 @@ function DetailSwitch({
 
   return (
     <View className="flex-1">
-      <BackHeader title="" />
+      <DetailHeader item={item} />
       <DetailBody item={item} isGuest={isGuest} />
     </View>
   );
@@ -401,11 +446,13 @@ export default function CoproductionDetail() {
     guest,
     methods,
     payment,
+    stage,
   } = useLocalSearchParams<{
     coproductionId: string;
     guest?: string;
     methods?: string;
     payment?: string;
+    stage?: string;
   }>();
   const { data, isPending } = useCoproductionQuery(coproductionId);
 
@@ -422,6 +469,7 @@ export default function CoproductionDetail() {
           isGuest={guest === "1"}
           methodsParam={methods}
           paymentParam={payment}
+          stageParam={stage}
         />
       ) : (
         <>

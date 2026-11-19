@@ -1,48 +1,14 @@
-import { Image } from "expo-image";
 import { router } from "expo-router";
 import { MinusCircle } from "lucide-react-native";
 import { Pressable, ScrollView, View } from "react-native";
+import OtherShipsRow from "@/features/coproduction/components/OtherShipsRow";
 import PaymentHeader from "@/features/coproduction/components/PaymentHeader";
 import PaymentItemSummary from "@/features/coproduction/components/PaymentItemSummary";
-import useCoproductionsQuery from "@/features/coproduction/hooks/useCoproductionsQuery";
-import type { CoproductionDetail, CoproductionSummary } from "@/features/coproduction/types";
+import type { CoproductionDetail } from "@/features/coproduction/types";
 import Text from "@/shared/components/ui/Text";
 import { colors } from "@/shared/theme/colors";
 
-function OtherShipCard({ item }: { item: CoproductionSummary }) {
-  return (
-    <Pressable
-      onPress={() =>
-        router.push({
-          pathname: "/coproductions/[coproductionId]",
-          params: { coproductionId: item.id },
-        })
-      }
-      className="w-[188px] overflow-hidden rounded-2xl border border-line bg-card"
-    >
-      <Image
-        source={item.image}
-        contentFit={item.imageFit}
-        style={{ width: "100%", height: 104, backgroundColor: colors.tint }}
-      />
-      <View className="px-3 pb-4 pt-3">
-        <Text className="font-bold text-[13px]" numberOfLines={1}>
-          {item.title}
-        </Text>
-        <Text className="mt-1.5 text-[12px] text-navy">
-          {item.currentQuantity}/{item.goalQuantity}개 · 마감 D-{item.daysLeft}
-        </Text>
-      </View>
-    </Pressable>
-  );
-}
-
 export default function PaymentExpiredBody({ item }: { item: CoproductionDetail }) {
-  const { data } = useCoproductionsQuery("recruiting", "deadline");
-  const others = (data ?? []).filter(
-    (other) => other.artistId === item.artistId && other.id !== item.id,
-  );
-
   return (
     <View className="flex-1">
       <PaymentHeader title={item.title} />
@@ -69,20 +35,13 @@ export default function PaymentExpiredBody({ item }: { item: CoproductionDetail 
             </Text>
           </View>
         </View>
-        {others.length > 0 && (
-          <View className="mt-8">
-            <Text className="px-5 font-bold text-[17px]">{item.artistName} 작가의 다른 배</Text>
-            <ScrollView
-              horizontal
-              showsHorizontalScrollIndicator={false}
-              contentContainerStyle={{ gap: 12, paddingHorizontal: 20, paddingTop: 12 }}
-            >
-              {others.map((other) => (
-                <OtherShipCard key={other.id} item={other} />
-              ))}
-            </ScrollView>
-          </View>
-        )}
+        <View className="mt-8">
+          <OtherShipsRow
+            artistId={item.artistId}
+            artistName={item.artistName}
+            excludeId={item.id}
+          />
+        </View>
       </ScrollView>
       <View
         className="bg-paper px-4 pb-3 pt-3"
