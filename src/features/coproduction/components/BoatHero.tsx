@@ -60,7 +60,10 @@ export default function BoatHero({ item }: { item: CoproductionDetail }) {
         </View>
         <Text className="font-bold text-[12px] text-terra">{text.time}</Text>
       </View>
-      <BoatScene filledSeats={filledSeats} />
+      <BoatScene
+        filledSeats={filledSeats}
+        mySeat={item.boardingNumber ? Math.max(0, filledSeats - 1) : undefined}
+      />
       <View className="px-[15px] pb-4 pt-2">
         <Text className="font-bold text-[22px]">{text.title}</Text>
         <Text className="mt-1 text-[12px] text-sub">{text.description}</Text>
