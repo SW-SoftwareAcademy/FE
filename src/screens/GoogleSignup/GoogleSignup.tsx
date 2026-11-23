@@ -3,6 +3,11 @@ import { ChevronLeft } from "lucide-react-native";
 import { useState } from "react";
 import { KeyboardAvoidingView, Platform, Pressable, ScrollView, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
+import {
+  hasPortfolioSource,
+  type PortfolioValue,
+  StepPortfolio,
+} from "@/features/artistApply/components/ApplySteps";
 import AgeChips from "@/features/auth/components/AgeChips";
 import AuthInput from "@/features/auth/components/AuthInput";
 import CountrySelect from "@/features/auth/components/CountrySelect";
@@ -18,13 +23,17 @@ import ConfirmDialog from "@/shared/components/ui/ConfirmDialog";
 import RadioCard from "@/shared/components/ui/RadioCard";
 import Text from "@/shared/components/ui/Text";
 import { MY_COUNTRY } from "@/shared/constants/country";
-import { useToastStore } from "@/shared/stores/toastStore";
 import { colors } from "@/shared/theme/colors";
 
 export default function GoogleSignup() {
   const { email = "" } = useLocalSearchParams<{ email?: string }>();
-  const [step, setStep] = useState<"info" | "terms">("info");
+  const [step, setStep] = useState<"info" | "portfolio" | "terms">("info");
   const [type, setType] = useState<"fan" | "artist">("fan");
+  const [portfolio, setPortfolio] = useState<PortfolioValue>({
+    sns: "",
+    portfolioUrl: "",
+    files: [],
+  });
   const [age, setAge] = useState<AgeGroup>();
   const [nickname, setNickname] = useState("");
   const [checkedNickname, setCheckedNickname] = useState<string>();
@@ -32,12 +41,23 @@ export default function GoogleSignup() {
   const [agreed, setAgreed] = useState<TermKey[]>([]);
   const [leaveVisible, setLeaveVisible] = useState(false);
   const { complete, loading, emailTaken, clearEmailTaken } = useCompleteSignup();
+  const isArtist = type === "artist";
   const infoReady =
-    age !== undefined && checkedNickname !== undefined && checkedNickname === nickname.trim();
-  const canNext = step === "info" ? infoReady : hasRequiredTerms(agreed);
+    (isArtist || age !== undefined) &&
+    checkedNickname !== undefined &&
+    checkedNickname === nickname.trim();
+  const canNext = {
+    info: infoReady,
+    portfolio: hasPortfolioSource(portfolio),
+    terms: hasRequiredTerms(agreed, type),
+  }[step];
 
   const back = () => {
     if (step === "terms") {
+      setStep(isArtist ? "portfolio" : "info");
+      return;
+    }
+    if (step === "portfolio") {
       setStep("info");
       return;
     }
@@ -50,16 +70,14 @@ export default function GoogleSignup() {
 
   const next = () => {
     if (step === "info") {
-      if (type === "artist") {
-        useToastStore
-          .getState()
-          .show("작가 가입은 곧 열려요 · 팬으로 가입한 뒤 마이페이지에서 작가 신청할 수 있어요");
-        return;
-      }
+      setStep(isArtist ? "portfolio" : "terms");
+      return;
+    }
+    if (step === "portfolio") {
       setStep("terms");
       return;
     }
-    complete({ email, provider: "google", nickname }, agreed);
+    complete({ email, provider: "google", nickname, role: type }, agreed, portfolio);
   };
 
   return (
@@ -103,8 +121,9 @@ export default function GoogleSignup() {
                   />
                 </View>
               </View>
-              <AgeChips value={age} onChange={setAge} />
+              {!isArtist && <AgeChips value={age} onChange={setAge} />}
               <NicknameField
+                artist={isArtist}
                 value={nickname}
                 checked={checkedNickname}
                 onChange={(value) => {
@@ -113,15 +132,17 @@ export default function GoogleSignup() {
                 }}
                 onChecked={setCheckedNickname}
               />
-              <CountrySelect value={country} onChange={setCountry} />
+              {!isArtist && <CountrySelect value={country} onChange={setCountry} />}
             </View>
+          ) : step === "portfolio" ? (
+            <StepPortfolio value={portfolio} onChange={setPortfolio} />
           ) : (
-            <TermsAgreement agreed={agreed} onChange={setAgreed} />
+            <TermsAgreement agreed={agreed} onChange={setAgreed} variant={type} />
           )}
         </ScrollView>
         <View className="px-5 pb-3">
           <PrimaryAction
-            label={step === "info" ? "다음" : "가입하기"}
+            label={step === "terms" ? "가입하기" : "다음"}
             onPress={next}
             enabled={canNext}
             loading={loading}

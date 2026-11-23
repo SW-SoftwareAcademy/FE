@@ -1,4 +1,4 @@
-import * as ImagePicker from "expo-image-picker";
+import * as DocumentPicker from "expo-document-picker";
 import { Check, Plus, X } from "lucide-react-native";
 import { useState } from "react";
 import { ActivityIndicator, Pressable, TextInput, View } from "react-native";
@@ -152,7 +152,21 @@ export function StepBasic({
   );
 }
 
-type PortfolioValue = Omit<ArtistApplyForm, "artistName">;
+export type PortfolioValue = Omit<ArtistApplyForm, "artistName">;
+
+const ALLOWED_EXTENSIONS = ["jpg", "jpeg", "png", "pdf"];
+
+const fileError = (name: string, size?: number) => {
+  const extension = name.split(".").pop()?.toLowerCase() ?? "";
+  if (!ALLOWED_EXTENSIONS.includes(extension)) return "JPG·PNG·PDF만 올릴 수 있어요";
+  if ((size ?? 0) > FILE_MAX_BYTES) return "50MB 이하만 올릴 수 있어요";
+  return undefined;
+};
+
+export const hasPortfolioSource = (value: PortfolioValue) =>
+  value.sns.trim().length > 0 ||
+  value.portfolioUrl.trim().length > 0 ||
+  value.files.some((file) => !file.error);
 
 export function StepPortfolio({
   value,
@@ -168,27 +182,19 @@ export function StepPortfolio({
       useToastStore.getState().show(`파일은 ${FILE_MAX}개까지 올릴 수 있어요`);
       return;
     }
-    const permission = await ImagePicker.requestMediaLibraryPermissionsAsync();
-    if (!permission.granted) {
-      useToastStore.getState().show("사진 보관함 접근을 허용해 주세요");
-      return;
-    }
-    const result = await ImagePicker.launchImageLibraryAsync({
-      mediaTypes: ["images"],
-      allowsMultipleSelection: true,
-      selectionLimit: remaining,
+    const result = await DocumentPicker.getDocumentAsync({
+      type: "*/*",
+      multiple: true,
+      copyToCacheDirectory: false,
     });
     if (result.canceled) return;
 
-    const tooBig = result.assets.some((asset) => (asset.fileSize ?? 0) > FILE_MAX_BYTES);
-    if (tooBig) useToastStore.getState().show("50MB가 넘는 파일은 빼고 올렸어요");
-    const files = result.assets
-      .filter((asset) => (asset.fileSize ?? 0) <= FILE_MAX_BYTES)
-      .map((asset, index) => ({
-        uri: asset.uri,
-        name: asset.fileName ?? `작품_${value.files.length + index + 1}.jpg`,
-        size: asset.fileSize,
-      }));
+    const files = result.assets.map((asset) => ({
+      uri: asset.uri,
+      name: asset.name,
+      size: asset.size,
+      error: fileError(asset.name, asset.size),
+    }));
     onChange({ ...value, files: [...value.files, ...files].slice(0, FILE_MAX) });
   };
 
@@ -229,17 +235,26 @@ export function StepPortfolio({
       />
       <Text className="mt-6 font-bold text-[14px]">포트폴리오 파일</Text>
       <Text className="mt-1 text-[12px] text-sub">
-        이미지 · 파일당 50MB 이하 · 최대 {FILE_MAX}개
+        JPG·PNG·PDF · 파일당 50MB 이하 · 최대 {FILE_MAX}개
       </Text>
       <View className="mt-2.5 gap-2.5">
         {value.files.map((file) => (
-          <View key={file.uri} className="flex-row items-center rounded-xl bg-tint px-3.5 py-3">
+          <View
+            key={file.uri}
+            className={`flex-row items-center rounded-xl px-3.5 py-3 ${
+              file.error ? "bg-[#FBEAE6]" : "bg-tint"
+            }`}
+          >
             <View className="flex-1">
               <Text className="font-medium text-[14px]" numberOfLines={1}>
                 {file.name}
               </Text>
-              {file.size !== undefined && (
-                <Text className="mt-0.5 text-[12px] text-sub">{formatSize(file.size)}</Text>
+              {file.error ? (
+                <Text className="mt-0.5 text-[12px] text-terra">{file.error}</Text>
+              ) : (
+                file.size !== undefined && (
+                  <Text className="mt-0.5 text-[12px] text-sub">{formatSize(file.size)}</Text>
+                )
               )}
             </View>
             <Pressable

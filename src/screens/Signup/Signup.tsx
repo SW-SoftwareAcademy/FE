@@ -2,6 +2,11 @@ import { router } from "expo-router";
 import { useState } from "react";
 import { KeyboardAvoidingView, Platform, ScrollView, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
+import {
+  hasPortfolioSource,
+  type PortfolioValue,
+  StepPortfolio,
+} from "@/features/artistApply/components/ApplySteps";
 import AgeChips from "@/features/auth/components/AgeChips";
 import AuthInput from "@/features/auth/components/AuthInput";
 import CountrySelect from "@/features/auth/components/CountrySelect";
@@ -20,13 +25,22 @@ import ConfirmDialog from "@/shared/components/ui/ConfirmDialog";
 import RadioCard from "@/shared/components/ui/RadioCard";
 import Text from "@/shared/components/ui/Text";
 import { MY_COUNTRY } from "@/shared/constants/country";
-import { useToastStore } from "@/shared/stores/toastStore";
 
-const TOTAL_STEPS = 3;
+type StepKey = "type" | "info" | "portfolio" | "terms";
+
+const STEPS: Record<"fan" | "artist", StepKey[]> = {
+  fan: ["type", "info", "terms"],
+  artist: ["type", "info", "portfolio", "terms"],
+};
 
 export default function Signup() {
   const [step, setStep] = useState(1);
   const [type, setType] = useState<"fan" | "artist">("fan");
+  const [portfolio, setPortfolio] = useState<PortfolioValue>({
+    sns: "",
+    portfolioUrl: "",
+    files: [],
+  });
   const [country, setCountry] = useState<SignupCountry>(MY_COUNTRY === "ALL" ? "JP" : MY_COUNTRY);
   const [age, setAge] = useState<AgeGroup>();
   const [nickname, setNickname] = useState("");
@@ -39,37 +53,35 @@ export default function Signup() {
   const [leaveVisible, setLeaveVisible] = useState(false);
   const { complete, loading, emailTaken, clearEmailTaken } = useCompleteSignup();
 
+  const isArtist = type === "artist";
+  const steps = STEPS[type];
+  const current = steps[step - 1];
   const passwordOk = isValidPassword(password);
   const confirmOk = passwordOk && confirm === password;
   const infoReady =
-    age !== undefined &&
+    (isArtist || age !== undefined) &&
     checkedNickname !== undefined &&
     checkedNickname === nickname.trim() &&
     emailVerified &&
     confirmOk;
   const dirty = Boolean(age || nickname || email || password);
-  const canNext = [true, infoReady, hasRequiredTerms(agreed)][step - 1];
+  const canNext = {
+    type: true,
+    info: infoReady,
+    portfolio: hasPortfolioSource(portfolio),
+    terms: hasRequiredTerms(agreed, type),
+  }[current];
 
   const next = () => {
-    if (step === 1) {
-      if (type === "artist") {
-        useToastStore
-          .getState()
-          .show("작가 가입은 곧 열려요 · 팬으로 가입한 뒤 마이페이지에서 작가 신청할 수 있어요");
-        return;
-      }
-      setStep(2);
+    if (step < steps.length) {
+      setStep(step + 1);
       return;
     }
-    if (step === 2) {
-      setStep(3);
-      return;
-    }
-    complete({ email, password, provider: "email", nickname }, agreed);
+    complete({ email, password, provider: "email", nickname, role: type }, agreed, portfolio);
   };
 
   const back = () => {
-    if (step === 2 && dirty) {
+    if (current === "info" && dirty) {
       setLeaveVisible(true);
       return;
     }
@@ -79,7 +91,7 @@ export default function Signup() {
 
   return (
     <SafeAreaView edges={["top", "bottom"]} className="flex-1 bg-paper">
-      <StepHeader title="회원가입" step={step} total={TOTAL_STEPS} onBack={back} />
+      <StepHeader title="회원가입" step={step} total={steps.length} onBack={back} />
       <KeyboardAvoidingView
         className="flex-1"
         behavior={Platform.OS === "ios" ? "padding" : undefined}
@@ -88,7 +100,7 @@ export default function Signup() {
           contentContainerStyle={{ paddingHorizontal: 20, paddingTop: 28, paddingBottom: 32 }}
           keyboardShouldPersistTaps="handled"
         >
-          {step === 1 && (
+          {current === "type" && (
             <View>
               <Text className="font-bold text-[20px]">어떤 분으로 함께하시나요?</Text>
               <Text className="mt-1.5 text-[13px] text-sub">
@@ -108,16 +120,19 @@ export default function Signup() {
                   onPress={() => setType("artist")}
                 />
               </View>
-              <View className="mt-8">
-                <CountrySelect value={country} onChange={setCountry} />
-              </View>
+              {!isArtist && (
+                <View className="mt-8">
+                  <CountrySelect value={country} onChange={setCountry} />
+                </View>
+              )}
             </View>
           )}
-          {step === 2 && (
+          {current === "info" && (
             <View className="gap-5">
               <Text className="font-bold text-[20px]">기본 정보를 입력해 주세요</Text>
-              <AgeChips value={age} onChange={setAge} />
+              {!isArtist && <AgeChips value={age} onChange={setAge} />}
               <NicknameField
+                artist={isArtist}
                 value={nickname}
                 checked={checkedNickname}
                 onChange={(value) => {
@@ -158,11 +173,21 @@ export default function Signup() {
               />
             </View>
           )}
-          {step === 3 && <TermsAgreement agreed={agreed} onChange={setAgreed} />}
+          {current === "portfolio" && <StepPortfolio value={portfolio} onChange={setPortfolio} />}
+          {current === "terms" && (
+            <TermsAgreement agreed={agreed} onChange={setAgreed} variant={type} />
+          )}
         </ScrollView>
         <View className="px-5 pb-3">
+          {current === "info" && isArtist && (
+            <View className="mb-3 rounded-xl bg-card px-4 py-3">
+              <Text className="text-[13px] leading-[19px] text-sub">
+                다음 단계에서 SNS나 포트폴리오를 받아요 · 승인되면 공동제작을 열 수 있어요
+              </Text>
+            </View>
+          )}
           <PrimaryAction
-            label={step === TOTAL_STEPS ? "가입하기" : "다음"}
+            label={current === "terms" ? "가입하기" : "다음"}
             onPress={next}
             enabled={canNext}
             loading={loading}

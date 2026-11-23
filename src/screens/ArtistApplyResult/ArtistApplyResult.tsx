@@ -32,10 +32,7 @@ function Approved() {
         </View>
       </View>
       <View className="px-5 pb-3">
-        <Button
-          label="작가 모드로 바꾸기"
-          onPress={() => useToastStore.getState().show("작가 모드는 작가 앱 작업 때 열려요")}
-        />
+        <Button label="작가 모드로 바꾸기" onPress={() => router.replace("/artist/switching")} />
       </View>
     </SafeAreaView>
   );

@@ -36,7 +36,23 @@ export const useAuthStore = create<AuthState>()(
       },
       resetFail: () => set({ failCount: 0, lockedUntil: undefined }),
     }),
-    { name: "jogakbo-auth", storage: createJSONStorage(() => zustandStorage) },
+    {
+      name: "jogakbo-auth",
+      storage: createJSONStorage(() => zustandStorage),
+      merge: (persisted, current) => {
+        const saved = (persisted ?? {}) as Partial<AuthState>;
+        const savedAccounts = saved.accounts ?? [];
+        const savedEmails = new Set(savedAccounts.map(({ email }) => email));
+        return {
+          ...current,
+          ...saved,
+          accounts: [
+            ...INITIAL_ACCOUNTS.filter(({ email }) => !savedEmails.has(email)),
+            ...savedAccounts.map((account) => ({ ...account, role: account.role ?? "fan" })),
+          ],
+        };
+      },
+    },
   ),
 );
 
