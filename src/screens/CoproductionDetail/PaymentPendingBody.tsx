@@ -1,33 +1,41 @@
 import { Image } from "expo-image";
 import { router } from "expo-router";
 import { CreditCard } from "lucide-react-native";
-import { useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { Pressable, ScrollView, View } from "react-native";
-import { PAYMENT_METHODS } from "@/features/coproduction/api/paymentMethodMock";
 import MyTicketCard, { formatShortDate } from "@/features/coproduction/components/MyTicketCard";
 import PaySheet from "@/features/coproduction/components/PaySheet";
 import PaymentBoatCard from "@/features/coproduction/components/PaymentBoatCard";
 import PaymentHeader from "@/features/coproduction/components/PaymentHeader";
 import PaymentItemSummary from "@/features/coproduction/components/PaymentItemSummary";
 import useCompletePayment from "@/features/coproduction/hooks/useCompletePayment";
+import { CARD_ID } from "@/features/coproduction/api/paymentMethodMock";
 import { estimateBoarding } from "@/features/coproduction/lib/boardingEstimate";
 import { type Payment, useBoardingStore } from "@/features/coproduction/store/boardingStore";
-import { usePaymentMethodStore } from "@/features/coproduction/store/paymentMethodStore";
-import type { CoproductionDetail, PaymentMethodId } from "@/features/coproduction/types";
+import {
+  findPaymentMethod,
+  usePaymentMethodStore,
+} from "@/features/coproduction/store/paymentMethodStore";
+import type {
+  CoproductionDetail,
+  PaymentMethod,
+  PaymentMethodId,
+} from "@/features/coproduction/types";
+import WalletCreateSheet from "@/features/paymentMethod/components/WalletCreateSheet";
+import useAddPaymentMethod from "@/features/paymentMethod/hooks/useAddPaymentMethod";
 import ConfirmDialog from "@/shared/components/ui/ConfirmDialog";
 import Text from "@/shared/components/ui/Text";
 import { MY_COUNTRY } from "@/shared/constants/country";
 import { formatWon } from "@/shared/lib/currency";
 import { shareMessage } from "@/shared/lib/share";
-import { useToastStore } from "@/shared/stores/toastStore";
 import { colors } from "@/shared/theme/colors";
 
 const PASSENGER = require("@/assets/images/made/detail/boat/passenger-1.webp");
 
-const METHODS_PARAM: Record<string, PaymentMethodId[]> = {
+const METHODS_PARAM: Record<string, PaymentMethod["kind"][]> = {
   none: [],
-  card: ["card-4821"],
-  wallet: ["usdc-wallet"],
+  card: ["card"],
+  wallet: ["usdc"],
 };
 
 interface PaymentPendingBodyProps {
@@ -47,16 +55,24 @@ export default function PaymentPendingBody({
 }: PaymentPendingBodyProps) {
   const [sheet, setSheet] = useState<"pay" | "cancel" | null>(null);
   const [sheetKey, setSheetKey] = useState(0);
-  const storedIds = usePaymentMethodStore((state) => state.registeredIds);
+  const { methods, defaultCardId, keepOnly } = usePaymentMethodStore();
   const cancel = useBoardingStore((state) => state.cancel);
   const completePayment = useCompletePayment();
-  const showToast = useToastStore((state) => state.show);
-  const registeredIds = (methodsParam && METHODS_PARAM[methodsParam]) || storedIds;
   const quantity = item.myQuantity ?? 0;
   const amount = estimateBoarding(item, MY_COUNTRY, quantity, false)?.total ?? 0;
   const cardFailed = cardFailedParam && !item.myPaid;
   const closeSheet = () => setSheet(null);
-  const paidMethod = PAYMENT_METHODS.find(({ id }) => id === payment?.paymentMethodId);
+  const openPaySheet = useCallback(() => {
+    setSheetKey((prev) => prev + 1);
+    setSheet("pay");
+  }, []);
+  const addMethod = useAddPaymentMethod(openPaySheet);
+  const paidMethod = findPaymentMethod(payment?.paymentMethodId);
+
+  useEffect(() => {
+    const kinds = methodsParam ? METHODS_PARAM[methodsParam] : undefined;
+    if (kinds) keepOnly(kinds);
+  }, [methodsParam, keepOnly]);
   const remainingPeople = Math.max(0, (item.totalPeople ?? 0) - (item.paidPeople ?? 0));
   const paidBanner =
     remainingPeople > 0
@@ -141,10 +157,7 @@ export default function PaymentPendingBody({
         ) : (
           <>
             <Pressable
-              onPress={() => {
-                setSheetKey((prev) => prev + 1);
-                setSheet("pay");
-              }}
+              onPress={openPaySheet}
               className="h-[52px] items-center justify-center rounded-[10px] bg-navy"
             >
               <Text className="font-bold text-[16px] text-white">
@@ -161,13 +174,13 @@ export default function PaymentPendingBody({
         key={sheetKey}
         visible={sheet === "pay"}
         amount={amount}
-        registeredIds={registeredIds}
-        defaultMethodId={defaultMethodId}
-        failedMethodId={cardFailed ? "card-4821" : undefined}
+        methods={methods}
+        defaultMethodId={defaultMethodId ?? defaultCardId}
+        failedMethodId={cardFailed ? CARD_ID : undefined}
         onClose={closeSheet}
         onPay={(paymentMethodId) => {
           closeSheet();
-          const method = PAYMENT_METHODS.find(({ id }) => id === paymentMethodId);
+          const method = findPaymentMethod(paymentMethodId);
           if (method?.kind === "usdc") {
             router.push({
               pathname: "/coproductions/pay/[coproductionId]",
@@ -179,13 +192,10 @@ export default function PaymentPendingBody({
         }}
         onCreate={(kind) => {
           closeSheet();
-          showToast(
-            kind === "card"
-              ? "카드 등록 화면은 준비 중이에요"
-              : "USDC 지갑 만들기 화면은 준비 중이에요",
-          );
+          addMethod.create(kind);
         }}
       />
+      <WalletCreateSheet {...addMethod.walletSheet} />
       <ConfirmDialog
         visible={sheet === "cancel"}
         title="탑승을 취소할까요?"

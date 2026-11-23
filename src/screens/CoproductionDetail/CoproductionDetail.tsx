@@ -330,6 +330,7 @@ function DetailBody({ item, isGuest }: { item: Detail; isGuest: boolean }) {
             reviewSummary={item.reviewSummary}
             reviews={item.reviews}
             artistName={item.artistName}
+            artistId={item.artistId}
           />
         )}
         {tab === "inquiries" && <InquiryList inquiries={item.inquiries} />}

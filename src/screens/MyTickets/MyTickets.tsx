@@ -2,6 +2,7 @@ import { router, useLocalSearchParams } from "expo-router";
 import { useState } from "react";
 import { ScrollView, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
+import { useUnreadNotificationCount } from "@/features/notification/store/notificationListStore";
 import { ACTIVE_STATUS_LABEL, ACTIVE_STATUS_ORDER } from "@/features/ticket/constants";
 import PaymentDueBanner from "@/features/ticket/components/PaymentDueBanner";
 import TicketCard from "@/features/ticket/components/TicketCard";
@@ -186,13 +187,14 @@ export default function MyTickets() {
   const { mockEmpty, tab: tabParam } = useLocalSearchParams<{ mockEmpty?: string; tab?: string }>();
   const [tab, setTab] = useState<TabKey>(tabParam === "past" ? "past" : "active");
   const { tickets, isPending } = useMyTickets();
+  const unreadCount = useUnreadNotificationCount();
   const active = mockEmpty === "1" ? [] : tickets.filter(isActive);
   const past = mockEmpty === "1" ? [] : tickets.filter((ticket) => !isActive(ticket));
 
   return (
     <SafeAreaView edges={["top"]} className="flex-1 bg-paper">
       <MainHeader
-        notificationCount={3}
+        notificationCount={unreadCount}
         onPressLogo={() => router.navigate("/")}
         onPressCountry={() => router.navigate("/mypage")}
       />

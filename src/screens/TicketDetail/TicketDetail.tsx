@@ -1,17 +1,21 @@
 import { Image } from "expo-image";
 import { router, useLocalSearchParams } from "expo-router";
 import { ArrowUpRight, Share2 } from "lucide-react-native";
-import { type ReactNode, useState } from "react";
+import { type ReactNode, useCallback, useState } from "react";
 import { Linking, Pressable, ScrollView, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { PAYMENT_METHODS } from "@/features/coproduction/api/paymentMethodMock";
 import OtherShipsRow from "@/features/coproduction/components/OtherShipsRow";
 import PaySheet from "@/features/coproduction/components/PaySheet";
 import useCompletePayment from "@/features/coproduction/hooks/useCompletePayment";
 import { estimateBoarding, toApproxUsd } from "@/features/coproduction/lib/boardingEstimate";
 import { BOAT_IMAGES } from "@/features/coproduction/lib/boatSprites";
 import { useBoardingStore } from "@/features/coproduction/store/boardingStore";
-import { usePaymentMethodStore } from "@/features/coproduction/store/paymentMethodStore";
+import {
+  findPaymentMethod,
+  usePaymentMethodStore,
+} from "@/features/coproduction/store/paymentMethodStore";
+import WalletCreateSheet from "@/features/paymentMethod/components/WalletCreateSheet";
+import useAddPaymentMethod from "@/features/paymentMethod/hooks/useAddPaymentMethod";
 import { useReviewStore } from "@/features/review/store/reviewStore";
 import TicketPass from "@/features/ticket/components/TicketPass";
 import TicketProgress from "@/features/ticket/components/TicketProgress";
@@ -186,7 +190,12 @@ function TicketBody({ ticket }: { ticket: Ticket }) {
   const { item, status, meta } = ticket;
   const [sheet, setSheet] = useState<"pay" | "cancel" | null>(null);
   const [sheetKey, setSheetKey] = useState(0);
-  const registeredIds = usePaymentMethodStore((state) => state.registeredIds);
+  const { methods, defaultCardId } = usePaymentMethodStore();
+  const openPaySheet = useCallback(() => {
+    setSheetKey((prev) => prev + 1);
+    setSheet("pay");
+  }, []);
+  const addMethod = useAddPaymentMethod(openPaySheet);
   const cancel = useBoardingStore((state) => state.cancel);
   const markReceived = useTicketStore((state) => state.markReceived);
   const myReview = useReviewStore((state) => state.reviews[ticket.id]);
@@ -343,10 +352,7 @@ function TicketBody({ ticket }: { ticket: Ticket }) {
           <PrimaryButton
             fill={false}
             label={`지금 결제하기 · ${formatWon(amount)}`}
-            onPress={() => {
-              setSheetKey((prev) => prev + 1);
-              setSheet("pay");
-            }}
+            onPress={openPaySheet}
           />
           <Pressable onPress={() => setSheet("cancel")} className="items-center pb-3 pt-2.5">
             <Text className="text-[13px] text-sub underline">탑승 취소</Text>
@@ -358,11 +364,12 @@ function TicketBody({ ticket }: { ticket: Ticket }) {
         key={sheetKey}
         visible={sheet === "pay"}
         amount={amount}
-        registeredIds={registeredIds}
+        methods={methods}
+        defaultMethodId={defaultCardId}
         onClose={() => setSheet(null)}
         onPay={(paymentMethodId) => {
           setSheet(null);
-          const method = PAYMENT_METHODS.find(({ id }) => id === paymentMethodId);
+          const method = findPaymentMethod(paymentMethodId);
           if (method?.kind === "usdc") {
             router.push({
               pathname: "/coproductions/pay/[coproductionId]",
@@ -374,15 +381,10 @@ function TicketBody({ ticket }: { ticket: Ticket }) {
         }}
         onCreate={(kind) => {
           setSheet(null);
-          useToastStore
-            .getState()
-            .show(
-              kind === "card"
-                ? "카드 등록 화면은 준비 중이에요"
-                : "USDC 지갑 만들기 화면은 준비 중이에요",
-            );
+          addMethod.create(kind);
         }}
       />
+      <WalletCreateSheet {...addMethod.walletSheet} />
       <ConfirmDialog
         visible={sheet === "cancel"}
         title="탑승을 취소할까요?"

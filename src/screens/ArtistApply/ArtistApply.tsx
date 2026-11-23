@@ -1,0 +1,150 @@
+import { router } from "expo-router";
+import { ChevronLeft } from "lucide-react-native";
+import { useState } from "react";
+import { KeyboardAvoidingView, Platform, Pressable, ScrollView, View } from "react-native";
+import { SafeAreaView } from "react-native-safe-area-context";
+import {
+  StepBasic,
+  StepPortfolio,
+  StepTerms,
+  StepType,
+  TERM_COUNT,
+} from "@/features/artistApply/components/ApplySteps";
+import {
+  type ArtistApplyForm,
+  useArtistApplyStore,
+} from "@/features/artistApply/store/artistApplyStore";
+import Button from "@/shared/components/ui/Button";
+import Text from "@/shared/components/ui/Text";
+import { colors } from "@/shared/theme/colors";
+
+const TOTAL_STEPS = 4;
+
+type Portfolio = Omit<ArtistApplyForm, "artistName">;
+
+function ApplyDone() {
+  return (
+    <SafeAreaView edges={["top", "bottom"]} className="flex-1 bg-paper">
+      <View className="flex-1 items-center justify-center px-5">
+        <Text className="text-center font-bold text-[20px]">
+          신청했어요 · 작가 승인 심사 중이에요
+        </Text>
+        <Text className="mt-3 text-center text-[14px] leading-[22px] text-sub">
+          보내주신 SNS·포트폴리오를 확인하고 있어요{"\n"}결과는 1~3일 안에 알림으로 알려드려요
+        </Text>
+      </View>
+      <View className="px-5 pb-3">
+        <View className="rounded-xl bg-card px-4 py-3">
+          <Text className="text-center text-[13px] text-sub">
+            승인 전에는 지금처럼 팬 화면을 이용할 수 있어요
+          </Text>
+        </View>
+        <Button label="확인" className="mt-3" onPress={() => router.back()} />
+      </View>
+    </SafeAreaView>
+  );
+}
+
+export default function ArtistApply() {
+  const previous = useArtistApplyStore((state) => state.form);
+  const submit = useArtistApplyStore((state) => state.submit);
+  const [step, setStep] = useState(1);
+  const [done, setDone] = useState(false);
+  const [type, setType] = useState<"fan" | "artist">("artist");
+  const [name, setName] = useState(previous?.artistName ?? "");
+  const [checkedName, setCheckedName] = useState<string>();
+  const [portfolio, setPortfolio] = useState<Portfolio>({
+    sns: previous?.sns ?? "",
+    portfolioUrl: previous?.portfolioUrl ?? "",
+    files: previous?.files ?? [],
+  });
+  const [agreed, setAgreed] = useState<string[]>([]);
+
+  if (done) return <ApplyDone />;
+
+  const canNext = [
+    type === "artist",
+    checkedName !== undefined && checkedName === name.trim(),
+    portfolio.sns.trim().length > 0 ||
+      portfolio.portfolioUrl.trim().length > 0 ||
+      portfolio.files.length > 0,
+    agreed.length === TERM_COUNT,
+  ][step - 1];
+
+  const next = () => {
+    if (step < TOTAL_STEPS) {
+      setStep(step + 1);
+      return;
+    }
+    submit({ artistName: name.trim(), ...portfolio });
+    setDone(true);
+  };
+
+  return (
+    <SafeAreaView edges={["top", "bottom"]} className="flex-1 bg-paper">
+      <View className="h-14 flex-row items-center justify-between px-5">
+        <Pressable
+          onPress={() => (step > 1 ? setStep(step - 1) : router.back())}
+          className="h-8 w-8 items-center justify-center rounded-lg border border-line bg-card"
+          accessibilityLabel="뒤로 가기"
+        >
+          <ChevronLeft size={20} color={colors.ink} />
+        </Pressable>
+        <Text className="font-bold text-[20px]">작가 신청</Text>
+        <Text className="w-14 text-right text-[12px] text-sub">
+          {step} / {TOTAL_STEPS} 단계
+        </Text>
+      </View>
+      <View className="mx-5 h-1 rounded-full bg-line">
+        <View
+          className="h-1 rounded-full bg-navy"
+          style={{ width: `${(step / TOTAL_STEPS) * 100}%` }}
+        />
+      </View>
+      <KeyboardAvoidingView
+        className="flex-1"
+        behavior={Platform.OS === "ios" ? "padding" : undefined}
+      >
+        <ScrollView
+          contentContainerStyle={{ paddingHorizontal: 20, paddingTop: 28, paddingBottom: 32 }}
+          keyboardShouldPersistTaps="handled"
+        >
+          {step === 1 && <StepType value={type} onChange={setType} />}
+          {step === 2 && (
+            <StepBasic
+              name={name}
+              checkedName={checkedName}
+              onChangeName={(value) => {
+                setName(value);
+                if (value.trim() !== checkedName) setCheckedName(undefined);
+              }}
+              onChecked={setCheckedName}
+            />
+          )}
+          {step === 3 && <StepPortfolio value={portfolio} onChange={setPortfolio} />}
+          {step === 4 && <StepTerms agreed={agreed} onChange={setAgreed} />}
+        </ScrollView>
+        <View className="px-5 pb-3">
+          {step === 2 && (
+            <View className="mb-3 rounded-xl bg-card px-4 py-3">
+              <Text className="text-[13px] leading-[19px] text-sub">
+                비밀번호는 지금 계정 그대로 써요 · 다음 단계에서 SNS나 포트폴리오를 받아요
+              </Text>
+            </View>
+          )}
+          <Pressable
+            onPress={next}
+            disabled={!canNext}
+            className={`h-[52px] items-center justify-center rounded-xl ${
+              canNext ? "bg-navy" : "bg-tint"
+            }`}
+          >
+            <Text className={`font-bold text-[16px] ${canNext ? "text-white" : "text-sub"}`}>
+              {step === TOTAL_STEPS ? "신청하기" : "다음"}
+            </Text>
+          </Pressable>
+        </View>
+      </KeyboardAvoidingView>
+    </SafeAreaView>
+  );
+}

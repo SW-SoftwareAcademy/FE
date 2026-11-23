@@ -53,7 +53,13 @@ function ReviewForm({ ticket }: { ticket: Ticket }) {
   const contentLength = useWatch({ control, name: "content" }).trim().length;
 
   const submit = handleSubmit((values) => {
-    addReview(ticket.id, { ...values, createdAt: new Date().toISOString() });
+    addReview(ticket.id, {
+      ...values,
+      createdAt: new Date().toISOString(),
+      artistId: item.artistId,
+      goodsTitle: item.title,
+      goodsImage: item.image,
+    });
     useToastStore.getState().show("탑승 후기를 남겼어요 · 작가님께도 알려드렸어요");
     router.back();
   });

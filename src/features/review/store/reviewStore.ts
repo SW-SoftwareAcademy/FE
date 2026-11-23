@@ -1,8 +1,12 @@
 import { create } from "zustand";
 import type { ReviewFormValues } from "@/features/review/schema";
+import type { ImageAsset } from "@/shared/types/image";
 
 export interface MyReview extends ReviewFormValues {
   createdAt: string;
+  artistId: string;
+  goodsTitle: string;
+  goodsImage: ImageAsset;
 }
 
 interface ReviewState {

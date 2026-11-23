@@ -32,7 +32,7 @@ export default function Button({
       } ${className}`}
     >
       {icon}
-      <Text className={`font-bold text-[16px] ${isFilled ? "text-card" : "text-navy"}`}>
+      <Text className={`font-bold text-[16px] ${isFilled ? "text-white" : "text-navy"}`}>
         {label}
       </Text>
     </Pressable>

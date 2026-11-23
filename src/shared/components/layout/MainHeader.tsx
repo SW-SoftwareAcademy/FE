@@ -1,3 +1,4 @@
+import { router } from "expo-router";
 import { Bell, MapPin, Search } from "lucide-react-native";
 import { Pressable, View } from "react-native";
 import LogoIcon from "@/assets/icons/common/logo.svg";
@@ -18,7 +19,7 @@ export default function MainHeader({
   onPressLogo,
   onPressCountry,
   onPressSearch,
-  onPressNotification,
+  onPressNotification = () => router.push("/notifications"),
 }: MainHeaderProps) {
   return (
     <View className="h-14 flex-row items-center justify-between bg-paper px-5">

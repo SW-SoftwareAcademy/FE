@@ -4,6 +4,7 @@ import { View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import ArtistExplore from "@/screens/ArtistExplore/ArtistExplore";
 import ArtistNews from "@/screens/ArtistNews/ArtistNews";
+import { useUnreadNotificationCount } from "@/features/notification/store/notificationListStore";
 import MainHeader from "@/shared/components/layout/MainHeader";
 import TopTabs from "@/shared/components/layout/TopTabs";
 
@@ -17,11 +18,12 @@ type ArtistHomeTab = (typeof TABS)[number]["key"];
 export default function ArtistHome() {
   const params = useLocalSearchParams<{ tab?: ArtistHomeTab }>();
   const [tab, setTab] = useState<ArtistHomeTab>(params.tab === "explore" ? "explore" : "news");
+  const unreadCount = useUnreadNotificationCount();
 
   return (
     <SafeAreaView edges={["top"]} className="flex-1 bg-paper">
       <MainHeader
-        notificationCount={3}
+        notificationCount={unreadCount}
         onPressLogo={() => setTab("news")}
         onPressCountry={() => router.push("/mypage")}
         onPressSearch={() => setTab("explore")}

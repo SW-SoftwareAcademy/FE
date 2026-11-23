@@ -63,3 +63,5 @@ export const estimateBoarding = (
 export const toApproxUsd = (won: number) => `약 $${Math.round(won / KRW_PER_USD)}`;
 
 export const toUsdc = (won: number) => (won / KRW_PER_USD).toFixed(2);
+
+export const usdcToWon = (usdc: number) => Math.round(usdc * KRW_PER_USD);
