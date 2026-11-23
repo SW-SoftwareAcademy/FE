@@ -1,14 +1,14 @@
 import type { GoodsType } from "@/features/artist/types";
 import type { ImageAsset } from "@/shared/types/image";
 
-export type StudioShipStatus = "survey" | "recruiting" | "paying" | "paid" | "making" | "done";
+export type StudioShipStatus =
+  "survey" | "recruiting" | "paying" | "failed" | "paid" | "making" | "made" | "shipped";
 
 export interface StudioShip {
   id: string;
   title: string;
   image: ImageAsset;
   status: StudioShipStatus;
-  subStatus?: string;
   goodsType: GoodsType;
   summary: string;
   detail: string;

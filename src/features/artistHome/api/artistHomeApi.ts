@@ -1,7 +1,10 @@
 import type { ArtistHomeData } from "@/features/artistHome/types";
+import { STUDIO_SHIPS } from "@/features/studio/api/studioMock";
 import { delay } from "@/shared/lib/mock";
 
 export type ArtistHomeMock = "default" | "empty" | "first";
+
+const madeShip = STUDIO_SHIPS.find((ship) => ship.status === "made");
 
 export const ARTIST_HOME: ArtistHomeData = {
   hasShips: true,
@@ -13,7 +16,7 @@ export const ARTIST_HOME: ArtistHomeData = {
     waitingQuantity: 9,
     remainingLabel: "1일 14시간",
   },
-  shipping: { id: "ship-hojakdo-sticker", title: "호작도 스티커 세트", countryLabel: "일본" },
+  shipping: madeShip && { id: madeShip.id, title: madeShip.title, countryLabel: "일본" },
 };
 
 export const countTodos = (data: ArtistHomeData) =>

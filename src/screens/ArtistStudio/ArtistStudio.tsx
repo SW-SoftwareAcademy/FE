@@ -94,7 +94,10 @@ export default function ArtistStudio() {
   const ships = useMemo(
     () =>
       fixedShips && params.mock !== "empty"
-        ? [...surveys.map(surveyToShip), ...fixedShips]
+        ? [
+            ...surveys.filter((survey) => survey.status !== "cancelled").map(surveyToShip),
+            ...fixedShips,
+          ]
         : fixedShips,
     [fixedShips, surveys, params.mock],
   );
