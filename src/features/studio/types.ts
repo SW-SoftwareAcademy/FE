@@ -1,0 +1,45 @@
+import type { GoodsType } from "@/features/artist/types";
+import type { ImageAsset } from "@/shared/types/image";
+
+export type StudioShipStatus = "survey" | "recruiting" | "paying" | "paid" | "making" | "done";
+
+export interface StudioShip {
+  id: string;
+  title: string;
+  image: ImageAsset;
+  status: StudioShipStatus;
+  subStatus?: string;
+  goodsType: GoodsType;
+  summary: string;
+  detail: string;
+  progress: number;
+  createdAt: string;
+  deadlineAt: string;
+}
+
+export type StudioSort = "newest" | "deadline";
+
+export interface StudioFilter {
+  statuses: StudioShipStatus[];
+  goodsTypes: GoodsType[];
+}
+
+export const EMPTY_STUDIO_FILTER: StudioFilter = { statuses: [], goodsTypes: [] };
+
+export type ProposalBoxStatus = "new" | "accepted" | "rejected";
+
+export type RejectReason = "schedule" | "similar" | "artwork" | "etc";
+
+export interface ReceivedProposal {
+  id: string;
+  fanNickname: string;
+  countryLabel: string;
+  receivedAt: string;
+  goodsType: GoodsType;
+  artworkTitle: string;
+  image: ImageAsset;
+  priceLabel: string;
+  message: string;
+  status: ProposalBoxStatus;
+  rejectReason?: RejectReason;
+}

@@ -1,5 +1,5 @@
-import ComingSoon from "@/screens/ComingSoon/ComingSoon";
+import ArtistStudio from "@/screens/ArtistStudio/ArtistStudio";
 
 export default function ArtistStudioRoute() {
-  return <ComingSoon title="공방" />;
+  return <ArtistStudio />;
 }
