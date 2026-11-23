@@ -12,9 +12,7 @@ interface StudioShipRowProps {
 
 export default function StudioShipRow({ ship, onPressDetail }: StudioShipRowProps) {
   const tone = STUDIO_STATUS_TONE[ship.status];
-  const label = ship.subStatus
-    ? `${STUDIO_STATUS_LABEL[ship.status]} · ${ship.subStatus}`
-    : STUDIO_STATUS_LABEL[ship.status];
+  const label = STUDIO_STATUS_LABEL[ship.status];
 
   return (
     <View className="flex-row items-center py-4">

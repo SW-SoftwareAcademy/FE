@@ -5,8 +5,7 @@ import type { StudioShip } from "@/features/studio/types";
 
 const surveyDetail = (survey: ArtistSurvey) => {
   const status = effectiveStatus(survey);
-  if (status === "cancelled") return "진행 안 함";
-  if (status === "closed") return "마감 · 결과 확인";
+  if (status === "closed") return "결과 확인";
   const left = daysLeft(survey.deadline);
   return left === 0 ? "오늘 마감" : `마감 D-${left}`;
 };
@@ -20,7 +19,7 @@ export const surveyToShip = (survey: ArtistSurvey): StudioShip => {
     surveyId: survey.id,
     title: survey.title,
     image: survey.image,
-    status: survey.status === "cancelled" ? "done" : "survey",
+    status: "survey",
     goodsType: survey.goodsType,
     summary: `응답 ${people}명 · ${quantity}개`,
     detail: surveyDetail(survey),
