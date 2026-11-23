@@ -1,0 +1,171 @@
+import { router, useLocalSearchParams } from "expo-router";
+import { ChevronLeft } from "lucide-react-native";
+import { useState } from "react";
+import { KeyboardAvoidingView, Platform, Pressable, ScrollView, View } from "react-native";
+import { SafeAreaView } from "react-native-safe-area-context";
+import { login } from "@/features/auth/api/authApi";
+import AuthInput from "@/features/auth/components/AuthInput";
+import CheckingOverlay from "@/features/auth/components/CheckingOverlay";
+import GoogleAccountSheet from "@/features/auth/components/GoogleAccountSheet";
+import GoogleButton from "@/features/auth/components/GoogleButton";
+import PrimaryAction from "@/features/auth/components/PrimaryAction";
+import { LOGIN_LOCK_COUNT, LOGIN_LOCK_MINUTES } from "@/features/auth/constants";
+import useFinishSignIn from "@/features/auth/hooks/useFinishSignIn";
+import useGoogleSignIn from "@/features/auth/hooks/useGoogleSignIn";
+import { isEmail } from "@/features/auth/lib/validators";
+import ConfirmDialog from "@/shared/components/ui/ConfirmDialog";
+import Text from "@/shared/components/ui/Text";
+import { useToastStore } from "@/shared/stores/toastStore";
+import { colors } from "@/shared/theme/colors";
+
+function TextLink({ label, onPress }: { label: string; onPress: () => void }) {
+  return (
+    <Pressable onPress={onPress} hitSlop={6} className="py-1">
+      <Text className="font-medium text-[14px] text-[#5E5E5E] underline">{label}</Text>
+    </Pressable>
+  );
+}
+
+export default function Login() {
+  const params = useLocalSearchParams<{ email?: string; back?: string }>();
+  const [email, setEmail] = useState(params.email ?? "");
+  const [password, setPassword] = useState("");
+  const [emailTouched, setEmailTouched] = useState(false);
+  const [error, setError] = useState<string>();
+  const [loading, setLoading] = useState(false);
+  const [locked, setLocked] = useState(false);
+  const finish = useFinishSignIn();
+  const google = useGoogleSignIn();
+  const emailError = emailTouched && email.length > 0 && !isEmail(email);
+  const canSubmit = isEmail(email) && password.length > 0;
+  const canGoBack = params.back === "1" && router.canGoBack();
+
+  const submit = async () => {
+    setLoading(true);
+    setError(undefined);
+    const result = await login(email, password);
+    setLoading(false);
+
+    if (result.ok) {
+      finish(result.user);
+      return;
+    }
+    if (result.reason === "network") {
+      useToastStore.getState().show("연결이 불안정해요. 잠시 후 다시 시도해 주세요");
+      return;
+    }
+    setPassword("");
+    if (result.reason === "locked") {
+      setLocked(true);
+      return;
+    }
+    setError(
+      result.reason === "google"
+        ? "Google로 가입한 계정이에요 · Google로 계속하기"
+        : "이메일 또는 비밀번호가 맞지 않아요",
+    );
+  };
+
+  return (
+    <SafeAreaView edges={["top", "bottom"]} className="flex-1 bg-paper">
+      <View className="h-14 flex-row items-center justify-between px-4">
+        {canGoBack ? (
+          <Pressable onPress={() => router.back()} hitSlop={8} accessibilityLabel="뒤로 가기">
+            <ChevronLeft size={26} color={colors.ink} />
+          </Pressable>
+        ) : (
+          <View />
+        )}
+        {!canGoBack && (
+          <Pressable onPress={() => router.replace("/")} hitSlop={8}>
+            <Text className="text-[14px] text-sub underline">둘러보기</Text>
+          </Pressable>
+        )}
+      </View>
+      <KeyboardAvoidingView
+        className="flex-1"
+        behavior={Platform.OS === "ios" ? "padding" : undefined}
+      >
+        <ScrollView
+          contentContainerStyle={{ paddingHorizontal: 20, paddingTop: 48, paddingBottom: 32 }}
+          keyboardShouldPersistTaps="handled"
+        >
+          <Text className="text-center font-bold text-[22px] text-navy">로그인</Text>
+          <View className="mt-12 gap-3">
+            <AuthInput
+              label="이메일"
+              value={email}
+              onChangeText={(text) => {
+                setEmail(text.trim());
+                setError(undefined);
+              }}
+              onBlur={() => setEmailTouched(true)}
+              placeholder="이메일 주소"
+              keyboardType="email-address"
+              autoComplete="email"
+              status={emailError ? "error" : undefined}
+              message={emailError ? "이메일 형식이 맞지 않아요" : undefined}
+            />
+            <AuthInput
+              label="비밀번호"
+              value={password}
+              onChangeText={(text) => {
+                setPassword(text);
+                setError(undefined);
+              }}
+              placeholder="비밀번호"
+              secure
+              autoComplete="password"
+              status={error ? "error" : undefined}
+              message={error}
+            />
+          </View>
+          <PrimaryAction
+            label="로그인"
+            onPress={submit}
+            enabled={canSubmit}
+            loading={loading}
+            className="mt-7"
+          />
+          <View className="mt-3 items-center">
+            <TextLink
+              label="비밀번호 찾기"
+              onPress={() => router.push({ pathname: "/auth/password", params: { email } })}
+            />
+          </View>
+          <View className="mt-12 flex-row items-center gap-3">
+            <View className="h-px flex-1 bg-[#E5E5E5]" />
+            <Text className="text-[13px] text-sub">또는</Text>
+            <View className="h-px flex-1 bg-[#E5E5E5]" />
+          </View>
+          <View className="mt-6">
+            <GoogleButton onPress={google.open} />
+          </View>
+          <View className="mt-16 flex-row items-center justify-center gap-1">
+            <Text className="text-[15px] text-sub">아직 계정이 없나요?</Text>
+            <TextLink
+              label="회원가입"
+              onPress={() =>
+                router.push({ pathname: "/auth/signup", params: { back: params.back } })
+              }
+            />
+          </View>
+        </ScrollView>
+      </KeyboardAvoidingView>
+      <GoogleAccountSheet {...google.sheet} />
+      <CheckingOverlay visible={google.checking} label="Google 계정을 확인하고 있어요" />
+      <ConfirmDialog
+        visible={locked}
+        title="로그인을 잠시 멈췄어요"
+        description={`${LOGIN_LOCK_COUNT}회 연속으로 맞지 않아\n${LOGIN_LOCK_MINUTES}분 뒤에 다시 시도할 수 있어요`}
+        cancelLabel="닫기"
+        confirmLabel="비밀번호 찾기"
+        onCancel={() => setLocked(false)}
+        onConfirm={() => {
+          setLocked(false);
+          router.push({ pathname: "/auth/password", params: { email } });
+        }}
+      />
+    </SafeAreaView>
+  );
+}

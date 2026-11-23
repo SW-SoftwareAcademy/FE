@@ -2,6 +2,7 @@ import { Image } from "expo-image";
 import { router, useLocalSearchParams } from "expo-router";
 import { Info, MessageCircle, Share2 } from "lucide-react-native";
 import { useState } from "react";
+import { requireLogin } from "@/features/auth/store/loginGateStore";
 import { Pressable, ScrollView, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import ChangeResponseSheet from "@/features/survey/components/ChangeResponseSheet";
@@ -127,7 +128,13 @@ function SurveyBody({ survey }: { survey: Survey }) {
     if (myQuantity > 0)
       return { label: "응답 완료", filled: false, onPress: () => setChangeOpen(true) };
 
-    return { label: "응답하기", filled: true, onPress: () => setRespondOpen(true) };
+    return {
+      label: "응답하기",
+      filled: true,
+      onPress: () => {
+        if (requireLogin("로그인하고 수요조사에 응답해요")) setRespondOpen(true);
+      },
+    };
   })();
 
   return (

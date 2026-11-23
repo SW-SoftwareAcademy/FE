@@ -2,6 +2,7 @@ import { router, useLocalSearchParams } from "expo-router";
 import { useState } from "react";
 import { ScrollView, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
+import GuestPrompt from "@/features/auth/components/GuestPrompt";
 import { useUnreadNotificationCount } from "@/features/notification/store/notificationListStore";
 import {
   ACTIVE_GROUP_LABEL,
@@ -29,6 +30,7 @@ import EmptyState from "@/shared/components/ui/EmptyState";
 import Skeleton from "@/shared/components/ui/Skeleton";
 import Text from "@/shared/components/ui/Text";
 import { TAB_BAR_HEIGHT } from "@/shared/constants/layout";
+import { useSessionStore } from "@/shared/stores/sessionStore";
 
 const emptyMagpieBoat = require("@/assets/images/made/list/empty-magpie-boat.webp");
 
@@ -199,6 +201,7 @@ export default function MyTickets() {
   const [tab, setTab] = useState<TabKey>(tabParam === "past" ? "past" : "active");
   const { tickets, isPending } = useMyTickets();
   const unreadCount = useUnreadNotificationCount();
+  const isLoggedIn = useSessionStore((state) => state.isLoggedIn);
   const active = mockEmpty === "1" ? [] : tickets.filter(isActive);
   const past = mockEmpty === "1" ? [] : tickets.filter((ticket) => !isActive(ticket));
 
@@ -209,9 +212,19 @@ export default function MyTickets() {
         onPressLogo={() => router.navigate("/")}
         onPressCountry={() => router.navigate("/mypage")}
       />
-      <TopTabs tabs={TABS} activeKey={tab} onChange={setTab} />
-      <View className="h-1 bg-line" />
-      <View className="flex-1">
+      {!isLoggedIn ? (
+        <GuestPrompt
+          title="로그인하고 내 뱃표를 확인해요"
+          description="탑승한 배의 결제·제작·배송 소식을 한곳에서 볼 수 있어요"
+          bottomInset={TAB_BAR_HEIGHT}
+        />
+      ) : (
+        <>
+          <TopTabs tabs={TABS} activeKey={tab} onChange={setTab} />
+          <View className="h-1 bg-line" />
+        </>
+      )}
+      <View className={isLoggedIn ? "flex-1" : "hidden"}>
         {isPending ? (
           <TicketSkeleton />
         ) : tab === "active" ? (

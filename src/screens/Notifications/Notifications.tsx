@@ -4,7 +4,9 @@ import { Pressable, ScrollView, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { type AppNotification, NOTIFICATIONS } from "@/features/notification/api/notificationMock";
 import { useNotificationListStore } from "@/features/notification/store/notificationListStore";
+import GuestPrompt from "@/features/auth/components/GuestPrompt";
 import BackHeader from "@/shared/components/layout/BackHeader";
+import { useSessionStore } from "@/shared/stores/sessionStore";
 import Text from "@/shared/components/ui/Text";
 import { colors } from "@/shared/theme/colors";
 
@@ -56,7 +58,20 @@ function EmptyNotifications() {
 export default function Notifications() {
   const { mockEmpty } = useLocalSearchParams<{ mockEmpty?: string }>();
   const { unreadIds, markAllRead } = useNotificationListStore();
+  const isLoggedIn = useSessionStore((state) => state.isLoggedIn);
   const items = mockEmpty === "1" ? [] : NOTIFICATIONS;
+
+  if (!isLoggedIn) {
+    return (
+      <SafeAreaView edges={["top", "bottom"]} className="flex-1 bg-paper">
+        <BackHeader title="알림" />
+        <GuestPrompt
+          title="로그인하고 알림을 받아요"
+          description="탑승한 배와 팔로우한 작가 소식을 알려드려요"
+        />
+      </SafeAreaView>
+    );
+  }
 
   return (
     <SafeAreaView edges={["top", "bottom"]} className="flex-1 bg-paper">

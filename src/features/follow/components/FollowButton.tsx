@@ -20,8 +20,7 @@ export default function FollowButton({
 }: FollowButtonProps) {
   const { isFollowing, toggle: toggleFollow } = useFollow(artistId);
   const toggle = () => {
-    if (!isFollowing) showFollowToast(artistName);
-    toggleFollow();
+    if (toggleFollow() && !isFollowing) showFollowToast(artistName);
   };
   const label = isFollowing ? "팔로잉" : "팔로우";
 

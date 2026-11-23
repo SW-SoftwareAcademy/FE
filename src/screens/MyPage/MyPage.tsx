@@ -8,6 +8,7 @@ import {
   type ArtistApplyStatus,
   useArtistApplyStore,
 } from "@/features/artistApply/store/artistApplyStore";
+import GuestPrompt from "@/features/auth/components/GuestPrompt";
 import { usePaymentMethodStore } from "@/features/coproduction/store/paymentMethodStore";
 import { useFollowStore } from "@/features/follow/store/followStore";
 import ActivityStats from "@/features/mypage/components/ActivityStats";
@@ -25,7 +26,6 @@ import { useSettingsStore } from "@/features/settings/store/settingsStore";
 import { ACTIVE_STATUS_ORDER } from "@/features/ticket/constants";
 import useMyTickets from "@/features/ticket/hooks/useMyTickets";
 import MainHeader from "@/shared/components/layout/MainHeader";
-import Button from "@/shared/components/ui/Button";
 import ConfirmDialog from "@/shared/components/ui/ConfirmDialog";
 import Skeleton from "@/shared/components/ui/Skeleton";
 import Text from "@/shared/components/ui/Text";
@@ -57,19 +57,12 @@ function MyPageSkeleton() {
 }
 
 function GuestBody() {
-  const setLoggedIn = useSessionStore((state) => state.setLoggedIn);
-
   return (
-    <View
-      className="flex-1 items-center justify-center px-5"
-      style={{ paddingBottom: TAB_BAR_HEIGHT }}
-    >
-      <Text className="font-bold text-[18px]">로그인하고 내 활동을 확인해요</Text>
-      <Text className="mt-1.5 text-center text-[13px] text-sub">
-        뱃표, 지갑, 팔로우한 작가를 한곳에서 볼 수 있어요
-      </Text>
-      <Button label="로그인" className="mt-6 w-[200px]" onPress={() => setLoggedIn(true)} />
-    </View>
+    <GuestPrompt
+      title="로그인하고 내 활동을 확인해요"
+      description="뱃표, 지갑, 팔로우한 작가를 한곳에서 볼 수 있어요"
+      bottomInset={TAB_BAR_HEIGHT}
+    />
   );
 }
 
@@ -77,6 +70,7 @@ function MyPageBody({ profile }: { profile: MyProfile }) {
   const [logoutVisible, setLogoutVisible] = useState(false);
   const [walletOpen, setWalletOpen] = useState(false);
   const setLoggedIn = useSessionStore((state) => state.setLoggedIn);
+  const nickname = useSessionStore((state) => state.user?.nickname);
   const followCount = useFollowStore((state) => state.followingIds.length);
   const wallet = usePaymentMethodStore((state) =>
     state.methods.find((method) => method.kind === "usdc"),
@@ -106,7 +100,7 @@ function MyPageBody({ profile }: { profile: MyProfile }) {
       <View className="flex-row items-center gap-3 px-5 pt-3">
         <View className="h-14 w-14 rounded-full bg-line" />
         <View className="flex-1">
-          <Text className="font-bold text-[18px]">{profile.nickname}</Text>
+          <Text className="font-bold text-[18px]">{nickname ?? profile.nickname}</Text>
           <Text className="mt-1 text-[12px] text-sub">
             팬 · {country} · {profile.joinedLabel}
           </Text>

@@ -1,13 +1,16 @@
 import "@/global.css";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { useFonts } from "expo-font";
-import { Stack } from "expo-router";
+import { router, Stack, usePathname } from "expo-router";
 import * as SplashScreen from "expo-splash-screen";
 import { StatusBar } from "expo-status-bar";
-import { useEffect } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { Platform, View } from "react-native";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
+import LoginGateHost from "@/features/auth/components/LoginGateHost";
+import SplashOverlay from "@/features/auth/components/SplashOverlay";
 import ToastHost from "@/shared/components/ui/ToastHost";
+import { useSessionStore } from "@/shared/stores/sessionStore";
 import { setupForegroundNotification } from "@/shared/lib/notifications";
 import { queryClient } from "@/shared/lib/queryClient";
 import { WEB_STATUS_BAR_HEIGHT } from "@/shared/constants/layout";
@@ -22,6 +25,13 @@ export default function RootLayout() {
     [fonts.medium]: require("@/assets/fonts/NotoSansKR-Medium.ttf"),
     [fonts.bold]: require("@/assets/fonts/NotoSansKR-Bold.ttf"),
   });
+
+  const pathname = usePathname();
+  const [showSplash, setShowSplash] = useState(() => pathname === "/");
+  const finishSplash = useCallback(() => {
+    setShowSplash(false);
+    if (!useSessionStore.getState().isLoggedIn) router.replace("/auth/login");
+  }, []);
 
   useEffect(() => {
     if (fontsLoaded || fontError) SplashScreen.hideAsync();
@@ -39,6 +49,8 @@ export default function RootLayout() {
         >
           <Stack screenOptions={{ headerShown: false }} />
         </View>
+        {showSplash && <SplashOverlay onDone={finishSplash} />}
+        <LoginGateHost />
         <ToastHost />
       </QueryClientProvider>
     </GestureHandlerRootView>

@@ -1,4 +1,5 @@
 import { create } from "zustand";
+import { useSessionStore } from "@/shared/stores/sessionStore";
 
 interface SurveyResponseState {
   quantities: Record<string, number>;
@@ -17,5 +18,8 @@ export const useSurveyResponseStore = create<SurveyResponseState>()((set) => ({
     }),
 }));
 
-export const useMySurveyQuantity = (surveyId: string) =>
-  useSurveyResponseStore((state) => state.quantities[surveyId] ?? 0);
+export const useMySurveyQuantity = (surveyId: string) => {
+  const quantity = useSurveyResponseStore((state) => state.quantities[surveyId] ?? 0);
+  const isLoggedIn = useSessionStore((state) => state.isLoggedIn);
+  return isLoggedIn ? quantity : 0;
+};

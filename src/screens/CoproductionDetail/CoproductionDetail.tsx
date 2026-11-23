@@ -19,7 +19,8 @@ import {
 } from "@/features/coproduction/components/InfoDetails";
 import InfoRow from "@/features/coproduction/components/InfoRow";
 import InquiryList from "@/features/coproduction/components/InquiryList";
-import LoginRequiredSheet from "@/features/coproduction/components/LoginRequiredSheet";
+import LoginRequiredSheet from "@/features/auth/components/LoginRequiredSheet";
+import { requireLogin } from "@/features/auth/store/loginGateStore";
 import MoreSheet from "@/features/coproduction/components/MoreSheet";
 import PriceTiers from "@/features/coproduction/components/PriceTiers";
 import useCoproductionQuery from "@/features/coproduction/hooks/useCoproductionQuery";
@@ -66,8 +67,10 @@ function getCta(item: Detail, actions: CtaActions): Cta {
     return {
       label: "굿즈 제안하기",
       active: true,
-      onPress: () =>
-        router.push({ pathname: "/proposal/[artistId]", params: { artistId: item.artistId } }),
+      onPress: () => {
+        if (!requireLogin("로그인하고 굿즈를 제안해요")) return;
+        router.push({ pathname: "/proposal/[artistId]", params: { artistId: item.artistId } });
+      },
     };
   }
   if (isRecruitClosed(item)) return { label: "모집이 마감됐어요", active: false };
@@ -238,9 +241,16 @@ function BottomBar({ item, isGuest }: { item: Detail; isGuest: boolean }) {
       />
       <LoginRequiredSheet
         visible={sheet === "login"}
+        title="로그인하고 탑승해요"
         onClose={closeSheet}
-        onLogin={closeSheet}
-        onSignUp={closeSheet}
+        onLogin={() => {
+          closeSheet();
+          router.push({ pathname: "/auth/login", params: { back: "1" } });
+        }}
+        onSignUp={() => {
+          closeSheet();
+          router.push({ pathname: "/auth/signup", params: { back: "1" } });
+        }}
       />
       <ConfirmDialog
         visible={sheet === "cancelBoarding"}

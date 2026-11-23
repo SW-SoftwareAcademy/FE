@@ -2,11 +2,12 @@ import * as ImagePicker from "expo-image-picker";
 import { Check, Plus, X } from "lucide-react-native";
 import { useState } from "react";
 import { ActivityIndicator, Pressable, TextInput, View } from "react-native";
-import ApplyCheckbox from "@/features/artistApply/components/ApplyCheckbox";
+import Checkbox from "@/shared/components/ui/Checkbox";
 import {
   type ArtistApplyForm,
   TAKEN_ARTIST_NAMES,
 } from "@/features/artistApply/store/artistApplyStore";
+import RadioCard from "@/shared/components/ui/RadioCard";
 import Text from "@/shared/components/ui/Text";
 import { useToastStore } from "@/shared/stores/toastStore";
 import { colors, fonts } from "@/shared/theme/colors";
@@ -24,41 +25,6 @@ const inputStyle = { fontFamily: fonts.regular };
 const formatSize = (bytes?: number) =>
   bytes ? `${Math.max(1, Math.round(bytes / 1024 / 1024))}MB` : "";
 
-function TypeOption({
-  title,
-  description,
-  selected,
-  onPress,
-}: {
-  title: string;
-  description: string;
-  selected: boolean;
-  onPress: () => void;
-}) {
-  return (
-    <Pressable
-      onPress={onPress}
-      className={`flex-row items-center rounded-2xl px-5 py-5 ${
-        selected ? "border-2 border-navy bg-[#CBCDE0]" : "border border-line bg-card"
-      }`}
-      accessibilityRole="radio"
-      accessibilityState={{ selected }}
-    >
-      <View className="flex-1">
-        <Text className={`font-bold text-[17px] ${selected ? "text-navy" : ""}`}>{title}</Text>
-        <Text className="mt-1 text-[12px]">{description}</Text>
-      </View>
-      <View
-        className={`h-5 w-5 items-center justify-center rounded-full ${
-          selected ? "bg-navy" : "border border-sub"
-        }`}
-      >
-        {selected && <View className="h-2 w-2 rounded-full bg-white" />}
-      </View>
-    </Pressable>
-  );
-}
-
 export function StepType({
   value,
   onChange,
@@ -73,13 +39,13 @@ export function StepType({
         지금은 팬 계정이에요 · 탑승한 뱃표는 그대로 남아요
       </Text>
       <View className="mt-4 gap-6">
-        <TypeOption
+        <RadioCard
           title="팬"
           description="지금 계정 유형이에요"
           selected={value === "fan"}
           onPress={() => onChange("fan")}
         />
-        <TypeOption
+        <RadioCard
           title="작가"
           description="굿즈 공동제작을 열고 팬과 함께 만들어요"
           selected={value === "artist"}
@@ -333,24 +299,24 @@ export function StepTerms({
         필수 항목에 모두 동의하면 신청할 수 있어요
       </Text>
       <View className="mt-5 rounded-2xl border border-line bg-card px-4 py-4">
-        <ApplyCheckbox
+        <Checkbox
           checked={allAgreed}
           onPress={() => onChange(allAgreed ? [] : TERMS.map(({ key }) => key))}
         >
           <Text className="font-bold text-[16px]">전체 동의</Text>
-        </ApplyCheckbox>
+        </Checkbox>
       </View>
       <View className="mt-4 gap-5 px-4">
         {TERMS.map((term) => (
           <View key={term.key} className="flex-row items-start">
-            <ApplyCheckbox
+            <Checkbox
               checked={agreed.includes(term.key)}
               onPress={() => toggle(term.key)}
               className="flex-1"
             >
               <Text className="text-[14px]">{term.label}</Text>
               {"note" in term && <Text className="mt-0.5 text-[12px] text-sub">{term.note}</Text>}
-            </ApplyCheckbox>
+            </Checkbox>
             {term.viewable && (
               <Pressable
                 onPress={() => useToastStore.getState().show("약관 전문은 준비 중이에요")}
