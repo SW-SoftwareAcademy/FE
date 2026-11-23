@@ -3,6 +3,7 @@ import { useState } from "react";
 import { KeyboardAvoidingView, Platform, Pressable, ScrollView, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import {
+  hasPortfolioSource,
   StepBasic,
   StepPortfolio,
   StepTerms,
@@ -64,9 +65,7 @@ export default function ArtistApply() {
   const canNext = [
     type === "artist",
     checkedName !== undefined && checkedName === name.trim(),
-    portfolio.sns.trim().length > 0 ||
-      portfolio.portfolioUrl.trim().length > 0 ||
-      portfolio.files.length > 0,
+    hasPortfolioSource(portfolio),
     agreed.length === TERM_COUNT,
   ][step - 1];
 
@@ -75,7 +74,11 @@ export default function ArtistApply() {
       setStep(step + 1);
       return;
     }
-    submit({ artistName: name.trim(), ...portfolio });
+    submit({
+      artistName: name.trim(),
+      ...portfolio,
+      files: portfolio.files.filter((file) => !file.error),
+    });
     setDone(true);
   };
 

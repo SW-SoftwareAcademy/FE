@@ -7,7 +7,17 @@ import Button from "@/shared/components/ui/Button";
 import Text from "@/shared/components/ui/Text";
 import { colors } from "@/shared/theme/colors";
 
-export type TermKey = "service" | "privacy" | "age" | "marketing";
+export type TermKey =
+  | "service"
+  | "privacy"
+  | "age"
+  | "artistService"
+  | "settlement"
+  | "original"
+  | "noAi"
+  | "marketing";
+
+export type TermsVariant = "fan" | "artist";
 
 interface Term {
   key: TermKey;
@@ -17,7 +27,28 @@ interface Term {
   body?: string;
 }
 
-const TERMS: Term[] = [
+const ARTIST_TERMS: Term[] = [
+  {
+    key: "artistService",
+    label: "[필수] 작가 이용약관",
+    required: true,
+    body: "제1조 (작가의 의무)\n작가는 직접 창작한 작품으로만 공동제작을 열 수 있어요.\n\n제2조 (공동제작 운영)\n목표 수량과 일정은 작가가 정하고, 출항 뒤 제작·발송 소식을 탑승자에게 알려야 해요.\n\n제3조 (제재)\n약관을 지키지 않은 공동제작은 신고를 거쳐 내려갈 수 있어요.",
+  },
+  {
+    key: "settlement",
+    label: "[필수] 정산·수수료 정책",
+    required: true,
+    body: "수수료\n판매 금액의 10%를 JOGAKBO 수수료로 받아요. 배송비·관세는 정산에서 빠져요.\n\n정산 시점\n카드 결제분은 발송 완료 뒤 3일 안에 관리자 확인 후 계좌로 보내요.\nUSDC 결제분은 출항할 때 작가 지갑으로 바로 보내요.",
+  },
+  { key: "original", label: "[필수] 직접 창작한 작품만 올려요", required: true },
+  {
+    key: "noAi",
+    label: "[필수] AI 생성물·남의 캐릭터로 만들지 않아요",
+    required: true,
+  },
+];
+
+const BASE_TERMS: Term[] = [
   {
     key: "service",
     label: "[필수] 서비스 이용약관",
@@ -31,27 +62,36 @@ const TERMS: Term[] = [
     body: "수집 항목\n이메일, 닉네임, 연령대, 배송 국가\n\n수집 목적\n회원 식별, 공동제작 탑승·결제·배송 안내\n\n보관 기간\n회원 탈퇴 시까지. 결제·환불 기록은 법에 따라 5년 동안 보관해요.",
   },
   { key: "age", label: "[필수] 만 14세 이상입니다", required: true },
-  {
-    key: "marketing",
-    label: "[선택] 알림·마케팅 수신 동의",
-    required: false,
-    note: "공동제작 소식을 푸시 알림으로 받아요",
-  },
 ];
 
-export const REQUIRED_TERMS = TERMS.filter(({ required }) => required).map(({ key }) => key);
+const MARKETING_TERM: Term = {
+  key: "marketing",
+  label: "[선택] 알림·마케팅 수신 동의",
+  required: false,
+  note: "공동제작 소식을 푸시 알림으로 받아요",
+};
 
-export const hasRequiredTerms = (agreed: TermKey[]) =>
-  REQUIRED_TERMS.every((key) => agreed.includes(key));
+const termsOf = (variant: TermsVariant) => [
+  ...BASE_TERMS,
+  ...(variant === "artist" ? ARTIST_TERMS : []),
+  MARKETING_TERM,
+];
+
+export const hasRequiredTerms = (agreed: TermKey[], variant: TermsVariant = "fan") =>
+  termsOf(variant)
+    .filter(({ required }) => required)
+    .every(({ key }) => agreed.includes(key));
 
 interface TermsAgreementProps {
   agreed: TermKey[];
   onChange: (agreed: TermKey[]) => void;
+  variant?: TermsVariant;
 }
 
-export default function TermsAgreement({ agreed, onChange }: TermsAgreementProps) {
+export default function TermsAgreement({ agreed, onChange, variant = "fan" }: TermsAgreementProps) {
   const [viewing, setViewing] = useState<Term | null>(null);
-  const allAgreed = agreed.length === TERMS.length;
+  const TERMS = termsOf(variant);
+  const allAgreed = TERMS.every(({ key }) => agreed.includes(key));
   const toggle = (key: TermKey) =>
     onChange(agreed.includes(key) ? agreed.filter((item) => item !== key) : [...agreed, key]);
 

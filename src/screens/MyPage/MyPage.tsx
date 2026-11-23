@@ -8,6 +8,8 @@ import {
   type ArtistApplyStatus,
   useArtistApplyStore,
 } from "@/features/artistApply/store/artistApplyStore";
+import ModeSwitchCard from "@/features/artistMode/components/ModeSwitchCard";
+import useArtistIdentity from "@/features/artistMode/hooks/useArtistIdentity";
 import GuestPrompt from "@/features/auth/components/GuestPrompt";
 import { usePaymentMethodStore } from "@/features/coproduction/store/paymentMethodStore";
 import { useFollowStore } from "@/features/follow/store/followStore";
@@ -86,6 +88,7 @@ function MyPageBody({ profile }: { profile: MyProfile }) {
     (ticket) => !(ACTIVE_STATUS_ORDER as string[]).includes(ticket.status),
   ).length;
   const country = COUNTRY_LABEL[MY_COUNTRY];
+  const artist = useArtistIdentity();
 
   const openPaymentDue = () => {
     if (paymentDue.length === 1) {
@@ -97,6 +100,11 @@ function MyPageBody({ profile }: { profile: MyProfile }) {
 
   return (
     <ScrollView contentContainerStyle={{ paddingBottom: TAB_BAR_HEIGHT + 24 }}>
+      {artist.approved && (
+        <View className="px-5 pt-3">
+          <ModeSwitchCard artistName={artist.artistName} todoCount={artist.todoCount} />
+        </View>
+      )}
       <View className="flex-row items-center gap-3 px-5 pt-3">
         <View className="h-14 w-14 rounded-full bg-line" />
         <View className="flex-1">
@@ -146,7 +154,7 @@ function MyPageBody({ profile }: { profile: MyProfile }) {
           balance={wallet?.balance}
           onPress={wallet ? () => router.push("/wallet") : () => setWalletOpen(true)}
         />
-        <ArtistApplyBanner />
+        {!artist.approved && <ArtistApplyBanner />}
       </View>
 
       <View className="mt-4">
@@ -180,6 +188,15 @@ function MyPageBody({ profile }: { profile: MyProfile }) {
           <MenuRow label="고객센터" onPress={comingSoon} />
           <MenuRow label="약관 및 정책" onPress={comingSoon} />
         </MenuSection>
+        {artist.approved && (
+          <MenuSection title="모드 전환">
+            <MenuRow
+              label="작가 모드 전환"
+              value={`${artist.artistName} · 할 일 ${artist.todoCount}`}
+              onPress={() => router.push("/artist/switching")}
+            />
+          </MenuSection>
+        )}
         <MenuSection title="계정">
           <MenuRow label="로그아웃" onPress={() => setLogoutVisible(true)} />
           <MenuRow label="회원 탈퇴" muted onPress={() => router.push("/withdraw")} />

@@ -1,5 +1,7 @@
 import {
+  type AccountRole,
   type AuthProvider,
+  type MockAccount,
   MOCK_CODE,
   NETWORK_ERROR_EMAIL,
   NETWORK_ERROR_NICKNAME,
@@ -16,6 +18,14 @@ export type LoginResult =
 
 const isNetworkDown = (email: string) => email.trim().toLowerCase() === NETWORK_ERROR_EMAIL;
 
+const toSessionUser = (account: MockAccount): SessionUser => ({
+  email: account.email,
+  nickname: account.nickname,
+  provider: account.provider,
+  role: account.role,
+  artistReview: account.artistReview,
+});
+
 export const login = async (email: string, password: string): Promise<LoginResult> => {
   await delay(700);
   const store = useAuthStore.getState();
@@ -31,10 +41,7 @@ export const login = async (email: string, password: string): Promise<LoginResul
   }
 
   store.resetFail();
-  return {
-    ok: true,
-    user: { email: account.email, nickname: account.nickname, provider: account.provider },
-  };
+  return { ok: true, user: toSessionUser(account) };
 };
 
 export type ResetMailResult = "sent" | "notFound" | "google" | "network";
@@ -80,6 +87,7 @@ export interface SignupInput {
   password?: string;
   provider: AuthProvider;
   nickname: string;
+  role: AccountRole;
 }
 
 export type SignupResult =
@@ -90,11 +98,14 @@ export const signup = async (input: SignupInput, simulateFail = false): Promise<
   if (simulateFail) return { ok: false, reason: "failed" };
   if (findAccount(input.email)) return { ok: false, reason: "taken" };
 
-  useAuthStore.getState().addAccount({ ...input, email: input.email.trim() });
-  return {
-    ok: true,
-    user: { email: input.email.trim(), nickname: input.nickname.trim(), provider: input.provider },
+  const account: MockAccount = {
+    ...input,
+    email: input.email.trim(),
+    nickname: input.nickname.trim(),
+    artistReview: input.role === "artist" ? "pending" : undefined,
   };
+  useAuthStore.getState().addAccount(account);
+  return { ok: true, user: toSessionUser(account) };
 };
 
 export type GoogleResult =
@@ -108,8 +119,5 @@ export const signInWithGoogle = async (email?: string): Promise<GoogleResult> =>
 
   const account = findAccount(email);
   if (!account) return { ok: false, reason: "new", email };
-  return {
-    ok: true,
-    user: { email: account.email, nickname: account.nickname, provider: account.provider },
-  };
+  return { ok: true, user: toSessionUser(account) };
 };

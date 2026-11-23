@@ -10,16 +10,23 @@ interface NicknameFieldProps {
   checked?: string;
   onChange: (value: string) => void;
   onChecked: (value: string) => void;
+  artist?: boolean;
 }
 
-export default function NicknameField({ value, checked, onChange, onChecked }: NicknameFieldProps) {
+export default function NicknameField({
+  value,
+  checked,
+  onChange,
+  onChecked,
+  artist = false,
+}: NicknameFieldProps) {
   const [checking, setChecking] = useState(false);
   const [error, setError] = useState<string>();
   const trimmed = value.trim();
   const confirmed = checked !== undefined && checked === trimmed;
 
   const check = async () => {
-    const formatError = nicknameError(trimmed);
+    const formatError = nicknameError(trimmed, artist);
     if (formatError) {
       setError(formatError);
       return;
@@ -32,7 +39,7 @@ export default function NicknameField({ value, checked, onChange, onChecked }: N
       return;
     }
     if (result === "taken") {
-      setError("이미 사용 중이에요");
+      setError(artist ? "이미 쓰고 있는 활동명이에요" : "이미 사용 중이에요");
       return;
     }
     setError(undefined);
@@ -41,13 +48,13 @@ export default function NicknameField({ value, checked, onChange, onChecked }: N
 
   return (
     <AuthInput
-      label="닉네임"
+      label={artist ? "활동명" : "닉네임"}
       value={value}
       onChangeText={(text) => {
         setError(undefined);
         onChange(text.slice(0, NICKNAME_MAX));
       }}
-      placeholder="한글·영문·숫자 2~10자"
+      placeholder={artist ? "팬들에게 보일 작가 이름" : "한글·영문·숫자 2~10자"}
       status={confirmed ? "success" : error ? "error" : undefined}
       message={
         confirmed

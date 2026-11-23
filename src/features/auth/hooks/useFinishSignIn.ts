@@ -1,4 +1,5 @@
 import { router, useLocalSearchParams } from "expo-router";
+import { syncArtistStatus } from "@/features/auth/lib/syncArtistStatus";
 import { type SessionUser, useSessionStore } from "@/shared/stores/sessionStore";
 
 export default function useFinishSignIn() {
@@ -7,6 +8,7 @@ export default function useFinishSignIn() {
 
   return (user: SessionUser) => {
     signIn(user);
+    syncArtistStatus(user);
     if (back === "1" && router.canGoBack()) {
       router.back();
       return;

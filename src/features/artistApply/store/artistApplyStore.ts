@@ -1,4 +1,6 @@
 import { create } from "zustand";
+import { createJSONStorage, persist } from "zustand/middleware";
+import { zustandStorage } from "@/shared/lib/storage";
 
 export type ArtistApplyStatus = "none" | "pending" | "approved" | "rejected";
 
@@ -6,7 +8,7 @@ export interface ArtistApplyForm {
   artistName: string;
   sns: string;
   portfolioUrl: string;
-  files: { uri: string; name: string; size?: number }[];
+  files: { uri: string; name: string; size?: number; error?: string }[];
 }
 
 interface ArtistApplyState {
@@ -28,15 +30,21 @@ const monthDay = () => {
   return `${now.getMonth() + 1}.${now.getDate()}`;
 };
 
-export const useArtistApplyStore = create<ArtistApplyState>()((set) => ({
-  status: "none",
-  submit: (form) => set({ status: "pending", appliedAt: monthDay(), form }),
-  setStatus: (status) =>
-    set((state) => ({
-      status,
-      appliedAt: status === "none" ? undefined : (state.appliedAt ?? "11.06"),
-      rejectReason: status === "rejected" ? MOCK_REJECT_REASON : undefined,
-    })),
-}));
+export const useArtistApplyStore = create<ArtistApplyState>()(
+  persist(
+    (set) => ({
+      status: "none",
+      submit: (form) => set({ status: "pending", appliedAt: monthDay(), form }),
+      setStatus: (status) =>
+        set((state) => ({
+          status,
+          appliedAt: status === "none" ? undefined : (state.appliedAt ?? "11.06"),
+          rejectReason: status === "rejected" ? MOCK_REJECT_REASON : undefined,
+          form: status === "none" ? undefined : state.form,
+        })),
+    }),
+    { name: "jogakbo-artist-apply", storage: createJSONStorage(() => zustandStorage) },
+  ),
+);
 
 export const TAKEN_ARTIST_NAMES = ["하린", "소담", "누리", "다온", "아라", "해솔"];
