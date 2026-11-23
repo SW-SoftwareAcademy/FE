@@ -2,7 +2,7 @@ import { Pressable, View } from "react-native";
 import Text from "@/shared/components/ui/Text";
 
 interface TopTabsProps<T extends string> {
-  tabs: readonly { key: T; label: string }[];
+  tabs: readonly { key: T; label: string; badge?: number }[];
   activeKey: T;
   onChange: (key: T) => void;
 }
@@ -16,11 +16,20 @@ export default function TopTabs<T extends string>({ tabs, activeKey, onChange }:
 
           return (
             <Pressable key={tab.key} onPress={() => onChange(tab.key)} className="pt-2.5">
-              <Text
-                className={`text-[16px] ${active ? "font-bold text-ink" : "font-medium text-sub"}`}
-              >
-                {tab.label}
-              </Text>
+              <View className="flex-row items-center gap-1">
+                <Text
+                  className={`text-[16px] ${active ? "font-bold text-ink" : "font-medium text-sub"}`}
+                >
+                  {tab.label}
+                </Text>
+                {(tab.badge ?? 0) > 0 && (
+                  <View className="h-[18px] min-w-[18px] items-center justify-center rounded-full bg-terra px-1">
+                    <Text className="font-bold text-[11px] leading-[14px] text-white">
+                      {tab.badge}
+                    </Text>
+                  </View>
+                )}
+              </View>
               <View className={`mt-3 h-1 ${active ? "bg-ink" : "bg-transparent"}`} />
             </Pressable>
           );

@@ -1,0 +1,86 @@
+import { Pressable, View } from "react-native";
+import { GOODS_TYPE_LABEL } from "@/features/artist/constants";
+import { REJECT_REASON_LABEL } from "@/features/studio/constants";
+import type { ReceivedProposal } from "@/features/studio/types";
+import BottomSheet from "@/shared/components/ui/BottomSheet";
+import Button from "@/shared/components/ui/Button";
+import Text from "@/shared/components/ui/Text";
+
+interface ProposalSheetProps {
+  proposal: ReceivedProposal | null;
+  onClose: () => void;
+  onAccept: (proposal: ReceivedProposal) => void;
+  onOpenSurvey: (proposal: ReceivedProposal) => void;
+  onPlan: (proposal: ReceivedProposal) => void;
+  onReject: (proposal: ReceivedProposal) => void;
+}
+
+function InfoRow({ label, value }: { label: string; value: string }) {
+  return (
+    <View className="flex-row items-center justify-between">
+      <Text className="text-[14px] text-sub">{label}</Text>
+      <Text className="font-bold text-[14px]">{value}</Text>
+    </View>
+  );
+}
+
+export default function ProposalSheet({
+  proposal,
+  onClose,
+  onAccept,
+  onOpenSurvey,
+  onPlan,
+  onReject,
+}: ProposalSheetProps) {
+  return (
+    <BottomSheet visible={proposal !== null} onClose={onClose}>
+      {proposal && (
+        <>
+          <Text className="font-bold text-[20px]">{proposal.fanNickname}님의 제안</Text>
+          <Text className="mt-1 text-[13px] text-sub">
+            {proposal.receivedAt} · {proposal.countryLabel}
+          </Text>
+          <View className="mt-4 gap-3 rounded-xl bg-tint px-4 py-4">
+            <InfoRow label="굿즈" value={GOODS_TYPE_LABEL[proposal.goodsType]} />
+            <InfoRow label="작품" value={proposal.artworkTitle} />
+            <InfoRow label="희망 가격" value={proposal.priceLabel} />
+          </View>
+          <Text className="mt-4 text-[14px] leading-[22px]">{proposal.message}</Text>
+
+          {proposal.status === "new" && (
+            <View className="mt-5 gap-2.5">
+              <Button label="수락하고 수요조사 열기" onPress={() => onAccept(proposal)} />
+              <Button label="기획하기" variant="outline" onPress={() => onPlan(proposal)} />
+              <Pressable
+                onPress={() => onReject(proposal)}
+                className="h-11 items-center justify-center"
+                accessibilityRole="button"
+              >
+                <Text className="font-medium text-[15px] text-sub">반려하기</Text>
+              </Pressable>
+            </View>
+          )}
+
+          {proposal.status === "accepted" && (
+            <View className="mt-5 gap-2.5">
+              <Button label="수요조사 열기" onPress={() => onOpenSurvey(proposal)} />
+              <Button label="기획하기" variant="outline" onPress={() => onPlan(proposal)} />
+            </View>
+          )}
+
+          {proposal.status === "rejected" && (
+            <View className="mt-5 rounded-xl border border-line px-4 py-3">
+              <Text className="text-[13px] text-sub">
+                반려한 제안이에요
+                {proposal.rejectReason ? ` · ${REJECT_REASON_LABEL[proposal.rejectReason]}` : ""}
+              </Text>
+              <Text className="mt-1 text-[13px] text-sub">
+                팬에게는 {"'이번엔 어려워요'"}로만 보여요
+              </Text>
+            </View>
+          )}
+        </>
+      )}
+    </BottomSheet>
+  );
+}

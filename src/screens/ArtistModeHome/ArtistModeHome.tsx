@@ -4,6 +4,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import TodoProposalIcon from "@/assets/icons/artist/home/todo-proposal.svg";
 import TodoShipIcon from "@/assets/icons/artist/home/todo-ship.svg";
 import type { ArtistHomeMock } from "@/features/artistHome/api/artistHomeApi";
+import { useNewProposalSummary } from "@/features/studio/store/proposalBoxStore";
 import PayingShipScroll from "@/features/artistHome/components/PayingShipScroll";
 import TodoCard from "@/features/artistHome/components/TodoCard";
 import useArtistHomeQuery from "@/features/artistHome/hooks/useArtistHomeQuery";
@@ -62,6 +63,7 @@ export default function ArtistModeHome() {
   const { mock } = useLocalSearchParams<{ mock?: ArtistHomeMock }>();
   const { data, isPending } = useArtistHomeQuery(mock);
   const unreadCount = useUnreadNotificationCount();
+  const newProposals = useNewProposalSummary();
 
   const goStudio = () => router.push("/artist/studio");
   const goGuide = () => router.push("/artist/guide");
@@ -80,7 +82,8 @@ export default function ArtistModeHome() {
       );
     }
 
-    const { payingShip, shipping, proposals } = data;
+    const { payingShip, shipping } = data;
+    const proposals = !mock && newProposals.count > 0 ? newProposals : undefined;
     const hasTodo = Boolean(payingShip || shipping || proposals);
 
     if (!hasTodo) {
@@ -126,7 +129,7 @@ export default function ArtistModeHome() {
               tag="새 제안"
               title={`새 제안 ${proposals.count}건`}
               description={proposals.breakdown}
-              onPress={goStudio}
+              onPress={() => router.push("/artist/studio?tab=proposals")}
             />
           )}
         </View>

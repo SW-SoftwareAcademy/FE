@@ -3,7 +3,7 @@ import NavAccountIcon from "@/assets/icons/common/nav-artist-account.svg";
 import NavGuideIcon from "@/assets/icons/common/nav-artist-guide.svg";
 import NavHomeIcon from "@/assets/icons/common/nav-artist-home.svg";
 import NavStudioIcon from "@/assets/icons/common/nav-artist-studio.svg";
-import { NEW_PROPOSAL_COUNT } from "@/features/artistHome/api/artistHomeApi";
+import { useNewProposalSummary } from "@/features/studio/store/proposalBoxStore";
 import TabBar, { type TabItems } from "@/shared/components/layout/TabBar";
 
 const ARTIST_TAB_ITEMS: TabItems = {
@@ -14,10 +14,12 @@ const ARTIST_TAB_ITEMS: TabItems = {
 };
 
 export default function ArtistTabsLayout() {
+  const newProposals = useNewProposalSummary();
+
   return (
     <Tabs
       tabBar={(props) => (
-        <TabBar {...props} items={ARTIST_TAB_ITEMS} badges={{ studio: NEW_PROPOSAL_COUNT }} />
+        <TabBar {...props} items={ARTIST_TAB_ITEMS} badges={{ studio: newProposals.count }} />
       )}
       screenOptions={{ headerShown: false }}
     >

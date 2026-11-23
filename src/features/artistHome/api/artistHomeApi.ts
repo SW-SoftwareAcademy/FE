@@ -14,13 +14,10 @@ export const ARTIST_HOME: ArtistHomeData = {
     remainingLabel: "1일 14시간",
   },
   shipping: { id: "ship-hojakdo-sticker", title: "호작도 스티커 세트", countryLabel: "일본" },
-  proposals: { count: 3, breakdown: "키링 2 · 엽서 1" },
 };
 
 export const countTodos = (data: ArtistHomeData) =>
   [data.payingShip, data.shipping, data.proposals].filter(Boolean).length;
-
-export const NEW_PROPOSAL_COUNT = ARTIST_HOME.proposals?.count ?? 0;
 
 export const getArtistHome = async (mock: ArtistHomeMock = "default"): Promise<ArtistHomeData> => {
   await delay(700);
