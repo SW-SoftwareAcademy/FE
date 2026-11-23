@@ -29,7 +29,7 @@ export default function Button({
       disabled={disabled}
       className={`h-[52px] flex-row items-center justify-center gap-2 rounded-xl ${
         isFilled ? "bg-navy" : "border border-navy bg-card"
-      } ${className}`}
+      } ${disabled ? "opacity-40" : ""} ${className}`}
     >
       {icon}
       <Text className={`font-bold text-[16px] ${isFilled ? "text-white" : "text-navy"}`}>

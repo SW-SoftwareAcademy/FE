@@ -19,6 +19,8 @@ import {
   STUDIO_STATUS_LABEL,
 } from "@/features/studio/constants";
 import useStudioShipsQuery from "@/features/studio/hooks/useStudioShipsQuery";
+import { surveyToShip } from "@/features/studio/lib/surveyShip";
+import { useArtistSurveys } from "@/features/artistSurvey/store/artistSurveyStore";
 import {
   useProposalBoxStore,
   useReceivedProposals,
@@ -87,7 +89,15 @@ export default function ArtistStudio() {
 
   const unreadCount = useUnreadNotificationCount();
   const showToast = useToastStore((state) => state.show);
-  const { data: ships, isPending } = useStudioShipsQuery(params.mock);
+  const { data: fixedShips, isPending } = useStudioShipsQuery(params.mock);
+  const surveys = useArtistSurveys();
+  const ships = useMemo(
+    () =>
+      fixedShips && params.mock !== "empty"
+        ? [...surveys.map(surveyToShip), ...fixedShips]
+        : fixedShips,
+    [fixedShips, surveys, params.mock],
+  );
   const allProposals = useReceivedProposals();
   const proposals = useMemo(
     () => (params.mock === "empty" ? [] : allProposals),
@@ -139,8 +149,12 @@ export default function ArtistStudio() {
   const onSelectCreate = (path: CreateShipPath) => {
     setCreateOpen(false);
     if (path === "guide") router.push("/artist/guide");
-    else comingSoon(path === "survey" ? "수요조사 열기" : "공동제작 등록");
+    else if (path === "survey") router.push("/artist/survey/new");
+    else comingSoon("공동제작 등록");
   };
+
+  const openSurveyFrom = (proposalId: string) =>
+    router.push({ pathname: "/artist/survey/new", params: { proposalId } });
 
   const renderShips = () => {
     if (isPending) {
@@ -212,7 +226,14 @@ export default function ArtistStudio() {
           data={visibleShips}
           keyExtractor={(item) => item.id}
           renderItem={({ item }) => (
-            <StudioShipRow ship={item} onPressDetail={() => comingSoon("배 관리 화면")} />
+            <StudioShipRow
+              ship={item}
+              onPressDetail={() =>
+                item.surveyId
+                  ? router.push(`/artist/survey/${item.surveyId}`)
+                  : comingSoon("배 관리 화면")
+              }
+            />
           )}
           ItemSeparatorComponent={Separator}
           contentContainerStyle={{ paddingHorizontal: 18, paddingBottom: TAB_BAR_HEIGHT + 80 }}
@@ -319,11 +340,12 @@ export default function ArtistStudio() {
         onAccept={(proposal) => {
           accept(proposal.id);
           setOpenedProposal(null);
-          showToast("제안을 수락했어요 · 수요조사 열기는 곧 열려요");
+          showToast("제안을 수락했어요");
+          openSurveyFrom(proposal.id);
         }}
-        onOpenSurvey={() => {
+        onOpenSurvey={(proposal) => {
           setOpenedProposal(null);
-          comingSoon("수요조사 열기");
+          openSurveyFrom(proposal.id);
         }}
         onPlan={() => {
           setOpenedProposal(null);

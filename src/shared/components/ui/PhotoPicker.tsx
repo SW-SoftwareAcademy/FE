@@ -2,18 +2,18 @@ import { Image } from "expo-image";
 import * as ImagePicker from "expo-image-picker";
 import { Camera, X } from "lucide-react-native";
 import { Pressable, ScrollView, View } from "react-native";
-import { REVIEW_PHOTO_MAX } from "@/features/review/constants";
 import Text from "@/shared/components/ui/Text";
 import { useToastStore } from "@/shared/stores/toastStore";
 import { colors } from "@/shared/theme/colors";
 
-interface ReviewPhotoPickerProps {
+interface PhotoPickerProps {
+  max: number;
   value: string[];
   onChange: (value: string[]) => void;
 }
 
-export default function ReviewPhotoPicker({ value, onChange }: ReviewPhotoPickerProps) {
-  const remaining = REVIEW_PHOTO_MAX - value.length;
+export default function PhotoPicker({ max, value, onChange }: PhotoPickerProps) {
+  const remaining = max - value.length;
 
   const pick = async () => {
     if (remaining <= 0) return;
@@ -32,7 +32,7 @@ export default function ReviewPhotoPicker({ value, onChange }: ReviewPhotoPicker
     });
 
     if (!result.canceled) {
-      onChange([...value, ...result.assets.map((asset) => asset.uri)].slice(0, REVIEW_PHOTO_MAX));
+      onChange([...value, ...result.assets.map((asset) => asset.uri)].slice(0, max));
     }
   };
 
@@ -50,7 +50,7 @@ export default function ReviewPhotoPicker({ value, onChange }: ReviewPhotoPicker
       >
         <Camera size={22} color={remaining > 0 ? colors.sub : colors.line} />
         <Text className="mt-1 text-[12px] text-sub">
-          {value.length}/{REVIEW_PHOTO_MAX}
+          {value.length}/{max}
         </Text>
       </Pressable>
       {value.map((uri, index) => (

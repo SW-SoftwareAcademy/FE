@@ -52,18 +52,6 @@ export const STUDIO_SHIPS: StudioShip[] = [
     deadlineAt: "2026-12-06",
   },
   {
-    id: "ship-haechi-stand",
-    title: "해치 아크릴 스탠드",
-    image: artwork.haechiStatue,
-    status: "survey",
-    goodsType: "acrylicStand",
-    summary: "응답 32명 · 58개",
-    detail: "마감 D-3",
-    progress: 0.58,
-    createdAt: "2026-11-12",
-    deadlineAt: "2026-11-27",
-  },
-  {
     id: "ship-dancheong-tiger",
     title: "단청 호랑이 키링",
     image: goods.dancheongTigerKeyring,

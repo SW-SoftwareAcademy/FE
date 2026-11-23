@@ -15,6 +15,7 @@ export interface StudioShip {
   progress: number;
   createdAt: string;
   deadlineAt: string;
+  surveyId?: string;
 }
 
 export type StudioSort = "newest" | "deadline";

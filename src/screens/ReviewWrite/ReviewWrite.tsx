@@ -12,7 +12,7 @@ import {
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import ReviewChoiceGroup from "@/features/review/components/ReviewChoiceGroup";
-import ReviewPhotoPicker from "@/features/review/components/ReviewPhotoPicker";
+import PhotoPicker from "@/shared/components/ui/PhotoPicker";
 import {
   REVIEW_MAX_LENGTH,
   REVIEW_MIN_LENGTH,
@@ -146,7 +146,7 @@ function ReviewForm({ ticket }: { ticket: Ticket }) {
             control={control}
             name="photos"
             render={({ field }) => (
-              <ReviewPhotoPicker value={field.value} onChange={field.onChange} />
+              <PhotoPicker max={REVIEW_PHOTO_MAX} value={field.value} onChange={field.onChange} />
             )}
           />
         </View>
