@@ -30,7 +30,9 @@ export default function RootLayout() {
   const [showSplash, setShowSplash] = useState(() => pathname === "/");
   const finishSplash = useCallback(() => {
     setShowSplash(false);
-    if (!useSessionStore.getState().isLoggedIn) router.replace("/auth/login");
+    const { isLoggedIn, mode } = useSessionStore.getState();
+    if (!isLoggedIn) router.replace("/auth/login");
+    else if (mode === "artist") router.replace("/artist");
   }, []);
 
   useEffect(() => {

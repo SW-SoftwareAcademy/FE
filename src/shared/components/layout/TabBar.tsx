@@ -25,17 +25,30 @@ const buildWavePath = (width: number, center: number) =>
   ].join("");
 const INDICATOR_SIZE = 58;
 
-const TAB_ITEMS: Record<
+export type TabItems = Record<
   string,
   { label: string; Icon: FC<SvgProps>; width: number; height: number }
-> = {
+>;
+
+const USER_TAB_ITEMS: TabItems = {
   "(main)": { label: "조각보", Icon: NavArtistIcon, width: 26, height: 26 },
   coproduction: { label: "나루터", Icon: NavCoproductionIcon, width: 37, height: 24 },
   ticket: { label: "내 뱃표", Icon: NavTicketIcon, width: 24, height: 26 },
   mypage: { label: "마이페이지", Icon: NavMypageIcon, width: 24, height: 26 },
 };
 
-export default function TabBar({ state, emitter, navigateToTab }: BottomTabBarProps) {
+interface TabBarProps extends BottomTabBarProps {
+  items?: TabItems;
+  badges?: Record<string, number>;
+}
+
+export default function TabBar({
+  state,
+  emitter,
+  navigateToTab,
+  items: TAB_ITEMS = USER_TAB_ITEMS,
+  badges = {},
+}: TabBarProps) {
   const { width } = useWindowDimensions();
   const tabWidth = width / state.routes.length;
   const center = tabWidth * state.index + tabWidth / 2;
@@ -102,6 +115,13 @@ export default function TabBar({ state, emitter, navigateToTab }: BottomTabBarPr
               <View className="mt-[15px] h-6 items-center justify-center">
                 {!focused && (
                   <Icon width={item.width} height={item.height} color={colors["nav-off"]} />
+                )}
+                {!focused && (badges[route.name] ?? 0) > 0 && (
+                  <View className="absolute -top-[7px] left-[17px] h-[18px] min-w-[18px] items-center justify-center rounded-full bg-terra px-1">
+                    <Text className="font-bold text-[11px] leading-[14px] text-white">
+                      {badges[route.name]}
+                    </Text>
+                  </View>
                 )}
               </View>
               <Text
