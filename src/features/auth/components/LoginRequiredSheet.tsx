@@ -4,6 +4,7 @@ import Text from "@/shared/components/ui/Text";
 
 interface LoginRequiredSheetProps {
   visible: boolean;
+  title?: string;
   onClose: () => void;
   onLogin: () => void;
   onSignUp: () => void;
@@ -11,6 +12,7 @@ interface LoginRequiredSheetProps {
 
 export default function LoginRequiredSheet({
   visible,
+  title = "로그인하고 이용해요",
   onClose,
   onLogin,
   onSignUp,
@@ -18,7 +20,7 @@ export default function LoginRequiredSheet({
   return (
     <BottomSheet visible={visible} onClose={onClose}>
       <View className="pb-6">
-        <Text className="font-bold text-[18px]">로그인하고 탑승해요</Text>
+        <Text className="font-bold text-[18px]">{title}</Text>
         <Text className="mt-1.5 text-[13px] text-sub">로그인하면 보던 화면으로 바로 돌아와요</Text>
         <Pressable
           onPress={onLogin}

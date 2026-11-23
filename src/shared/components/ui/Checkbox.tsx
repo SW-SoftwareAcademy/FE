@@ -2,19 +2,14 @@ import { Check } from "lucide-react-native";
 import type { ReactNode } from "react";
 import { Pressable, View } from "react-native";
 
-interface ApplyCheckboxProps {
+interface CheckboxProps {
   checked: boolean;
   onPress: () => void;
   children: ReactNode;
   className?: string;
 }
 
-export default function ApplyCheckbox({
-  checked,
-  onPress,
-  children,
-  className = "",
-}: ApplyCheckboxProps) {
+export default function Checkbox({ checked, onPress, children, className = "" }: CheckboxProps) {
   return (
     <Pressable
       onPress={onPress}

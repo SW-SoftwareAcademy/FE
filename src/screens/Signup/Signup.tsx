@@ -1,0 +1,201 @@
+import { router } from "expo-router";
+import { useState } from "react";
+import { KeyboardAvoidingView, Platform, ScrollView, View } from "react-native";
+import { SafeAreaView } from "react-native-safe-area-context";
+import AgeChips from "@/features/auth/components/AgeChips";
+import AuthInput from "@/features/auth/components/AuthInput";
+import CountrySelect from "@/features/auth/components/CountrySelect";
+import EmailVerifyField from "@/features/auth/components/EmailVerifyField";
+import NicknameField from "@/features/auth/components/NicknameField";
+import PrimaryAction from "@/features/auth/components/PrimaryAction";
+import TermsAgreement, {
+  hasRequiredTerms,
+  type TermKey,
+} from "@/features/auth/components/TermsAgreement";
+import { type AgeGroup, PASSWORD_RULE, type SignupCountry } from "@/features/auth/constants";
+import useCompleteSignup from "@/features/auth/hooks/useCompleteSignup";
+import { isValidPassword } from "@/features/auth/lib/validators";
+import StepHeader from "@/shared/components/layout/StepHeader";
+import ConfirmDialog from "@/shared/components/ui/ConfirmDialog";
+import RadioCard from "@/shared/components/ui/RadioCard";
+import Text from "@/shared/components/ui/Text";
+import { MY_COUNTRY } from "@/shared/constants/country";
+import { useToastStore } from "@/shared/stores/toastStore";
+
+const TOTAL_STEPS = 3;
+
+export default function Signup() {
+  const [step, setStep] = useState(1);
+  const [type, setType] = useState<"fan" | "artist">("fan");
+  const [country, setCountry] = useState<SignupCountry>(MY_COUNTRY === "ALL" ? "JP" : MY_COUNTRY);
+  const [age, setAge] = useState<AgeGroup>();
+  const [nickname, setNickname] = useState("");
+  const [checkedNickname, setCheckedNickname] = useState<string>();
+  const [email, setEmail] = useState("");
+  const [emailVerified, setEmailVerified] = useState(false);
+  const [password, setPassword] = useState("");
+  const [confirm, setConfirm] = useState("");
+  const [agreed, setAgreed] = useState<TermKey[]>([]);
+  const [leaveVisible, setLeaveVisible] = useState(false);
+  const { complete, loading, emailTaken, clearEmailTaken } = useCompleteSignup();
+
+  const passwordOk = isValidPassword(password);
+  const confirmOk = passwordOk && confirm === password;
+  const infoReady =
+    age !== undefined &&
+    checkedNickname !== undefined &&
+    checkedNickname === nickname.trim() &&
+    emailVerified &&
+    confirmOk;
+  const dirty = Boolean(age || nickname || email || password);
+  const canNext = [true, infoReady, hasRequiredTerms(agreed)][step - 1];
+
+  const next = () => {
+    if (step === 1) {
+      if (type === "artist") {
+        useToastStore
+          .getState()
+          .show("작가 가입은 곧 열려요 · 팬으로 가입한 뒤 마이페이지에서 작가 신청할 수 있어요");
+        return;
+      }
+      setStep(2);
+      return;
+    }
+    if (step === 2) {
+      setStep(3);
+      return;
+    }
+    complete({ email, password, provider: "email", nickname }, agreed);
+  };
+
+  const back = () => {
+    if (step === 2 && dirty) {
+      setLeaveVisible(true);
+      return;
+    }
+    if (step > 1) setStep(step - 1);
+    else router.back();
+  };
+
+  return (
+    <SafeAreaView edges={["top", "bottom"]} className="flex-1 bg-paper">
+      <StepHeader title="회원가입" step={step} total={TOTAL_STEPS} onBack={back} />
+      <KeyboardAvoidingView
+        className="flex-1"
+        behavior={Platform.OS === "ios" ? "padding" : undefined}
+      >
+        <ScrollView
+          contentContainerStyle={{ paddingHorizontal: 20, paddingTop: 28, paddingBottom: 32 }}
+          keyboardShouldPersistTaps="handled"
+        >
+          {step === 1 && (
+            <View>
+              <Text className="font-bold text-[20px]">어떤 분으로 함께하시나요?</Text>
+              <Text className="mt-1.5 text-[13px] text-sub">
+                가입 유형에 따라 입력할 정보가 달라져요
+              </Text>
+              <View className="mt-4 gap-6">
+                <RadioCard
+                  title="팬"
+                  description="좋아하는 작가의 굿즈 제작에 탑승해요"
+                  selected={type === "fan"}
+                  onPress={() => setType("fan")}
+                />
+                <RadioCard
+                  title="작가"
+                  description="굿즈 공동제작을 열고 팬과 함께 만들어요"
+                  selected={type === "artist"}
+                  onPress={() => setType("artist")}
+                />
+              </View>
+              <View className="mt-8">
+                <CountrySelect value={country} onChange={setCountry} />
+              </View>
+            </View>
+          )}
+          {step === 2 && (
+            <View className="gap-5">
+              <Text className="font-bold text-[20px]">기본 정보를 입력해 주세요</Text>
+              <AgeChips value={age} onChange={setAge} />
+              <NicknameField
+                value={nickname}
+                checked={checkedNickname}
+                onChange={(value) => {
+                  setNickname(value);
+                  if (value.trim() !== checkedNickname) setCheckedNickname(undefined);
+                }}
+                onChecked={setCheckedNickname}
+              />
+              <EmailVerifyField
+                value={email}
+                verified={emailVerified}
+                onChange={setEmail}
+                onVerified={() => setEmailVerified(true)}
+              />
+              <AuthInput
+                label="비밀번호"
+                value={password}
+                onChangeText={setPassword}
+                placeholder={PASSWORD_RULE}
+                secure
+                status={password ? (passwordOk ? "success" : "error") : undefined}
+                message={password ? (passwordOk ? "사용할 수 있어요" : PASSWORD_RULE) : undefined}
+              />
+              <AuthInput
+                label="비밀번호 확인"
+                value={confirm}
+                onChangeText={setConfirm}
+                placeholder="비밀번호 다시 입력"
+                secure
+                status={confirm ? (confirmOk ? "success" : "error") : undefined}
+                message={
+                  confirm
+                    ? confirmOk
+                      ? "비밀번호가 일치해요"
+                      : "비밀번호가 일치하지 않아요"
+                    : undefined
+                }
+              />
+            </View>
+          )}
+          {step === 3 && <TermsAgreement agreed={agreed} onChange={setAgreed} />}
+        </ScrollView>
+        <View className="px-5 pb-3">
+          <PrimaryAction
+            label={step === TOTAL_STEPS ? "가입하기" : "다음"}
+            onPress={next}
+            enabled={canNext}
+            loading={loading}
+          />
+        </View>
+      </KeyboardAvoidingView>
+      <ConfirmDialog
+        visible={leaveVisible}
+        title="회원가입을 그만둘까요?"
+        description="입력한 내용은 저장되지 않아요"
+        cancelLabel="그만두기"
+        confirmLabel="계속 작성"
+        onCancel={() => {
+          setLeaveVisible(false);
+          router.back();
+        }}
+        onConfirm={() => setLeaveVisible(false)}
+        onDismiss={() => setLeaveVisible(false)}
+      />
+      <ConfirmDialog
+        visible={emailTaken}
+        title="이미 가입된 이메일이에요"
+        description="다른 이메일로 다시 입력해 주세요"
+        confirmLabel="이메일 다시 입력"
+        single
+        onCancel={clearEmailTaken}
+        onConfirm={() => {
+          clearEmailTaken();
+          setEmail("");
+          setEmailVerified(false);
+          setStep(2);
+        }}
+      />
+    </SafeAreaView>
+  );
+}

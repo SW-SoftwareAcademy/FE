@@ -5,6 +5,7 @@ import { Pressable, ScrollView, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import ViewModeToggle from "@/features/artist/components/ViewModeToggle";
 import type { ArtistViewMode } from "@/features/artist/types";
+import { requireLogin } from "@/features/auth/store/loginGateStore";
 import AboutTab from "@/features/artistProfile/components/AboutTab";
 import ChannelSheet from "@/features/artistProfile/components/ChannelSheet";
 import ExternalChannelDialog from "@/features/artistProfile/components/ExternalChannelDialog";
@@ -123,12 +124,13 @@ export default function ArtistProfile() {
             coverImage={data.coverImage}
             onFollowed={() => setAlertOpen(true)}
             onPressChannel={() => setChannelOpen(true)}
-            onPressProposal={() =>
+            onPressProposal={() => {
+              if (!requireLogin("로그인하고 굿즈를 제안해요")) return;
               router.push({
                 pathname: "/proposal/[artistId]",
                 params: { artistId: data.artist.id },
-              })
-            }
+              });
+            }}
           />
         ) : (
           <ProfileSkeleton />

@@ -47,8 +47,7 @@ export default function ProfileHeader({
         <View className="mt-4 flex-row gap-1.5">
           <Pressable
             onPress={() => {
-              if (!isFollowing) onFollowed();
-              toggle();
+              if (toggle() && !isFollowing) onFollowed();
             }}
             className={`h-11 flex-1 flex-row items-center justify-center gap-1.5 rounded-[10px] ${
               isFollowing ? "border border-navy bg-card" : "bg-navy"

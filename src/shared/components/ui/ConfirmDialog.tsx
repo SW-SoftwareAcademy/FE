@@ -12,8 +12,10 @@ interface ConfirmDialogProps {
   cancelLabel?: string;
   confirmLabel: string;
   destructive?: boolean;
+  single?: boolean;
   onCancel: () => void;
   onConfirm: () => void;
+  onDismiss?: () => void;
 }
 
 export default function ConfirmDialog({
@@ -25,13 +27,15 @@ export default function ConfirmDialog({
   cancelLabel = "취소",
   confirmLabel,
   destructive = false,
+  single = false,
   onCancel,
   onConfirm,
+  onDismiss = onCancel,
 }: ConfirmDialogProps) {
   return (
-    <Modal visible={visible} transparent animationType="fade" onRequestClose={onCancel}>
+    <Modal visible={visible} transparent animationType="fade" onRequestClose={onDismiss}>
       <View style={styles.backdrop}>
-        <Pressable style={StyleSheet.absoluteFill} onPress={onCancel} accessibilityLabel="닫기" />
+        <Pressable style={StyleSheet.absoluteFill} onPress={onDismiss} accessibilityLabel="닫기" />
         <View style={styles.card}>
           {icon && <View className="mb-3 items-center">{icon}</View>}
           <Text className="text-center font-bold text-[18px]">{title}</Text>
@@ -40,12 +44,14 @@ export default function ConfirmDialog({
           )}
           {children}
           <View className="mt-4 flex-row gap-2">
-            <Pressable
-              onPress={onCancel}
-              className="h-12 flex-1 items-center justify-center rounded-xl bg-tint"
-            >
-              <Text className="font-bold text-[15px]">{cancelLabel}</Text>
-            </Pressable>
+            {!single && (
+              <Pressable
+                onPress={onCancel}
+                className="h-12 flex-1 items-center justify-center rounded-xl bg-tint"
+              >
+                <Text className="font-bold text-[15px]">{cancelLabel}</Text>
+              </Pressable>
+            )}
             <Pressable
               onPress={onConfirm}
               className={`h-12 flex-1 items-center justify-center rounded-xl ${

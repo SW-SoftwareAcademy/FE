@@ -1,5 +1,4 @@
 import { router } from "expo-router";
-import { ChevronLeft } from "lucide-react-native";
 import { useState } from "react";
 import { KeyboardAvoidingView, Platform, Pressable, ScrollView, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
@@ -14,9 +13,9 @@ import {
   type ArtistApplyForm,
   useArtistApplyStore,
 } from "@/features/artistApply/store/artistApplyStore";
+import StepHeader from "@/shared/components/layout/StepHeader";
 import Button from "@/shared/components/ui/Button";
 import Text from "@/shared/components/ui/Text";
-import { colors } from "@/shared/theme/colors";
 
 const TOTAL_STEPS = 4;
 
@@ -82,25 +81,12 @@ export default function ArtistApply() {
 
   return (
     <SafeAreaView edges={["top", "bottom"]} className="flex-1 bg-paper">
-      <View className="h-14 flex-row items-center justify-between px-5">
-        <Pressable
-          onPress={() => (step > 1 ? setStep(step - 1) : router.back())}
-          className="h-8 w-8 items-center justify-center rounded-lg border border-line bg-card"
-          accessibilityLabel="뒤로 가기"
-        >
-          <ChevronLeft size={20} color={colors.ink} />
-        </Pressable>
-        <Text className="font-bold text-[20px]">작가 신청</Text>
-        <Text className="w-14 text-right text-[12px] text-sub">
-          {step} / {TOTAL_STEPS} 단계
-        </Text>
-      </View>
-      <View className="mx-5 h-1 rounded-full bg-line">
-        <View
-          className="h-1 rounded-full bg-navy"
-          style={{ width: `${(step / TOTAL_STEPS) * 100}%` }}
-        />
-      </View>
+      <StepHeader
+        title="작가 신청"
+        step={step}
+        total={TOTAL_STEPS}
+        onBack={() => (step > 1 ? setStep(step - 1) : router.back())}
+      />
       <KeyboardAvoidingView
         className="flex-1"
         behavior={Platform.OS === "ios" ? "padding" : undefined}
