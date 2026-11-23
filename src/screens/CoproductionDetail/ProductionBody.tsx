@@ -68,7 +68,9 @@ export default function ProductionBody({
         }}
       >
         <Pressable
-          onPress={() => router.push("/ticket")}
+          onPress={() =>
+            router.push({ pathname: "/tickets/[ticketId]", params: { ticketId: item.id } })
+          }
           className="h-[52px] items-center justify-center rounded-[10px] bg-navy"
         >
           <Text className="font-bold text-[16px] text-white">내 뱃표 보기</Text>

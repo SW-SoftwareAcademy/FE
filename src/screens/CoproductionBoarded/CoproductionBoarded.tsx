@@ -120,7 +120,9 @@ function ResultBody({ detail, isWaitlist }: { detail: CoproductionDetail; isWait
       </View>
       <View className="mt-auto gap-2 pb-5">
         <Pressable
-          onPress={() => router.replace("/ticket")}
+          onPress={() =>
+            router.replace({ pathname: "/tickets/[ticketId]", params: { ticketId: item.id } })
+          }
           className="h-[52px] items-center justify-center rounded-[10px] bg-navy"
         >
           <Text className="font-bold text-[15px] text-white">내 뱃표 보기</Text>

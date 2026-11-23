@@ -1,0 +1,104 @@
+import { View } from "react-native";
+import type { TicketMeta, TicketStatus, TicketStepKey } from "@/features/ticket/types";
+import Text from "@/shared/components/ui/Text";
+import { COUNTRY_LABEL, MY_COUNTRY } from "@/shared/constants/country";
+
+const STEP_KEYS: TicketStepKey[] = [
+  "boarded",
+  "goal",
+  "paid",
+  "launched",
+  "producing",
+  "shippedOut",
+  "arrived",
+  "delivering",
+];
+
+const CURRENT_STEP: Partial<Record<TicketStatus, TicketStepKey>> = {
+  boarding: "goal",
+  paymentDue: "paid",
+  awaitingLaunch: "launched",
+  producing: "producing",
+  shipped: "delivering",
+};
+
+const getLabel = (key: TicketStepKey) => {
+  const country = COUNTRY_LABEL[MY_COUNTRY];
+  const labels: Record<TicketStepKey, string> = {
+    boarded: "탑승",
+    goal: "목표 달성",
+    paid: "결제",
+    launched: "출항",
+    producing: "제작",
+    shippedOut: `${country} 배 발송`,
+    arrived: `${country} 물류센터 도착`,
+    delivering: "우리 집으로 배송 중",
+  };
+
+  return labels[key];
+};
+
+interface TicketProgressProps {
+  status: TicketStatus;
+  meta: TicketMeta;
+}
+
+export default function TicketProgress({ status, meta }: TicketProgressProps) {
+  const currentKey = CURRENT_STEP[status];
+  const currentIndex =
+    status === "received" ? STEP_KEYS.length : currentKey ? STEP_KEYS.indexOf(currentKey) : 0;
+
+  return (
+    <View>
+      {STEP_KEYS.map((key, index) => {
+        const done = index < currentIndex;
+        const current = index === currentIndex;
+        const last = index === STEP_KEYS.length - 1;
+        const date = current ? meta.departedLabel : meta.steps?.[key];
+
+        return (
+          <View key={key} className="h-[42px] flex-row">
+            <View className="w-6 items-center">
+              {!last && (
+                <View
+                  className={`absolute top-[21px] h-[42px] w-px ${
+                    index < currentIndex ? "bg-navy" : "bg-line"
+                  }`}
+                />
+              )}
+              <View className="h-[42px] items-center justify-center">
+                {current ? (
+                  <View className="h-6 w-6 items-center justify-center rounded-full bg-[#D9DCE8]">
+                    <View className="h-4 w-4 rounded-full bg-navy" />
+                  </View>
+                ) : (
+                  <View
+                    className={`h-2.5 w-2.5 rounded-full ${
+                      done ? "bg-navy" : "border border-line bg-paper"
+                    }`}
+                  />
+                )}
+              </View>
+            </View>
+            <View className="ml-3 flex-1 flex-row items-center">
+              <Text
+                className={`text-[15px] ${
+                  current ? "font-bold text-navy" : done ? "text-ink" : "text-sub"
+                }`}
+              >
+                {getLabel(key)}
+              </Text>
+              {current && (
+                <View className="ml-2 rounded bg-[#E3E6F0] px-1.5 py-0.5">
+                  <Text className="font-bold text-[11px] text-navy">지금</Text>
+                </View>
+              )}
+              <View className="flex-1" />
+              {(done || current) && date && <Text className="text-[12px] text-sub">{date}</Text>}
+            </View>
+          </View>
+        );
+      })}
+    </View>
+  );
+}
