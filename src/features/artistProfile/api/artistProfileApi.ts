@@ -73,7 +73,7 @@ const SHIPS: ArtistShip[] = [
   },
   {
     id: "ship-dancheong-postcard",
-    status: "completed",
+    status: "closed",
     title: "단청 문양 엽서 세트",
     image: artwork.palaceEaves,
     deadlineLabel: "",
@@ -86,7 +86,7 @@ const SHIPS: ArtistShip[] = [
   },
   {
     id: "ship-dancheong-acrylic",
-    status: "completed",
+    status: "closed",
     title: "단청 문양 아크릴 키링",
     image: goods.dancheongTigerKeyring,
     deadlineLabel: "",
@@ -110,7 +110,7 @@ export const getArtistProfile = async (artistId: string): Promise<ArtistProfileR
     artist,
     coverImage: artwork.moonJarMuseum,
     posts: POSTS,
-    ships: isHarin ? SHIPS : SHIPS.filter((ship) => ship.status === "completed"),
+    ships: isHarin ? SHIPS : SHIPS.filter((ship) => ship.status === "closed"),
     surveys: getArtistSurveys(artist.id),
     reviewSummary: {
       totalCount: 14,

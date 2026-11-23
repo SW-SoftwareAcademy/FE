@@ -2,11 +2,21 @@ import { Sailboat } from "lucide-react-native";
 import { View } from "react-native";
 import BoatScene from "@/features/coproduction/components/BoatScene";
 import { BOAT_SEAT_COUNT } from "@/features/coproduction/constants";
+import { isRecruitClosed } from "@/features/coproduction/lib/status";
 import type { CoproductionDetail } from "@/features/coproduction/types";
 import Text from "@/shared/components/ui/Text";
 import { colors } from "@/shared/theme/colors";
 
 const getHeroText = (item: CoproductionDetail) => {
+  if (isRecruitClosed(item)) {
+    return {
+      label: "모집 마감",
+      time: "",
+      title: "모집이 마감됐어요",
+      description: "다음 배가 뜨면 알림을 받으려면 작가를 팔로우해 주세요",
+    };
+  }
+
   if (item.status === "recruiting") {
     const left = Math.max(0, item.goalQuantity - item.currentQuantity);
 
@@ -18,29 +28,11 @@ const getHeroText = (item: CoproductionDetail) => {
     };
   }
 
-  if (item.status === "paying") {
-    return {
-      label: "결제 진행",
-      time: `결제 마감까지 ${item.remainingLabel}`,
-      title: `${item.totalPeople}명 중 ${item.paidPeople}명 결제했어요`,
-      description: "모두 결제하면 출항해요 · 결제하지 않은 자리는 대기 순번에게 넘어가요",
-    };
-  }
-
-  if (item.status === "producing") {
-    return {
-      label: "제작 중",
-      time: item.shipLabel ?? "",
-      title: "출항했어요",
-      description: "제작이 끝나면 나라별로 발송해요",
-    };
-  }
-
   return {
-    label: "발송 완료",
-    time: "",
-    title: "모두 발송했어요",
-    description: "받은 뒤 탑승 후기를 남겨 주세요",
+    label: "결제 진행 중",
+    time: `결제 마감까지 ${item.remainingLabel}`,
+    title: `${item.totalPeople}명 중 ${item.paidPeople}명 결제했어요`,
+    description: "모두 결제하면 출항해요 · 지금 대기를 걸면 빈자리가 날 때 탑승할 수 있어요",
   };
 };
 

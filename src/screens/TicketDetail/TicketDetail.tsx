@@ -227,7 +227,7 @@ function TicketBody({ ticket }: { ticket: Ticket }) {
 
   const bottom = (() => {
     if (status === "paymentDue") return null;
-    if (status === "shipped") {
+    if (status === "launched") {
       return (
         <BottomBar>
           {trackingUrl && (
@@ -312,9 +312,9 @@ function TicketBody({ ticket }: { ticket: Ticket }) {
           <>
             <Text className="mt-8 font-bold text-[17px]">진행 상황</Text>
             <View className="mt-3">
-              <TicketProgress status={status} meta={meta} />
+              <TicketProgress status={status} itemStatus={item.status} meta={meta} />
             </View>
-            {status === "shipped" || status === "received" ? (
+            {status === "launched" || status === "received" ? (
               <View className="mt-5">
                 <ShipmentBox ticket={ticket} />
               </View>

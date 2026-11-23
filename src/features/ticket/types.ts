@@ -1,13 +1,17 @@
 import type { CoproductionDetail } from "@/features/coproduction/types";
 
 export type ActiveTicketStatus =
-  "paymentDue" | "boarding" | "waiting" | "awaitingLaunch" | "producing" | "shipped";
+  "boarding" | "paymentDue" | "waiting" | "awaitingLaunch" | "launched";
 
 export type PastTicketStatus = "received" | "cancelled" | "failed" | "expired" | "waitEnded";
 
 export type TicketStatus = ActiveTicketStatus | PastTicketStatus;
 
-export type TicketFilter = "all" | ActiveTicketStatus;
+export type ActiveTicketGroup = "boarding" | "paymentDue" | "awaitingLaunch" | "launched";
+
+export type PastTicketGroup = "received" | "ended";
+
+export type TicketFilter = "all" | ActiveTicketGroup;
 
 export type TicketStepKey =
   "boarded" | "goal" | "paid" | "launched" | "producing" | "shippedOut" | "arrived" | "delivering";

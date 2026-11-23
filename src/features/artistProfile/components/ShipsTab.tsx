@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { View } from "react-native";
+import { ScrollView, View } from "react-native";
 import PastShipRow from "@/features/artistProfile/components/PastShipRow";
 import ShipCard from "@/features/artistProfile/components/ShipCard";
 import type { ArtistShip, ShipStatus } from "@/features/artistProfile/types";
@@ -11,10 +11,10 @@ import Text from "@/shared/components/ui/Text";
 type ShipFilter = ShipStatus | "survey";
 
 const FILTERS: { key: ShipFilter; label: string }[] = [
-  { key: "survey", label: "수요조사" },
-  { key: "recruiting", label: "출항 예정" },
-  { key: "sailing", label: "출항중" },
-  { key: "completed", label: "출항 완료" },
+  { key: "survey", label: "수요조사 중" },
+  { key: "recruiting", label: "모집 중" },
+  { key: "paying", label: "결제 진행 중" },
+  { key: "closed", label: "모집 마감" },
 ];
 
 function NextShipNotice() {
@@ -47,15 +47,19 @@ export default function ShipsTab({ ships, surveys }: { ships: ArtistShip[]; surv
       )?.key ?? "recruiting",
   );
   const visible = ships.filter((ship) => ship.status === filter);
-  const completed = ships.filter((ship) => ship.status === "completed");
+  const completed = ships.filter((ship) => ship.status === "closed");
 
   return (
     <View>
-      <View className="flex-row gap-2 px-5 pb-6 pt-4">
+      <ScrollView
+        horizontal
+        showsHorizontalScrollIndicator={false}
+        contentContainerClassName="gap-2 px-5 pb-6 pt-4"
+      >
         {FILTERS.map(({ key, label }) => (
           <Chip key={key} label={label} selected={key === filter} onPress={() => setFilter(key)} />
         ))}
-      </View>
+      </ScrollView>
       {filter === "survey" ? (
         surveys.length > 0 ? (
           surveys.map((survey) => <SurveyCard key={survey.id} survey={survey} />)
@@ -65,7 +69,7 @@ export default function ShipsTab({ ships, surveys }: { ships: ArtistShip[]; surv
             <PastShips ships={completed} />
           </>
         )
-      ) : filter === "completed" ? (
+      ) : filter === "closed" ? (
         completed.length > 0 ? (
           <PastShips ships={completed} />
         ) : (

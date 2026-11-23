@@ -1,6 +1,7 @@
 import { Image } from "expo-image";
 import { router } from "expo-router";
 import { Pressable, View } from "react-native";
+import { publicStatusLabel } from "@/features/coproduction/lib/status";
 import type { CoproductionSummary } from "@/features/coproduction/types";
 import Text from "@/shared/components/ui/Text";
 import { formatWon } from "@/shared/lib/currency";
@@ -18,7 +19,7 @@ function ProgressLine({ ratio, color }: { ratio: number; color: string }) {
 }
 
 function CardProgress({ item }: { item: CoproductionSummary }) {
-  if (item.status === "recruiting") {
+  if (item.status === "recruiting" && !item.closed) {
     const ratio = item.currentQuantity / item.goalQuantity;
     const amount = (item.price * item.currentQuantity).toLocaleString("ko-KR");
 
@@ -38,7 +39,7 @@ function CardProgress({ item }: { item: CoproductionSummary }) {
     );
   }
 
-  if (item.status === "paying") {
+  if (item.status === "paying" && !item.closed) {
     return (
       <View className="mt-2">
         <View className="flex-row justify-between">
@@ -59,10 +60,8 @@ function CardProgress({ item }: { item: CoproductionSummary }) {
 
   return (
     <View className="mt-2 flex-row justify-between">
-      <Text className="font-bold text-[13px] text-sub">
-        {item.status === "producing" ? "제작 중" : "발송 완료"}
-      </Text>
-      <Text className="text-[13px] text-sub">{item.shipLabel}</Text>
+      <Text className="font-bold text-[13px] text-sub">{publicStatusLabel(item)}</Text>
+      {!item.closed && <Text className="text-[13px] text-sub">{item.shipLabel}</Text>}
     </View>
   );
 }

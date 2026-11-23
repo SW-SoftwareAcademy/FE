@@ -8,9 +8,9 @@ const getStatus = (item: CoproductionDetail, received: boolean): TicketStatus | 
   if (!item.boardingNumber) return null;
   if (item.status === "recruiting") return "boarding";
   if (item.status === "paying") return item.myPaid ? "awaitingLaunch" : "paymentDue";
-  if (item.status === "producing") return "producing";
+  if (item.status !== "shipped") return "awaitingLaunch";
 
-  return received ? "received" : "shipped";
+  return received ? "received" : "launched";
 };
 
 export const toTicket = (

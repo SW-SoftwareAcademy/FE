@@ -36,7 +36,7 @@ const BLOCKERS: { label: string; statuses: TicketStatus[]; hint: string }[] = [
   { label: "탑승 중 뱃표", statuses: ["boarding", "waiting"], hint: "취소하면 정리돼요" },
   {
     label: "제작 중 뱃표",
-    statuses: ["awaitingLaunch", "producing", "shipped"],
+    statuses: ["awaitingLaunch", "launched"],
     hint: "받을 때까지 기다려 주세요",
   },
 ];

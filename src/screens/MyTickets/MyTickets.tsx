@@ -3,11 +3,24 @@ import { useState } from "react";
 import { ScrollView, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useUnreadNotificationCount } from "@/features/notification/store/notificationListStore";
-import { ACTIVE_STATUS_LABEL, ACTIVE_STATUS_ORDER } from "@/features/ticket/constants";
+import {
+  ACTIVE_GROUP_LABEL,
+  ACTIVE_GROUP_OF,
+  ACTIVE_GROUP_ORDER,
+  ACTIVE_STATUS_ORDER,
+  PAST_GROUP_LABEL,
+  PAST_GROUP_OF,
+} from "@/features/ticket/constants";
 import PaymentDueBanner from "@/features/ticket/components/PaymentDueBanner";
 import TicketCard from "@/features/ticket/components/TicketCard";
 import useMyTickets from "@/features/ticket/hooks/useMyTickets";
-import type { ActiveTicketStatus, Ticket, TicketFilter } from "@/features/ticket/types";
+import type {
+  ActiveTicketStatus,
+  PastTicketGroup,
+  PastTicketStatus,
+  Ticket,
+  TicketFilter,
+} from "@/features/ticket/types";
 import MainHeader from "@/shared/components/layout/MainHeader";
 import TopTabs from "@/shared/components/layout/TopTabs";
 import Button from "@/shared/components/ui/Button";
@@ -66,24 +79,20 @@ function EmptyTickets() {
   );
 }
 
-type PastFilter = "all" | "received" | "ended";
+type PastFilter = "all" | PastTicketGroup;
 
 const PAST_FILTERS: { key: PastFilter; label: string }[] = [
   { key: "all", label: "전체" },
-  { key: "received", label: "수령 완료" },
-  { key: "ended", label: "취소·실패" },
+  { key: "received", label: PAST_GROUP_LABEL.received },
+  { key: "ended", label: PAST_GROUP_LABEL.ended },
 ];
 
 function PastTickets({ tickets }: { tickets: Ticket[] }) {
   const [filter, setFilter] = useState<PastFilter>("all");
   const visible = [...tickets]
     .sort((a, b) => (b.meta.endedAt ?? "").localeCompare(a.meta.endedAt ?? ""))
-    .filter((ticket) =>
-      filter === "all"
-        ? true
-        : filter === "received"
-          ? ticket.status === "received"
-          : ticket.status !== "received",
+    .filter(
+      (ticket) => filter === "all" || PAST_GROUP_OF[ticket.status as PastTicketStatus] === filter,
     );
 
   if (tickets.length === 0) {
@@ -122,13 +131,17 @@ function PastTickets({ tickets }: { tickets: Ticket[] }) {
 
 function ActiveTickets({ tickets }: { tickets: ActiveTicket[] }) {
   const [filter, setFilter] = useState<TicketFilter>("all");
-  const groups = ACTIVE_STATUS_ORDER.map((status) => ({
-    status,
-    items: tickets.filter((ticket) => ticket.status === status),
-  })).filter((group) => group.items.length > 0);
-  const paymentDue = groups.find((group) => group.status === "paymentDue")?.items ?? [];
+  const groups = ACTIVE_GROUP_ORDER.map((group) => ({
+    group,
+    items: tickets
+      .filter((ticket) => ACTIVE_GROUP_OF[ticket.status] === group)
+      .sort(
+        (a, b) => ACTIVE_STATUS_ORDER.indexOf(a.status) - ACTIVE_STATUS_ORDER.indexOf(b.status),
+      ),
+  })).filter((entry) => entry.items.length > 0);
+  const paymentDue = tickets.filter((ticket) => ticket.status === "paymentDue");
   const visibleGroups =
-    filter === "all" ? groups : groups.filter((group) => group.status === filter);
+    filter === "all" ? groups : groups.filter((entry) => entry.group === filter);
 
   if (tickets.length === 0) return <EmptyTickets />;
 
@@ -153,27 +166,25 @@ function ActiveTickets({ tickets }: { tickets: ActiveTicket[] }) {
           selected={filter === "all"}
           onPress={() => setFilter("all")}
         />
-        {groups.map((group) => (
+        {groups.map((entry) => (
           <Chip
-            key={group.status}
-            label={`${ACTIVE_STATUS_LABEL[group.status]} ${group.items.length}`}
-            selected={filter === group.status}
-            onPress={() => setFilter(group.status)}
+            key={entry.group}
+            label={`${ACTIVE_GROUP_LABEL[entry.group]} ${entry.items.length}`}
+            selected={filter === entry.group}
+            onPress={() => setFilter(entry.group)}
           />
         ))}
       </ScrollView>
       <View className="gap-6 px-5 pt-5">
-        {visibleGroups.map((group) => (
-          <View key={group.status} className="gap-3">
+        {visibleGroups.map((entry) => (
+          <View key={entry.group} className="gap-3">
             {filter === "all" && (
               <Text className="font-bold text-[17px]">
-                {group.status === "shipped"
-                  ? "발송 완료 · 일본 배"
-                  : ACTIVE_STATUS_LABEL[group.status]}{" "}
-                <Text className="font-bold text-[17px] text-navy">{group.items.length}</Text>
+                {ACTIVE_GROUP_LABEL[entry.group]}{" "}
+                <Text className="font-bold text-[17px] text-navy">{entry.items.length}</Text>
               </Text>
             )}
-            {group.items.map((ticket) => (
+            {entry.items.map((ticket) => (
               <TicketCard key={ticket.id} ticket={ticket} onPress={() => openTicket(ticket)} />
             ))}
           </View>

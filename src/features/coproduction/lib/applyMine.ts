@@ -65,7 +65,7 @@ const applyPayment = (
 
   return {
     ...paid,
-    status: "producing",
+    status: "paid",
     updates: [
       {
         id: "update-launch",
