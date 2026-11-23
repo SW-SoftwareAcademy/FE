@@ -49,6 +49,8 @@ export interface ArtistReview {
   goodsImage: ImageAsset;
   createdAt: string;
   helpfulCount: number;
+  photos?: string[];
+  mine?: boolean;
 }
 
 export interface ArtistAbout {

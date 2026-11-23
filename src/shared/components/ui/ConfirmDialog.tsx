@@ -11,6 +11,7 @@ interface ConfirmDialogProps {
   children?: ReactNode;
   cancelLabel?: string;
   confirmLabel: string;
+  destructive?: boolean;
   onCancel: () => void;
   onConfirm: () => void;
 }
@@ -23,6 +24,7 @@ export default function ConfirmDialog({
   children,
   cancelLabel = "취소",
   confirmLabel,
+  destructive = false,
   onCancel,
   onConfirm,
 }: ConfirmDialogProps) {
@@ -46,7 +48,9 @@ export default function ConfirmDialog({
             </Pressable>
             <Pressable
               onPress={onConfirm}
-              className="h-12 flex-1 items-center justify-center rounded-xl bg-navy"
+              className={`h-12 flex-1 items-center justify-center rounded-xl ${
+                destructive ? "bg-terra" : "bg-navy"
+              }`}
             >
               <Text className="font-bold text-[15px] text-white">{confirmLabel}</Text>
             </Pressable>

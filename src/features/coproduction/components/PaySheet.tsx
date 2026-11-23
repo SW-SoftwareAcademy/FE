@@ -1,7 +1,6 @@
 import { Check, CreditCard, Wallet } from "lucide-react-native";
 import { useState } from "react";
 import { Pressable, View } from "react-native";
-import { PAYMENT_METHODS } from "@/features/coproduction/api/paymentMethodMock";
 import { toApproxUsd } from "@/features/coproduction/lib/boardingEstimate";
 import type { PaymentMethod, PaymentMethodId } from "@/features/coproduction/types";
 import BottomSheet from "@/shared/components/ui/BottomSheet";
@@ -12,7 +11,7 @@ import { colors } from "@/shared/theme/colors";
 interface PaySheetProps {
   visible: boolean;
   amount: number;
-  registeredIds: PaymentMethodId[];
+  methods: PaymentMethod[];
   defaultMethodId?: PaymentMethodId;
   failedMethodId?: PaymentMethodId;
   onClose: () => void;
@@ -99,17 +98,19 @@ function MethodRow({
   );
 }
 
+const KINDS: PaymentMethod["kind"][] = ["card", "usdc"];
+
 export default function PaySheet({
   visible,
   amount,
-  registeredIds,
+  methods,
   defaultMethodId,
   failedMethodId,
   onClose,
   onPay,
   onCreate,
 }: PaySheetProps) {
-  const available = PAYMENT_METHODS.filter((method) => registeredIds.includes(method.id));
+  const available = KINDS.flatMap((kind) => methods.filter((method) => method.kind === kind));
   const usable = available.filter((method) => method.id !== failedMethodId);
   const initialId =
     usable.find((method) => method.id === defaultMethodId)?.id ?? usable[0]?.id ?? available[0]?.id;
@@ -120,8 +121,12 @@ export default function PaySheet({
     <BottomSheet visible={visible} onClose={onClose}>
       <Text className="font-bold text-[20px]">결제 수단</Text>
       <View className="mt-5 gap-2">
-        {PAYMENT_METHODS.map((method) =>
-          registeredIds.includes(method.id) ? (
+        {KINDS.map((kind) => {
+          const ofKind = available.filter((method) => method.kind === kind);
+          if (ofKind.length === 0) {
+            return <EmptyMethodRow key={kind} kind={kind} onCreate={() => onCreate(kind)} />;
+          }
+          return ofKind.map((method) => (
             <MethodRow
               key={method.id}
               method={method}
@@ -129,14 +134,8 @@ export default function PaySheet({
               failed={method.id === failedMethodId}
               onSelect={() => setSelectedId(method.id)}
             />
-          ) : (
-            <EmptyMethodRow
-              key={method.id}
-              kind={method.kind}
-              onCreate={() => onCreate(method.kind)}
-            />
-          ),
-        )}
+          ));
+        })}
       </View>
       <Text className="mt-3 text-[12px] text-sub">USDC는 미국·일본·필리핀에서만 쓸 수 있어요</Text>
       <View className="mt-5 flex-row items-center justify-between rounded-xl bg-tint px-4 py-3.5">

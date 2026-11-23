@@ -1,8 +1,9 @@
 import { ChevronDown, CircleHelp, EllipsisVertical, ThumbsUp } from "lucide-react-native";
 import { Image } from "expo-image";
 import { Fragment } from "react";
-import { Pressable, View } from "react-native";
+import { Pressable, ScrollView, View } from "react-native";
 import type { ArtistReview, ReviewScore } from "@/features/artistProfile/types";
+import useMyArtistReviews from "@/features/review/hooks/useMyArtistReviews";
 import Text from "@/shared/components/ui/Text";
 import { colors } from "@/shared/theme/colors";
 
@@ -12,7 +13,14 @@ function ReviewItem({ review, artistName }: { review: ArtistReview; artistName: 
       <View className="flex-row items-center gap-3">
         <View className="h-8 w-8 rounded-full bg-tint" />
         <View className="flex-1">
-          <Text className="font-bold text-[14px]">{review.nickname}</Text>
+          <View className="flex-row items-center gap-1.5">
+            <Text className="font-bold text-[14px]">{review.nickname}</Text>
+            {review.mine && (
+              <View className="rounded bg-[#EEF0F7] px-1.5 py-px">
+                <Text className="font-bold text-[11px] text-navy">내 후기</Text>
+              </View>
+            )}
+          </View>
           <Text className="text-[12px] text-sub">
             탑승한 배 {review.boardedCount} · 후기 {review.reviewCount}
           </Text>
@@ -29,6 +37,22 @@ function ReviewItem({ review, artistName }: { review: ArtistReview; artistName: 
         ))}
       </View>
       <Text className="mt-3 text-[14px] leading-[21px]">{review.content}</Text>
+      {review.photos && review.photos.length > 0 && (
+        <ScrollView
+          horizontal
+          showsHorizontalScrollIndicator={false}
+          contentContainerClassName="gap-2 pt-3"
+        >
+          {review.photos.map((uri) => (
+            <Image
+              key={uri}
+              source={{ uri }}
+              style={{ width: 72, height: 72, borderRadius: 8 }}
+              contentFit="cover"
+            />
+          ))}
+        </ScrollView>
+      )}
       <View className="mt-3 flex-row items-center gap-2.5">
         <Image
           source={review.goodsImage}
@@ -55,9 +79,18 @@ interface ReviewsTabProps {
   reviewSummary: { totalCount: number; scores: ReviewScore[] };
   reviews: ArtistReview[];
   artistName: string;
+  artistId?: string;
 }
 
-export default function ReviewsTab({ reviewSummary, reviews, artistName }: ReviewsTabProps) {
+export default function ReviewsTab({
+  reviewSummary: baseSummary,
+  reviews: baseReviews,
+  artistName,
+  artistId,
+}: ReviewsTabProps) {
+  const myReviews = useMyArtistReviews(artistId);
+  const reviews = [...myReviews, ...baseReviews];
+  const reviewSummary = { ...baseSummary, totalCount: baseSummary.totalCount + myReviews.length };
   return (
     <View className="px-5 pt-6">
       <View className="flex-row items-center justify-between">

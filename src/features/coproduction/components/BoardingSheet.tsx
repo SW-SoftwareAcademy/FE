@@ -1,13 +1,15 @@
 import { Bell, Check, ChevronRight, Plus } from "lucide-react-native";
 import { useState } from "react";
+import { router } from "expo-router";
 import { Pressable, View } from "react-native";
-import {
-  DEFAULT_PAYMENT_METHOD_ID,
-  PAYMENT_METHODS,
-} from "@/features/coproduction/api/paymentMethodMock";
 import QuantityStepper from "@/features/coproduction/components/QuantityStepper";
 import { estimateBoarding, toApproxUsd } from "@/features/coproduction/lib/boardingEstimate";
-import type { CoproductionDetail, PaymentMethodId } from "@/features/coproduction/types";
+import { usePaymentMethodStore } from "@/features/coproduction/store/paymentMethodStore";
+import type {
+  CoproductionDetail,
+  PaymentMethod,
+  PaymentMethodId,
+} from "@/features/coproduction/types";
 import BottomSheet from "@/shared/components/ui/BottomSheet";
 import Text from "@/shared/components/ui/Text";
 import { COUNTRY_LABEL, MY_COUNTRY } from "@/shared/constants/country";
@@ -76,12 +78,16 @@ function NotificationBanner() {
 
 function PaymentMethodView({
   item,
+  methods,
   selectedId,
   onConfirm,
+  onAddCard,
 }: {
   item: CoproductionDetail;
-  selectedId: PaymentMethodId;
-  onConfirm: (id: PaymentMethodId) => void;
+  methods: PaymentMethod[];
+  selectedId?: PaymentMethodId;
+  onConfirm: (id?: PaymentMethodId) => void;
+  onAddCard: () => void;
 }) {
   const [pendingId, setPendingId] = useState(selectedId);
 
@@ -89,7 +95,7 @@ function PaymentMethodView({
     <View>
       <Text className="font-bold text-[20px]">결제 수단</Text>
       <View className="mt-5 gap-1">
-        {PAYMENT_METHODS.map((method) => {
+        {methods.map((method) => {
           const selected = method.id === pendingId;
 
           return (
@@ -111,10 +117,10 @@ function PaymentMethodView({
             </Pressable>
           );
         })}
-        <View className="flex-row items-center gap-2 px-4 py-4">
+        <Pressable onPress={onAddCard} className="flex-row items-center gap-2 px-4 py-4">
           <Plus size={16} color={colors.navy} />
           <Text className="font-medium text-[14px] text-navy">새 카드 등록</Text>
-        </View>
+        </Pressable>
       </View>
       <Text className="mt-2 text-[12px] text-sub">USDC는 미국·일본·필리핀에서만 쓸 수 있어요</Text>
       <Pressable
@@ -138,15 +144,19 @@ export default function BoardingSheet({
   const title = isWaitlist ? "대기 탑승하기" : "탑승하기";
   const [quantity, setQuantity] = useState(0);
   const [view, setView] = useState<"form" | "payment">("form");
-  const [paymentMethodId, setPaymentMethodId] =
-    useState<PaymentMethodId>(DEFAULT_PAYMENT_METHOD_ID);
+  const { methods, defaultCardId } = usePaymentMethodStore();
+  const [chosenId, setChosenId] = useState<PaymentMethodId>();
   const notificationEnabled = useNotificationStore((state) => state.enabled);
   const estimate = estimateBoarding(item, MY_COUNTRY, quantity, !isWaitlist);
-  const paymentMethod = PAYMENT_METHODS.find((method) => method.id === paymentMethodId);
+  const paymentMethod =
+    methods.find((method) => method.id === chosenId) ??
+    methods.find((method) => method.id === defaultCardId) ??
+    methods[0];
   const reachedMax = quantity >= item.maxPerPerson;
   const hasQuantity = quantity > 0;
+  const canConfirm = hasQuantity && paymentMethod !== undefined;
 
-  if (!estimate || !paymentMethod) return null;
+  if (!estimate) return null;
 
   const waitingCount = item.waitingCount ?? 0;
   const tierHint = isWaitlist
@@ -161,10 +171,16 @@ export default function BoardingSheet({
       {view === "payment" ? (
         <PaymentMethodView
           item={item}
-          selectedId={paymentMethodId}
+          methods={methods}
+          selectedId={paymentMethod?.id}
           onConfirm={(id) => {
-            setPaymentMethodId(id);
+            setChosenId(id);
             setView("form");
+          }}
+          onAddCard={() => {
+            setView("form");
+            onClose();
+            router.push("/payment-methods/card");
           }}
         />
       ) : (
@@ -224,24 +240,35 @@ export default function BoardingSheet({
           >
             <Text className="text-[15px] text-sub">결제 수단</Text>
             <View className="flex-row items-center gap-1">
-              <Text className="font-bold text-[15px]">{paymentMethod.label}</Text>
+              <Text className={`font-bold text-[15px] ${paymentMethod ? "text-ink" : "text-navy"}`}>
+                {paymentMethod?.label ?? "결제 수단 등록하기"}
+              </Text>
               <ChevronRight size={18} color={colors.ink} />
             </View>
           </Pressable>
           {!notificationEnabled && <NotificationBanner />}
           <Pressable
-            onPress={() => onConfirm({ quantity, paymentMethodId, estimatedTotal: estimate.total })}
-            disabled={!hasQuantity}
+            onPress={() =>
+              paymentMethod &&
+              onConfirm({
+                quantity,
+                paymentMethodId: paymentMethod.id,
+                estimatedTotal: estimate.total,
+              })
+            }
+            disabled={!canConfirm}
             className={`mt-5 h-[52px] items-center justify-center rounded-[10px] ${
-              hasQuantity ? "bg-navy" : "bg-[#E5E5E5]"
+              canConfirm ? "bg-navy" : "bg-[#E5E5E5]"
             }`}
           >
-            <Text className={`font-bold text-[16px] ${hasQuantity ? "text-white" : "text-ink"}`}>
+            <Text className={`font-bold text-[16px] ${canConfirm ? "text-white" : "text-ink"}`}>
               {title}
             </Text>
           </Pressable>
           <Text className="mt-3 text-center text-[12px] text-sub">
-            {getFooter(mode, paymentMethod.kind, item.goalQuantity)}
+            {paymentMethod
+              ? getFooter(mode, paymentMethod.kind, item.goalQuantity)
+              : "탑승하려면 결제 수단을 먼저 등록해 주세요"}
           </Text>
         </View>
       )}

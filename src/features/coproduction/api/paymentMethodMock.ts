@@ -1,8 +1,34 @@
 import type { PaymentMethod } from "@/features/coproduction/types";
 
+export const CARD_ID = "card-4821";
+export const WALLET_ID = "usdc-wallet";
+
+const WALLET_BALANCE = 42.5;
+
+export const MOCK_WALLET: PaymentMethod = {
+  id: WALLET_ID,
+  kind: "usdc",
+  label: "USDC 지갑",
+  balance: WALLET_BALANCE,
+  balanceLabel: `${WALLET_BALANCE.toFixed(2)} USDC`,
+  address: "0x3f2a…91bd",
+};
+
 export const PAYMENT_METHODS: PaymentMethod[] = [
-  { id: "card-4821", kind: "card", label: "카드 •••• 4821" },
-  { id: "usdc-wallet", kind: "usdc", label: "USDC 지갑", balanceLabel: "42.50 USDC" },
+  { id: CARD_ID, kind: "card", label: "카드 •••• 4821", brand: "VISA", expiryLabel: "2028.06" },
+  {
+    id: "card-1093",
+    kind: "card",
+    label: "카드 •••• 1093",
+    brand: "Mastercard",
+    expiryLabel: "2027.03",
+  },
+  MOCK_WALLET,
 ];
 
-export const DEFAULT_PAYMENT_METHOD_ID = PAYMENT_METHODS[0].id;
+export const NEW_WALLET: PaymentMethod = {
+  ...MOCK_WALLET,
+  balance: 0,
+  balanceLabel: "0.00 USDC",
+  address: "0x8c41…2e7a",
+};

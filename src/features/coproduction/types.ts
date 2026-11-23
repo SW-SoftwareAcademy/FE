@@ -108,11 +108,15 @@ export interface CoproductionDetail extends CoproductionSummary {
   inquiries: Inquiry[];
 }
 
-export type PaymentMethodId = "card-4821" | "usdc-wallet";
+export type PaymentMethodId = string;
 
 export interface PaymentMethod {
   id: PaymentMethodId;
   kind: "card" | "usdc";
   label: string;
+  brand?: string;
+  expiryLabel?: string;
+  balance?: number;
   balanceLabel?: string;
+  address?: string;
 }

@@ -8,6 +8,7 @@ import CoproductionGridSkeleton from "@/features/coproduction/components/Coprodu
 import { EMPTY_STATUS_LABEL, FILTER_LABEL, SORT_LABEL } from "@/features/coproduction/constants";
 import useCoproductionsQuery from "@/features/coproduction/hooks/useCoproductionsQuery";
 import type { CoproductionFilter, CoproductionSort } from "@/features/coproduction/types";
+import { useUnreadNotificationCount } from "@/features/notification/store/notificationListStore";
 import MainHeader from "@/shared/components/layout/MainHeader";
 import Button from "@/shared/components/ui/Button";
 import Chip from "@/shared/components/ui/Chip";
@@ -40,11 +41,12 @@ export default function CoproductionList() {
   const [sort, setSort] = useState<CoproductionSort>("deadline");
   const [simulateError, setSimulateError] = useState(mockError === "1");
   const { data, isPending, isError } = useCoproductionsQuery(filter, sort, simulateError);
+  const unreadCount = useUnreadNotificationCount();
 
   return (
     <SafeAreaView edges={["top"]} className="flex-1 bg-paper">
       <MainHeader
-        notificationCount={3}
+        notificationCount={unreadCount}
         onPressLogo={() => router.navigate("/")}
         onPressCountry={() => router.navigate("/mypage")}
       />

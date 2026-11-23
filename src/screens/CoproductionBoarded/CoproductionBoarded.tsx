@@ -4,10 +4,10 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import BoardingPassCard from "@/features/coproduction/components/BoardingPassCard";
 import BoatScene from "@/features/coproduction/components/BoatScene";
 import { BOAT_SEAT_COUNT } from "@/features/coproduction/constants";
-import { PAYMENT_METHODS } from "@/features/coproduction/api/paymentMethodMock";
 import useCoproductionQuery from "@/features/coproduction/hooks/useCoproductionQuery";
 import useMyBoarding from "@/features/coproduction/hooks/useMyBoarding";
 import { estimateBoarding } from "@/features/coproduction/lib/boardingEstimate";
+import { findPaymentMethod } from "@/features/coproduction/store/paymentMethodStore";
 import type { CoproductionDetail } from "@/features/coproduction/types";
 import BackHeader from "@/shared/components/layout/BackHeader";
 import Skeleton from "@/shared/components/ui/Skeleton";
@@ -42,7 +42,7 @@ const getContent = (
   if (isWaitlist) {
     if (!mine.waitlist) return null;
 
-    const method = PAYMENT_METHODS.find(({ id }) => id === mine.waitlist?.paymentMethodId);
+    const method = findPaymentMethod(mine.waitlist?.paymentMethodId);
 
     return {
       title: `대기 ${mine.waitlist.waitNumber}번이에요`,

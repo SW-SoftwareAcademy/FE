@@ -1,4 +1,4 @@
-import { PAYMENT_METHODS } from "@/features/coproduction/api/paymentMethodMock";
+import { findPaymentMethod } from "@/features/coproduction/store/paymentMethodStore";
 import type { Boarding, Payment, Waitlist } from "@/features/coproduction/store/boardingStore";
 import type { CoproductionDetail } from "@/features/coproduction/types";
 import { MY_COUNTRY } from "@/shared/constants/country";
@@ -51,7 +51,7 @@ const applyPayment = (
   if (!payment || !item.boardingNumber) return item;
 
   const paidPeople = (item.paidPeople ?? 0) + 1;
-  const methodKind = PAYMENT_METHODS.find(({ id }) => id === payment.paymentMethodId)?.kind;
+  const methodKind = findPaymentMethod(payment.paymentMethodId)?.kind;
   const paid: CoproductionDetail = {
     ...item,
     myPaid: true,

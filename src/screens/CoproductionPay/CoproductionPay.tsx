@@ -3,14 +3,20 @@ import { ChevronRight } from "lucide-react-native";
 import { useState } from "react";
 import { Pressable, ScrollView, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { PAYMENT_METHODS } from "@/features/coproduction/api/paymentMethodMock";
 import PasskeySheet from "@/features/coproduction/components/PasskeySheet";
 import useCompletePayment from "@/features/coproduction/hooks/useCompletePayment";
 import useCoproductionQuery from "@/features/coproduction/hooks/useCoproductionQuery";
 import useMyBoarding from "@/features/coproduction/hooks/useMyBoarding";
-import { estimateBoarding, toApproxUsd } from "@/features/coproduction/lib/boardingEstimate";
+import {
+  estimateBoarding,
+  toApproxUsd,
+  toUsdc,
+} from "@/features/coproduction/lib/boardingEstimate";
 import { useBoardingStore } from "@/features/coproduction/store/boardingStore";
+import { usePaymentMethodStore } from "@/features/coproduction/store/paymentMethodStore";
 import type { CoproductionDetail } from "@/features/coproduction/types";
+import ChargeSheet from "@/features/wallet/components/ChargeSheet";
+import { CHARGE_MIN } from "@/features/wallet/constants";
 import BackHeader from "@/shared/components/layout/BackHeader";
 import ConfirmDialog from "@/shared/components/ui/ConfirmDialog";
 import Skeleton from "@/shared/components/ui/Skeleton";
@@ -18,8 +24,6 @@ import Text from "@/shared/components/ui/Text";
 import { MY_COUNTRY } from "@/shared/constants/country";
 import { formatWon } from "@/shared/lib/currency";
 import { colors } from "@/shared/theme/colors";
-
-const WALLET = PAYMENT_METHODS.find((method) => method.kind === "usdc");
 
 function Row({ label, value, bold }: { label: string; value: string; bold?: boolean }) {
   return (
@@ -34,13 +38,16 @@ function Row({ label, value, bold }: { label: string; value: string; bold?: bool
 
 function PayBody({ detail }: { detail: CoproductionDetail }) {
   const { item } = useMyBoarding(detail);
-  const [sheet, setSheet] = useState<"passkey" | "cancel" | null>(null);
+  const wallet = usePaymentMethodStore((state) =>
+    state.methods.find((method) => method.kind === "usdc"),
+  );
+  const [sheet, setSheet] = useState<"passkey" | "cancel" | "charge" | null>(null);
   const cancel = useBoardingStore((state) => state.cancel);
   const completePayment = useCompletePayment();
   const quantity = item.myQuantity ?? 0;
   const estimate = estimateBoarding(item, MY_COUNTRY, quantity, false);
 
-  if (!estimate || !item.boardingNumber || !WALLET) {
+  if (!estimate || !item.boardingNumber || !wallet) {
     return (
       <View className="flex-1 items-center justify-center">
         <Text className="text-[14px] text-sub">결제할 공동제작이 아니에요</Text>
@@ -51,6 +58,9 @@ function PayBody({ detail }: { detail: CoproductionDetail }) {
   const countryLabel = estimate.country.label;
   const boardedTotal = item.myEstimatedTotal;
   const diff = boardedTotal ? boardedTotal - estimate.total : 0;
+  const needUsdc = Number(toUsdc(estimate.total));
+  const shortfall = Math.max(0, Math.round((needUsdc - (wallet.balance ?? 0)) * 100) / 100);
+  const suggestedCharge = Math.max(CHARGE_MIN, Math.ceil(shortfall));
 
   return (
     <View className="flex-1">
@@ -90,9 +100,19 @@ function PayBody({ detail }: { detail: CoproductionDetail }) {
           bold
         />
         <View className="mt-10 gap-4">
-          <Row label="결제 수단" value={`${WALLET.label} · 잔액 ${WALLET.balanceLabel}`} />
+          <Row label="결제 수단" value={`${wallet.label} · 잔액 ${wallet.balanceLabel}`} />
           <Row label="받는 곳" value={`${countryLabel} 물류센터 → 우리 집`} />
         </View>
+        {shortfall > 0 && (
+          <View className="mt-4 rounded-xl bg-[#FDF3EF] px-4 py-3">
+            <Text className="font-bold text-[13px] text-terra">
+              잔액이 {shortfall.toFixed(2)} USDC 부족해요
+            </Text>
+            <Text className="mt-1 text-[12px] text-sub">
+              필요한 금액 {needUsdc.toFixed(2)} USDC · 카드로 충전한 뒤 바로 결제할 수 있어요
+            </Text>
+          </View>
+        )}
         <Text className="mt-4 text-[12px] text-sub">
           관세·세금이 포함된 금액이에요 · 받을 때 추가 비용이 없어요
         </Text>
@@ -112,11 +132,13 @@ function PayBody({ detail }: { detail: CoproductionDetail }) {
         }}
       >
         <Pressable
-          onPress={() => setSheet("passkey")}
+          onPress={() => setSheet(shortfall > 0 ? "charge" : "passkey")}
           className="h-[52px] items-center justify-center rounded-[10px] bg-navy"
         >
           <Text className="font-bold text-[16px] text-white">
-            USDC로 결제하기 · {formatWon(estimate.total)}
+            {shortfall > 0
+              ? `USDC 충전하기 · ${shortfall.toFixed(2)} USDC 부족`
+              : `USDC로 결제하기 · ${formatWon(estimate.total)}`}
           </Text>
         </Pressable>
         <Pressable
@@ -134,9 +156,12 @@ function PayBody({ detail }: { detail: CoproductionDetail }) {
         onClose={() => setSheet(null)}
         onApprove={() => {
           setSheet(null);
-          completePayment(item, WALLET.id, estimate.total, "payScreen");
+          completePayment(item, wallet.id, estimate.total, "payScreen");
         }}
       />
+      {sheet === "charge" && (
+        <ChargeSheet visible suggestedAmount={suggestedCharge} onClose={() => setSheet(null)} />
+      )}
       <ConfirmDialog
         visible={sheet === "cancel"}
         title="탑승을 취소할까요?"

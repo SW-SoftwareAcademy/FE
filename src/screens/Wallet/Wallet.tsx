@@ -1,0 +1,163 @@
+import { router, useLocalSearchParams } from "expo-router";
+import { Wallet as WalletIcon } from "lucide-react-native";
+import { useState } from "react";
+import { Pressable, ScrollView, View } from "react-native";
+import { SafeAreaView } from "react-native-safe-area-context";
+import { usdcToWon } from "@/features/coproduction/lib/boardingEstimate";
+import { usePaymentMethodStore } from "@/features/coproduction/store/paymentMethodStore";
+import WalletCreateSheet from "@/features/paymentMethod/components/WalletCreateSheet";
+import useMyTickets from "@/features/ticket/hooks/useMyTickets";
+import ChargeSheet from "@/features/wallet/components/ChargeSheet";
+import WalletTxRow from "@/features/wallet/components/WalletTxRow";
+import { formatTxDate, formatUsd, formatUsdc } from "@/features/wallet/lib/walletFormat";
+import { useWalletStore } from "@/features/wallet/store/walletStore";
+import type { WalletTx, WalletTxKind } from "@/features/wallet/types";
+import BackHeader from "@/shared/components/layout/BackHeader";
+import Button from "@/shared/components/ui/Button";
+import SortMenu from "@/shared/components/ui/SortMenu";
+import Text from "@/shared/components/ui/Text";
+import { formatWon } from "@/shared/lib/currency";
+import { colors } from "@/shared/theme/colors";
+
+type TxFilter = "all" | WalletTxKind;
+
+const FILTER_LABEL: Record<TxFilter, string> = {
+  all: "전체",
+  payment: "결제",
+  refund: "환불",
+  charge: "충전",
+};
+
+const CARD_SUB_TEXT = "#C8CDE3";
+
+const groupByDate = (txs: WalletTx[]) =>
+  txs.reduce<{ date: string; items: WalletTx[] }[]>((groups, tx) => {
+    const date = formatTxDate(tx.createdAt);
+    const last = groups[groups.length - 1];
+    if (last?.date === date) last.items.push(tx);
+    else groups.push({ date, items: [tx] });
+    return groups;
+  }, []);
+
+function EmptyTxs() {
+  return (
+    <View className="items-center pt-14">
+      <View className="h-[72px] w-[100px] items-center justify-center rounded-xl bg-line">
+        <WalletIcon size={28} color={colors.sub} />
+      </View>
+      <Text className="mt-4 font-bold text-[15px]">아직 거래 기록이 없어요</Text>
+      <Text className="mt-1.5 text-[12px] text-sub">공동제작에 결제하면 여기에 쌓여요</Text>
+    </View>
+  );
+}
+
+function NoWallet() {
+  const [open, setOpen] = useState(false);
+
+  return (
+    <View className="flex-1 items-center justify-center px-5 pb-20">
+      <View className="h-[72px] w-[100px] items-center justify-center rounded-xl bg-line">
+        <WalletIcon size={28} color={colors.sub} />
+      </View>
+      <Text className="mt-4 font-bold text-[17px]">아직 만든 지갑이 없어요</Text>
+      <Text className="mt-1.5 text-center text-[13px] text-sub">
+        지갑이 있으면 공동제작을 USDC로 바로 결제할 수 있어요
+      </Text>
+      <Button label="지갑 만들기" className="mt-6 w-[200px]" onPress={() => setOpen(true)} />
+      <WalletCreateSheet visible={open} onClose={() => setOpen(false)} />
+    </View>
+  );
+}
+
+export default function Wallet() {
+  const { mockEmpty } = useLocalSearchParams<{ mockEmpty?: string }>();
+  const wallet = usePaymentMethodStore((state) =>
+    state.methods.find((method) => method.kind === "usdc"),
+  );
+  const txs = useWalletStore((state) => state.txs);
+  const { tickets } = useMyTickets();
+  const [filter, setFilter] = useState<TxFilter>("all");
+  const [chargeKey, setChargeKey] = useState(0);
+  const [chargeOpen, setChargeOpen] = useState(false);
+  const allTxs = mockEmpty === "1" ? [] : txs;
+  const visible = filter === "all" ? allTxs : allTxs.filter((tx) => tx.kind === filter);
+  const balance = wallet?.balance ?? 0;
+  const ticketIds = new Set(tickets.map((ticket) => ticket.id));
+
+  const openTx = (tx: WalletTx) =>
+    tx.ticketId && ticketIds.has(tx.ticketId)
+      ? () => router.push({ pathname: "/tickets/[ticketId]", params: { ticketId: tx.ticketId! } })
+      : undefined;
+
+  return (
+    <SafeAreaView edges={["top", "bottom"]} className="flex-1 bg-paper">
+      <BackHeader title="내 지갑" />
+      {!wallet ? (
+        <NoWallet />
+      ) : (
+        <ScrollView
+          contentContainerStyle={{ paddingHorizontal: 20, paddingTop: 12, paddingBottom: 32 }}
+        >
+          <View className="rounded-2xl bg-navy px-5 py-5">
+            <Text className="font-medium text-[12px]" style={{ color: CARD_SUB_TEXT }}>
+              USDC 잔액
+            </Text>
+            <Text className="mt-1.5 font-bold text-[22px] text-white">{formatUsdc(balance)}</Text>
+            <Text className="mt-2 text-[12px]" style={{ color: CARD_SUB_TEXT }}>
+              ≈ {formatUsd(balance)} · 약 {formatWon(usdcToWon(balance))}
+            </Text>
+            <View className="mt-5 flex-row gap-1.5">
+              <Pressable
+                onPress={() => {
+                  setChargeKey((prev) => prev + 1);
+                  setChargeOpen(true);
+                }}
+                className="h-10 flex-1 items-center justify-center rounded-[10px] bg-card"
+              >
+                <Text className="font-bold text-[15px] text-navy">충전하기</Text>
+              </Pressable>
+              <Pressable
+                onPress={() => router.push("/payment-methods")}
+                className="h-10 flex-1 items-center justify-center rounded-[10px] border"
+                style={{ borderColor: CARD_SUB_TEXT }}
+              >
+                <Text className="font-bold text-[15px] text-white">결제 수단 관리</Text>
+              </Pressable>
+            </View>
+          </View>
+
+          <View className="mt-4 flex-row items-center justify-between">
+            <Text className="font-bold text-[16px]">거래 기록</Text>
+            {allTxs.length > 0 && (
+              <SortMenu value={filter} labels={FILTER_LABEL} onChange={setFilter} bold />
+            )}
+          </View>
+
+          {allTxs.length === 0 ? (
+            <EmptyTxs />
+          ) : visible.length === 0 ? (
+            <Text className="pt-10 text-center text-[13px] text-sub">
+              {FILTER_LABEL[filter]} 기록이 없어요
+            </Text>
+          ) : (
+            groupByDate(visible).map((group) => (
+              <View key={group.date} className="mt-4">
+                <Text className="mb-1 font-medium text-[12px] text-sub">{group.date}</Text>
+                {group.items.map((tx) => (
+                  <WalletTxRow key={tx.id} tx={tx} onPress={openTx(tx)} />
+                ))}
+              </View>
+            ))
+          )}
+
+          <View className="mt-10 rounded-xl border border-line bg-card px-4 py-4">
+            <Text className="font-medium text-[12px]">
+              패스키로 보호되는 지갑이에요 · 시드 문구가 없어요 · {wallet.address}
+            </Text>
+          </View>
+        </ScrollView>
+      )}
+      <ChargeSheet key={chargeKey} visible={chargeOpen} onClose={() => setChargeOpen(false)} />
+    </SafeAreaView>
+  );
+}

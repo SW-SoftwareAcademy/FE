@@ -58,6 +58,7 @@ function TabContent({ tab, profile }: { tab: ProfileTab; profile: ArtistProfileR
         reviewSummary={profile.reviewSummary}
         reviews={profile.reviews}
         artistName={profile.artist.name}
+        artistId={profile.artist.id}
       />
     );
   }

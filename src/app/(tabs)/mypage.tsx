@@ -1,5 +1,5 @@
-import ComingSoon from "@/screens/ComingSoon/ComingSoon";
+import MyPage from "@/screens/MyPage/MyPage";
 
 export default function MypageRoute() {
-  return <ComingSoon title="마이페이지" />;
+  return <MyPage />;
 }
