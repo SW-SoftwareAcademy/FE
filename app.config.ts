@@ -68,6 +68,14 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
       },
     ],
     [
+      "expo-image-picker",
+      {
+        photosPermission: "탑승 후기에 굿즈 사진을 올리기 위해 사진 보관함을 사용해요.",
+        cameraPermission: "탑승 후기에 올릴 굿즈 사진을 찍기 위해 카메라를 사용해요.",
+        microphonePermission: false,
+      },
+    ],
+    [
       "expo-notifications",
       {
         color: "#3F4A7C",

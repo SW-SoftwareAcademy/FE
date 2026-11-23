@@ -1,5 +1,8 @@
-import ComingSoon from "@/screens/ComingSoon/ComingSoon";
+import { useLocalSearchParams } from "expo-router";
+import MyTickets from "@/screens/MyTickets/MyTickets";
 
 export default function TicketRoute() {
-  return <ComingSoon title="내 뱃표" />;
+  const { tab } = useLocalSearchParams<{ tab?: string }>();
+
+  return <MyTickets key={tab ?? "active"} />;
 }
