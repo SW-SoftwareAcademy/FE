@@ -1,22 +1,18 @@
-import type {
-  CoproductionFilter,
-  CoproductionSort,
-  CoproductionStatus,
-} from "@/features/coproduction/types";
+import type { CoproductionFilter, CoproductionSort } from "@/features/coproduction/types";
 
 export const FILTER_LABEL: Record<CoproductionFilter, string> = {
   all: "전체",
+  survey: "수요조사 중",
   recruiting: "모집 중",
-  paying: "결제 진행",
-  producing: "제작 중",
-  shipped: "발송 완료",
+  paying: "결제 진행 중",
+  closed: "모집 마감",
 };
 
-export const EMPTY_STATUS_LABEL: Record<CoproductionStatus, string> = {
+export const EMPTY_FILTER_LABEL: Record<Exclude<CoproductionFilter, "all">, string> = {
+  survey: "수요조사 중인",
   recruiting: "모집 중인",
   paying: "결제 진행 중인",
-  producing: "제작 중인",
-  shipped: "발송 완료된",
+  closed: "모집 마감된",
 };
 
 export const SORT_LABEL: Record<CoproductionSort, string> = {

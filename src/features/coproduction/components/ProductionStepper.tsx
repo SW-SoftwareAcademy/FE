@@ -1,7 +1,8 @@
 import { View } from "react-native";
+import { PRODUCTION_LABEL, PRODUCTION_STATUSES } from "@/features/coproduction/lib/status";
 import Text from "@/shared/components/ui/Text";
 
-const STEPS = ["탑승 모집", "결제", "제작", "발송"];
+const STEPS = PRODUCTION_STATUSES.map((status) => PRODUCTION_LABEL[status]);
 
 export default function ProductionStepper({ current }: { current: number }) {
   return (

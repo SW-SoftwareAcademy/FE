@@ -1,23 +1,33 @@
 import { router } from "expo-router";
-import { Brush, Package } from "lucide-react-native";
+import { Brush, CreditCard, type LucideIcon, Package, PackageCheck } from "lucide-react-native";
 import { Pressable, ScrollView, View } from "react-native";
 import MyTicketCard, { formatShortDate } from "@/features/coproduction/components/MyTicketCard";
 import PaymentHeader from "@/features/coproduction/components/PaymentHeader";
 import PaymentItemSummary from "@/features/coproduction/components/PaymentItemSummary";
 import ProductionStepper from "@/features/coproduction/components/ProductionStepper";
 import UpdateTimeline from "@/features/coproduction/components/UpdateTimeline";
-import type { CoproductionDetail } from "@/features/coproduction/types";
+import { PRODUCTION_LABEL, productionStep } from "@/features/coproduction/lib/status";
+import type { CoproductionDetail, ProductionStatus } from "@/features/coproduction/types";
 import Text from "@/shared/components/ui/Text";
 import { COUNTRY_LABEL, MY_COUNTRY } from "@/shared/constants/country";
 import { colors } from "@/shared/theme/colors";
 
+const STAGE_ICON: Record<ProductionStatus, LucideIcon> = {
+  paid: CreditCard,
+  producing: Brush,
+  made: PackageCheck,
+  shipped: Package,
+};
+
 export default function ProductionBody({
   item,
-  shipped,
+  stage,
 }: {
   item: CoproductionDetail;
-  shipped: boolean;
+  stage: ProductionStatus;
 }) {
+  const shipped = stage === "shipped";
+  const StageIcon = STAGE_ICON[stage];
   const updates = [...(shipped && item.shipment ? [item.shipment] : []), ...(item.updates ?? [])];
   const payment = item.myPayment;
 
@@ -29,19 +39,17 @@ export default function ProductionBody({
           item={item}
           status={
             <View className="flex-row items-center gap-1">
-              {shipped ? (
-                <Package size={14} color={colors.ink} />
-              ) : (
-                <Brush size={14} color={colors.ink} />
-              )}
+              <StageIcon size={14} color={colors.ink} />
               <Text className="font-bold text-[12px]">
-                {shipped ? `발송 완료 · ${COUNTRY_LABEL[MY_COUNTRY]} 배` : "제작 중"}
+                {shipped
+                  ? `${PRODUCTION_LABEL.shipped} · ${COUNTRY_LABEL[MY_COUNTRY]} 배`
+                  : PRODUCTION_LABEL[stage]}
               </Text>
             </View>
           }
         />
         <View className="mt-7">
-          <ProductionStepper current={shipped ? 3 : 2} />
+          <ProductionStepper current={productionStep(stage)} />
         </View>
         <Text className="mt-9 font-bold text-[17px]">작가 소식</Text>
         <View className="mt-4">

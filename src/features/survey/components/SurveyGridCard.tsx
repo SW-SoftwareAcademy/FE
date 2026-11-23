@@ -1,0 +1,46 @@
+import { Image } from "expo-image";
+import { router } from "expo-router";
+import { Pressable, View } from "react-native";
+import useSurveyTotals from "@/features/survey/hooks/useSurveyTotals";
+import { getCurrentPrice } from "@/features/survey/lib/tier";
+import type { Survey } from "@/features/survey/types";
+import Text from "@/shared/components/ui/Text";
+import { formatWon } from "@/shared/lib/currency";
+
+export default function SurveyGridCard({ survey }: { survey: Survey }) {
+  const { respondentCount, totalQuantity } = useSurveyTotals(survey);
+
+  return (
+    <Pressable
+      onPress={() =>
+        router.push({ pathname: "/surveys/[surveyId]", params: { surveyId: survey.id } })
+      }
+      className="flex-1"
+    >
+      <View className="aspect-square overflow-hidden rounded-xl bg-tint">
+        <Image
+          source={survey.image}
+          style={{ width: "100%", height: "100%" }}
+          contentFit="cover"
+          transition={150}
+        />
+        <View className="absolute left-2 top-2 rounded-md bg-navy px-1.5 py-0.5">
+          <Text className="font-bold text-[11px] text-white">수요조사 중</Text>
+        </View>
+      </View>
+      <Text className="mt-2.5 text-[12px] text-sub">{survey.artistName}</Text>
+      <Text className="font-medium text-[14px]" numberOfLines={1}>
+        {survey.title}
+      </Text>
+      <Text className="font-bold text-[14px]">
+        예상 {formatWon(getCurrentPrice(survey.tiers, totalQuantity))}
+      </Text>
+      <View className="mt-2 flex-row justify-between">
+        <Text className="font-bold text-[13px] text-navy">
+          {respondentCount}명 · {totalQuantity}개
+        </Text>
+        <Text className="text-[13px] text-sub">D-{survey.dDay}</Text>
+      </View>
+    </Pressable>
+  );
+}

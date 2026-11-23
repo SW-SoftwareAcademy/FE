@@ -5,10 +5,11 @@ import { ScrollView, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import CoproductionCard from "@/features/coproduction/components/CoproductionCard";
 import CoproductionGridSkeleton from "@/features/coproduction/components/CoproductionCardSkeleton";
-import { EMPTY_STATUS_LABEL, FILTER_LABEL, SORT_LABEL } from "@/features/coproduction/constants";
-import useCoproductionsQuery from "@/features/coproduction/hooks/useCoproductionsQuery";
+import { EMPTY_FILTER_LABEL, FILTER_LABEL, SORT_LABEL } from "@/features/coproduction/constants";
+import useNaruterListQuery from "@/features/coproduction/hooks/useNaruterListQuery";
 import type { CoproductionFilter, CoproductionSort } from "@/features/coproduction/types";
 import { useUnreadNotificationCount } from "@/features/notification/store/notificationListStore";
+import SurveyGridCard from "@/features/survey/components/SurveyGridCard";
 import MainHeader from "@/shared/components/layout/MainHeader";
 import Button from "@/shared/components/ui/Button";
 import Chip from "@/shared/components/ui/Chip";
@@ -40,7 +41,7 @@ export default function CoproductionList() {
   const [filter, setFilter] = useState<CoproductionFilter>("all");
   const [sort, setSort] = useState<CoproductionSort>("deadline");
   const [simulateError, setSimulateError] = useState(mockError === "1");
-  const { data, isPending, isError } = useCoproductionsQuery(filter, sort, simulateError);
+  const { data, isPending, isError } = useNaruterListQuery(filter, sort, simulateError);
   const unreadCount = useUnreadNotificationCount();
 
   return (
@@ -80,10 +81,14 @@ export default function CoproductionList() {
               image={emptyMagpieBoat}
               imageWidth={296}
               imageHeight={178}
-              title={`지금 ${EMPTY_STATUS_LABEL[filter]} 배가 없어요`}
+              title={
+                filter === "survey"
+                  ? "지금 수요조사 중인 굿즈가 없어요"
+                  : `지금 ${EMPTY_FILTER_LABEL[filter]} 배가 없어요`
+              }
               description={
-                filter === "recruiting"
-                  ? "새 배가 뜨면 알려드릴게요"
+                filter === "recruiting" || filter === "survey"
+                  ? "새로 열리면 알려드릴게요"
                   : "모집 중인 배에 먼저 탑승해 보세요"
               }
               action={
@@ -102,10 +107,14 @@ export default function CoproductionList() {
           <FlashList
             data={data ?? []}
             numColumns={2}
-            keyExtractor={(item) => item.id}
+            keyExtractor={(item) => `${item.kind}-${item.data.id}`}
             renderItem={({ item, index }) => (
               <View className={`pb-7 ${index % 2 === 0 ? "pl-5 pr-1.5" : "pl-1.5 pr-5"}`}>
-                <CoproductionCard item={item} />
+                {item.kind === "survey" ? (
+                  <SurveyGridCard survey={item.data} />
+                ) : (
+                  <CoproductionCard item={item.data} />
+                )}
               </View>
             )}
             contentContainerStyle={{ paddingBottom: TAB_BAR_HEIGHT }}

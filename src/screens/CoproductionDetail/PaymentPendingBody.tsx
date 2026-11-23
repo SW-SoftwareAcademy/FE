@@ -98,7 +98,7 @@ export default function PaymentPendingBody({
             <View className="flex-row items-center gap-1">
               <CreditCard size={13} color={colors.terra} />
               <Text className="font-bold text-[12px] text-terra">
-                {item.myPaid ? "결제 완료" : "결제 진행"}
+                {item.myPaid ? "결제 완료" : "결제 진행 중"}
               </Text>
             </View>
           }

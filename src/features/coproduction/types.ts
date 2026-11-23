@@ -2,8 +2,13 @@ import type { ArtistReview, ReviewScore } from "@/features/artistProfile/types";
 import type { CountryCode } from "@/shared/constants/country";
 import type { ImageAsset } from "@/shared/types/image";
 
-export type CoproductionStatus = "recruiting" | "paying" | "producing" | "shipped";
-export type CoproductionFilter = "all" | CoproductionStatus;
+export type CoproductionStatus =
+  "recruiting" | "paying" | "paid" | "producing" | "made" | "shipped";
+export type ProductionStatus = Extract<
+  CoproductionStatus,
+  "paid" | "producing" | "made" | "shipped"
+>;
+export type CoproductionFilter = "all" | "survey" | "recruiting" | "paying" | "closed";
 export type CoproductionSort = "deadline" | "newest" | "mostBoarded";
 
 export interface CoproductionTier {
@@ -72,6 +77,7 @@ export interface CoproductionSummary {
   totalPeople?: number;
   shipLabel?: string;
   createdAt: string;
+  closed?: ClosedReason;
 }
 
 export interface CoproductionDetail extends CoproductionSummary {
@@ -102,7 +108,6 @@ export interface CoproductionDetail extends CoproductionSummary {
   myPayment?: MyPayment;
   updates?: ProductionUpdate[];
   shipment?: ProductionUpdate;
-  closed?: ClosedReason;
   reviewSummary: { totalCount: number; scores: ReviewScore[] };
   reviews: ArtistReview[];
   inquiries: Inquiry[];

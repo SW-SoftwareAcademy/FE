@@ -3,7 +3,7 @@ import type { Survey } from "@/features/survey/types";
 import type { ImageAsset } from "@/shared/types/image";
 
 export type ProfileTab = "posts" | "ships" | "reviews" | "about";
-export type ShipStatus = "recruiting" | "sailing" | "completed";
+export type ShipStatus = "recruiting" | "paying" | "closed";
 
 export interface ArtistPost {
   id: string;

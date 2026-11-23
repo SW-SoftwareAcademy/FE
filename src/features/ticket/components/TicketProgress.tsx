@@ -1,4 +1,5 @@
 import { View } from "react-native";
+import type { CoproductionStatus } from "@/features/coproduction/types";
 import type { TicketMeta, TicketStatus, TicketStepKey } from "@/features/ticket/types";
 import Text from "@/shared/components/ui/Text";
 import { COUNTRY_LABEL, MY_COUNTRY } from "@/shared/constants/country";
@@ -17,9 +18,9 @@ const STEP_KEYS: TicketStepKey[] = [
 const CURRENT_STEP: Partial<Record<TicketStatus, TicketStepKey>> = {
   boarding: "goal",
   paymentDue: "paid",
+  waiting: "paid",
   awaitingLaunch: "launched",
-  producing: "producing",
-  shipped: "delivering",
+  launched: "delivering",
 };
 
 const getLabel = (key: TicketStepKey) => {
@@ -38,13 +39,21 @@ const getLabel = (key: TicketStepKey) => {
   return labels[key];
 };
 
+const AWAITING_STEP: Partial<Record<CoproductionStatus, TicketStepKey>> = {
+  paying: "launched",
+  paid: "producing",
+  producing: "producing",
+  made: "shippedOut",
+};
+
 interface TicketProgressProps {
   status: TicketStatus;
+  itemStatus: CoproductionStatus;
   meta: TicketMeta;
 }
 
-export default function TicketProgress({ status, meta }: TicketProgressProps) {
-  const currentKey = CURRENT_STEP[status];
+export default function TicketProgress({ status, itemStatus, meta }: TicketProgressProps) {
+  const currentKey = status === "awaitingLaunch" ? AWAITING_STEP[itemStatus] : CURRENT_STEP[status];
   const currentIndex =
     status === "received" ? STEP_KEYS.length : currentKey ? STEP_KEYS.indexOf(currentKey) : 0;
 

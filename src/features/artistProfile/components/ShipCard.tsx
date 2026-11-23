@@ -24,7 +24,7 @@ export default function ShipCard({ ship }: { ship: ArtistShip }) {
         <View className="flex-row items-center gap-1.5">
           <Icon size={16} color={accent} />
           <Text className="font-medium text-[13px]" style={{ color: accent }}>
-            {isRecruiting ? "공동제작 모집" : "제작 중"}
+            {isRecruiting ? "모집 중" : "결제 진행 중"}
           </Text>
         </View>
         <Text className="text-[12px] text-sub">{ship.deadlineLabel}</Text>

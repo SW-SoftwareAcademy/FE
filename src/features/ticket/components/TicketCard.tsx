@@ -44,9 +44,13 @@ const getInfo = (status: TicketStatus, item: CoproductionDetail, meta: TicketMet
   }
   if (status === "waiting") return `대기 ${item.waitNumber}번 · 자리가 나면 알려드려요`;
   if (status === "awaitingLaunch") {
-    return `결제 완료 · ${item.totalPeople}명 중 ${item.paidPeople}명 결제`;
-  }
-  if (status === "producing") {
+    if (item.status === "paying") {
+      return `결제 완료 · ${item.totalPeople}명 중 ${item.paidPeople}명 결제`;
+    }
+    if (item.status === "paid") return "결제 완료 · 곧 제작을 시작해요";
+    if (item.status === "made") {
+      return item.shipLabel ? `제작 완료 · ${item.shipLabel}` : "제작 완료 · 곧 보내요";
+    }
     const latest = item.updates?.[0];
     const step = latest ? (UPDATE_SHORT[latest.id] ?? latest.title) : "제작 중";
     return item.shipLabel ? `${step} · ${item.shipLabel}` : step;
@@ -77,7 +81,7 @@ export default function TicketCard({ ticket, onPress }: TicketCardProps) {
   const refund = status === "failed" ? item.myPayment?.amount : undefined;
   const urgent = status === "paymentDue";
   const borderColor = urgent ? colors.terra : colors.line;
-  const trackingUrl = status === "shipped" ? item.shipment?.trackingUrl : undefined;
+  const trackingUrl = status === "launched" ? item.shipment?.trackingUrl : undefined;
 
   return (
     <Pressable

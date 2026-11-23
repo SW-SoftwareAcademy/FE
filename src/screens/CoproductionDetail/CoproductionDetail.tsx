@@ -24,6 +24,11 @@ import MoreSheet from "@/features/coproduction/components/MoreSheet";
 import PriceTiers from "@/features/coproduction/components/PriceTiers";
 import useCoproductionQuery from "@/features/coproduction/hooks/useCoproductionQuery";
 import useMyBoarding from "@/features/coproduction/hooks/useMyBoarding";
+import {
+  PRODUCTION_STATUSES,
+  isProductionStatus,
+  isRecruitClosed,
+} from "@/features/coproduction/lib/status";
 import { useBoardingStore } from "@/features/coproduction/store/boardingStore";
 import type { CoproductionDetail as Detail } from "@/features/coproduction/types";
 import FollowButton from "@/features/follow/components/FollowButton";
@@ -65,6 +70,7 @@ function getCta(item: Detail, actions: CtaActions): Cta {
         router.push({ pathname: "/proposal/[artistId]", params: { artistId: item.artistId } }),
     };
   }
+  if (isRecruitClosed(item)) return { label: "모집이 마감됐어요", active: false };
   if (item.status === "recruiting") {
     return item.boardingNumber
       ? {
@@ -92,9 +98,7 @@ function getCta(item: Detail, actions: CtaActions): Cta {
       onPress: () => actions.open("waitlist"),
     };
   }
-  if (item.status === "producing") return { label: "제작 중이에요", active: false };
-
-  return { label: "발송 완료", active: false };
+  return { label: "모집이 마감됐어요", active: false };
 }
 
 function BottomBar({ item, isGuest }: { item: Detail; isGuest: boolean }) {
@@ -411,12 +415,11 @@ function DetailSwitch({
 }) {
   const { item, boarding, payment } = useMyBoarding(detail);
 
-  if (item.closed) return <ClosedBody item={item} />;
+  if (item.closed && item.boardingNumber) return <ClosedBody item={item} />;
 
-  if ((item.status === "producing" || item.status === "shipped") && item.boardingNumber) {
-    return (
-      <ProductionBody item={item} shipped={item.status === "shipped" || stageParam === "shipped"} />
-    );
+  if (isProductionStatus(item.status) && item.boardingNumber) {
+    const stage = PRODUCTION_STATUSES.find((status) => status === stageParam) ?? item.status;
+    return <ProductionBody item={item} stage={stage} />;
   }
 
   if (item.status === "paying" && item.boardingNumber) {
