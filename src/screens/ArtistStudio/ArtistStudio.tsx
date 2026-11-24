@@ -159,7 +159,7 @@ export default function ArtistStudio() {
 
   const onSelectCreate = (path: CreateShipPath) => {
     setCreateOpen(false);
-    if (path === "guide") router.push("/artist/guide");
+    if (path === "guide") router.push("/artist/plan/new");
     else if (path === "survey") router.push("/artist/survey/new");
     else router.push("/artist/ship/new");
   };
@@ -358,9 +358,9 @@ export default function ArtistStudio() {
           setOpenedProposal(null);
           openSurveyFrom(proposal.id);
         }}
-        onPlan={() => {
+        onPlan={(proposal) => {
           setOpenedProposal(null);
-          router.push("/artist/guide");
+          router.push({ pathname: "/artist/plan/new", params: { proposalId: proposal.id } });
         }}
         onReject={(proposal) => {
           setOpenedProposal(null);

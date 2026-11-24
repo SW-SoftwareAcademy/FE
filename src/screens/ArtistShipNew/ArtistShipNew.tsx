@@ -11,6 +11,9 @@ import {
   useArtistSurveyStore,
 } from "@/features/artistSurvey/store/artistSurveyStore";
 import { toApproxUsd } from "@/features/coproduction/lib/boardingEstimate";
+import { toRegisterPlan } from "@/features/guide/lib/toRegisterPlan";
+import { useGuideRecord } from "@/features/guide/store/guideStore";
+import type { GuideRecord } from "@/features/guide/types";
 import GuideLoadingCard from "@/features/shipRegister/components/GuideLoadingCard";
 import GuidePlanSheet from "@/features/shipRegister/components/GuidePlanSheet";
 import {
@@ -36,7 +39,6 @@ import {
 import type {
   ArrivalCountry,
   FilledField,
-  GuidePlan,
   IntroLang,
   ShipDraft,
   ShipDraftErrorKey,
@@ -84,14 +86,19 @@ function SummaryRow({ label, value }: { label: string; value: string }) {
 }
 
 export default function ArtistShipNew() {
-  const { surveyId } = useLocalSearchParams<{ surveyId?: string }>();
+  const { surveyId, planId } = useLocalSearchParams<{ surveyId?: string; planId?: string }>();
   const survey = useArtistSurvey(surveyId);
+  const planRecord = useGuideRecord(planId);
   const convertSurvey = useArtistSurveyStore((state) => state.convert);
   const register = useShipRegisterStore((state) => state.register);
   const setPreviewDraft = useShipPreviewStore((state) => state.setDraft);
 
   const [initial] = useState<ShipDraft>(() =>
-    survey ? draftFromSurvey(survey) : emptyShipDraft(),
+    survey
+      ? draftFromSurvey(survey)
+      : planRecord
+        ? draftFromPlan(emptyShipDraft(), toRegisterPlan(planRecord))
+        : emptyShipDraft(),
   );
   const [draft, setDraft] = useState<ShipDraft>(initial);
   const [showErrors, setShowErrors] = useState(false);
@@ -124,7 +131,8 @@ export default function ArtistShipNew() {
 
   const onBack = () => (dirty ? setLeaveOpen(true) : goBack());
 
-  const onSelectPlan = (plan: GuidePlan) => {
+  const onSelectPlan = (record: GuideRecord) => {
+    const plan = toRegisterPlan(record);
     setGuideOpen(false);
     setGuideLoading(true);
     setTimeout(() => {

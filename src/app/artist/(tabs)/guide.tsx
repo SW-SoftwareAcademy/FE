@@ -1,5 +1,5 @@
-import ComingSoon from "@/screens/ComingSoon/ComingSoon";
+import ArtistGuideList from "@/screens/ArtistGuideList/ArtistGuideList";
 
 export default function ArtistGuideRoute() {
-  return <ComingSoon title="조각비책" />;
+  return <ArtistGuideList />;
 }

@@ -63,7 +63,7 @@ export const targetHint = (draft: ShipDraft) => {
 
   const quantity = Math.ceil(target / price);
   let first = `단가 ₩${price.toLocaleString("ko-KR")} 기준 약 ${quantity}개예요`;
-  if (draft.source?.kind === "guide") {
+  if (draft.source?.kind === "guide" && draft.source.breakEven > 0) {
     const { breakEven } = draft.source;
     first +=
       quantity >= breakEven
@@ -79,8 +79,8 @@ export const draftFromPlan = (base: ShipDraft, plan: GuidePlan): ShipDraft => ({
   ...base,
   title: plan.title,
   goodsType: plan.goodsType,
-  price: String(plan.price),
-  targetAmount: String(plan.targetAmount),
+  price: plan.price ? String(plan.price) : "",
+  targetAmount: plan.targetAmount ? String(plan.targetAmount) : "",
   countries: plan.countries,
   kStory: plan.kStory,
   intro: plan.intro,
