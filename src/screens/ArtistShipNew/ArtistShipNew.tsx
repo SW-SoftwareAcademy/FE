@@ -155,9 +155,10 @@ export default function ArtistShipNew() {
 
   const onConfirm = () => {
     if (!draft.goodsType || !draft.deadline) return;
+    const shipId = `ship-${Date.now()}`;
     register(
       {
-        id: `ship-${Date.now()}`,
+        id: shipId,
         title: draft.title.trim(),
         image: draft.photos[0],
         goodsType: draft.goodsType,
@@ -173,7 +174,7 @@ export default function ArtistShipNew() {
     setConfirmOpen(false);
     router.replace({
       pathname: "/artist/ship/launched",
-      params: { title: draft.title.trim(), deadline: draft.deadline },
+      params: { title: draft.title.trim(), deadline: draft.deadline, shipId },
     });
   };
 

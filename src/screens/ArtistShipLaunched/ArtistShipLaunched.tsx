@@ -5,11 +5,13 @@ import BoatScene from "@/features/coproduction/components/BoatScene";
 import Button from "@/shared/components/ui/Button";
 import { fromDateKey } from "@/shared/components/ui/DatePickerSheet";
 import Text from "@/shared/components/ui/Text";
-import { useToastStore } from "@/shared/stores/toastStore";
 
 export default function ArtistShipLaunched() {
-  const { title, deadline } = useLocalSearchParams<{ title?: string; deadline?: string }>();
-  const showToast = useToastStore((state) => state.show);
+  const { title, deadline, shipId } = useLocalSearchParams<{
+    title?: string;
+    deadline?: string;
+    shipId?: string;
+  }>();
   const date = deadline ? fromDateKey(deadline) : null;
   const deadlineLabel = date ? ` · ${date.getMonth() + 1}월 ${date.getDate()}일 마감` : "";
 
@@ -27,7 +29,9 @@ export default function ArtistShipLaunched() {
         <Button
           label="소식 업데이트하기"
           variant="outline"
-          onPress={() => showToast("소식 올리기는 곧 열려요")}
+          onPress={() =>
+            router.replace({ pathname: "/artist/post/new", params: shipId ? { shipId } : {} })
+          }
         />
       </View>
     </SafeAreaView>
