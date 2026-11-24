@@ -63,6 +63,18 @@ export const STUDIO_SHIPS: StudioShip[] = [
     deadlineAt: "2026-12-10",
   },
   {
+    id: "ship-gat-postcard",
+    title: "갓 쓴 선비 엽서",
+    image: artwork.gatPortrait,
+    status: "paying",
+    goodsType: "postcard",
+    summary: "18/22명 결제",
+    detail: "결제 마감 · 처리 필요",
+    progress: 0.82,
+    createdAt: "2026-11-08",
+    deadlineAt: "2026-11-23",
+  },
+  {
     id: "ship-talchum-postcard",
     title: "탈춤 엽서 세트",
     image: artwork.talchumDance,

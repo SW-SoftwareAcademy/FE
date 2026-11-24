@@ -1,0 +1,41 @@
+import { useState } from "react";
+import BottomSheet from "@/shared/components/ui/BottomSheet";
+import Button from "@/shared/components/ui/Button";
+import PhotoPicker from "@/shared/components/ui/PhotoPicker";
+import Text from "@/shared/components/ui/Text";
+
+const SAMPLE_PHOTO_MAX = 5;
+
+interface SamplePhotoSheetProps {
+  visible: boolean;
+  passengerCount: number;
+  onClose: () => void;
+  onConfirm: (photos: string[]) => void;
+}
+
+export default function SamplePhotoSheet({
+  visible,
+  passengerCount,
+  onClose,
+  onConfirm,
+}: SamplePhotoSheetProps) {
+  const [photos, setPhotos] = useState<string[]>([]);
+
+  return (
+    <BottomSheet visible={visible} onClose={onClose}>
+      <Text className="font-bold text-[20px]">샘플 사진을 올려 주세요</Text>
+      <Text className="mt-1 text-[13px] text-sub">
+        올리면 탑승자 {passengerCount}명에게 샘플 완료 소식이 가요
+      </Text>
+      <Text className="mt-5 font-bold text-[15px]">샘플 사진</Text>
+      <Text className="mt-0.5 text-[12px] text-sub">최대 {SAMPLE_PHOTO_MAX}장</Text>
+      <PhotoPicker max={SAMPLE_PHOTO_MAX} value={photos} onChange={setPhotos} />
+      <Button
+        label="샘플 완료 알리기"
+        className="mt-6"
+        disabled={photos.length === 0}
+        onPress={() => onConfirm(photos)}
+      />
+    </BottomSheet>
+  );
+}

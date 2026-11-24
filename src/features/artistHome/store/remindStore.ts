@@ -20,8 +20,15 @@ export const useRemindStore = create<RemindState>()(
   ),
 );
 
-export const remainingCooldownHours = (remindedAt: number | undefined, now: number) => {
-  if (!remindedAt) return 0;
-  const left = REMIND_COOLDOWN_HOURS * 60 * 60 * 1000 - (now - remindedAt);
-  return left > 0 ? Math.ceil(left / (60 * 60 * 1000)) : 0;
+const cooldownLeftMs = (remindedAt: number | undefined, now: number) =>
+  remindedAt ? Math.max(0, REMIND_COOLDOWN_HOURS * 60 * 60 * 1000 - (now - remindedAt)) : 0;
+
+export const remainingCooldownHours = (remindedAt: number | undefined, now: number) =>
+  Math.ceil(cooldownLeftMs(remindedAt, now) / (60 * 60 * 1000));
+
+export const remainingCooldownLabel = (remindedAt: number | undefined, now: number) => {
+  const minutes = Math.ceil(cooldownLeftMs(remindedAt, now) / (60 * 1000));
+  if (minutes <= 0) return null;
+  const hours = Math.floor(minutes / 60);
+  return hours > 0 ? `${hours}시간 ${minutes % 60}분` : `${minutes}분`;
 };

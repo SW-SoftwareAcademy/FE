@@ -21,6 +21,8 @@ import {
 import useStudioShipsQuery from "@/features/studio/hooks/useStudioShipsQuery";
 import { registeredToShip, surveyToShip } from "@/features/studio/lib/surveyShip";
 import { useShipRegisterStore } from "@/features/shipRegister/store/shipRegisterStore";
+import { applyChangeToStudioShip } from "@/features/shipManage/lib/shipState";
+import { useShipManageStore } from "@/features/shipManage/store/shipManageStore";
 import { useArtistSurveys } from "@/features/artistSurvey/store/artistSurveyStore";
 import {
   useProposalBoxStore,
@@ -93,18 +95,21 @@ export default function ArtistStudio() {
   const { data: fixedShips, isPending } = useStudioShipsQuery(params.mock);
   const surveys = useArtistSurveys();
   const registered = useShipRegisterStore((state) => state.registered);
+  const shipChanges = useShipManageStore((state) => state.changes);
   const ships = useMemo(
     () =>
       fixedShips && params.mock !== "empty"
         ? [
-            ...registered.map(registeredToShip),
+            ...registered
+              .map(registeredToShip)
+              .map((ship) => applyChangeToStudioShip(ship, shipChanges[ship.id])),
             ...surveys
               .filter((survey) => survey.status !== "cancelled" && survey.status !== "converted")
               .map(surveyToShip),
-            ...fixedShips,
+            ...fixedShips.map((ship) => applyChangeToStudioShip(ship, shipChanges[ship.id])),
           ]
         : fixedShips,
-    [fixedShips, surveys, registered, params.mock],
+    [fixedShips, surveys, registered, shipChanges, params.mock],
   );
   const allProposals = useReceivedProposals();
   const proposals = useMemo(
@@ -151,8 +156,6 @@ export default function ArtistStudio() {
     })),
   ];
   const filterActive = filterChips.length > 0;
-
-  const comingSoon = (name: string) => showToast(`${name}은 곧 열려요`);
 
   const onSelectCreate = (path: CreateShipPath) => {
     setCreateOpen(false);
@@ -239,7 +242,7 @@ export default function ArtistStudio() {
               onPressDetail={() =>
                 item.surveyId
                   ? router.push(`/artist/survey/${item.surveyId}`)
-                  : comingSoon("배 관리 화면")
+                  : router.push(`/artist/ship/${item.id}`)
               }
             />
           )}
