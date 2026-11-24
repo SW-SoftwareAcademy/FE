@@ -8,6 +8,7 @@ import { useNewProposalSummary } from "@/features/studio/store/proposalBoxStore"
 import PayingShipScroll from "@/features/artistHome/components/PayingShipScroll";
 import TodoCard from "@/features/artistHome/components/TodoCard";
 import useArtistHomeQuery from "@/features/artistHome/hooks/useArtistHomeQuery";
+import useLiveTodos from "@/features/artistHome/hooks/useLiveTodos";
 import { useUnreadNotificationCount } from "@/features/notification/store/notificationListStore";
 import MainHeader from "@/shared/components/layout/MainHeader";
 import Skeleton from "@/shared/components/ui/Skeleton";
@@ -61,7 +62,8 @@ function HomeSkeleton() {
 
 export default function ArtistModeHome() {
   const { mock } = useLocalSearchParams<{ mock?: ArtistHomeMock }>();
-  const { data, isPending } = useArtistHomeQuery(mock);
+  const { data: rawData, isPending } = useArtistHomeQuery(mock);
+  const data = useLiveTodos(rawData);
   const unreadCount = useUnreadNotificationCount();
   const newProposals = useNewProposalSummary();
 
@@ -108,7 +110,10 @@ export default function ArtistModeHome() {
         </View>
         {payingShip && (
           <View className="mt-[7px] px-[9px]">
-            <PayingShipScroll ship={payingShip} onPress={goStudio} />
+            <PayingShipScroll
+              ship={payingShip}
+              onPress={() => router.push(`/artist/ship/${payingShip.id}`)}
+            />
           </View>
         )}
         <View className="mt-5 gap-3 px-5">
@@ -119,7 +124,7 @@ export default function ArtistModeHome() {
               tag="발송 차례"
               title={`${shipping.countryLabel} 배를 보낼 차례예요`}
               description={shipping.title}
-              onPress={goStudio}
+              onPress={() => router.push(`/artist/ship/${shipping.id}/shipping`)}
             />
           )}
           {proposals && (
