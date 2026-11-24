@@ -40,6 +40,7 @@ export const openableSummary = (survey: ArtistSurvey) => {
   const amount = quantity * getCurrentPrice(survey.tiers, quantity);
   return {
     countries: openable.map((item) => SURVEY_COUNTRY_LABEL[item.country]).join("·"),
+    countryCodes: openable.map((item) => item.country),
     quantity,
     amount,
   };

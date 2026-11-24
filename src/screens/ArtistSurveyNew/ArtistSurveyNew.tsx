@@ -1,8 +1,8 @@
 import { router, useLocalSearchParams } from "expo-router";
 import { CalendarDays } from "lucide-react-native";
-import type { ReactNode } from "react";
+
 import { useState } from "react";
-import { Pressable, ScrollView, TextInput, View } from "react-native";
+import { Pressable, ScrollView, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { GOODS_TYPE_LABEL } from "@/features/artist/constants";
 import type { GoodsType } from "@/features/artist/types";
@@ -22,83 +22,17 @@ import { useReceivedProposals } from "@/features/studio/store/proposalBoxStore";
 import BackHeader, { goBack } from "@/shared/components/layout/BackHeader";
 import Button from "@/shared/components/ui/Button";
 import Chip from "@/shared/components/ui/Chip";
+import { FormInput, FormSection } from "@/shared/components/ui/FormSection";
 import ConfirmDialog from "@/shared/components/ui/ConfirmDialog";
-import DatePickerSheet, { formatDateKey, toDateKey } from "@/shared/components/ui/DatePickerSheet";
+import DatePickerSheet, {
+  formatDateKey,
+  toDateKey,
+  tomorrowKey,
+} from "@/shared/components/ui/DatePickerSheet";
 import PhotoPicker from "@/shared/components/ui/PhotoPicker";
 import Text from "@/shared/components/ui/Text";
 import { useToastStore } from "@/shared/stores/toastStore";
-import { colors, fonts } from "@/shared/theme/colors";
-
-const tomorrowKey = () => {
-  const date = new Date();
-  date.setDate(date.getDate() + 1);
-  return toDateKey(date);
-};
-
-function Section({
-  title,
-  hint,
-  error,
-  children,
-}: {
-  title: string;
-  hint?: string;
-  error?: string;
-  children: ReactNode;
-}) {
-  return (
-    <View className="mt-6">
-      <View className="flex-row items-center gap-1.5">
-        <Text className="font-bold text-[15px]">{title}</Text>
-        <Text className="text-[12px] text-sub">필수</Text>
-      </View>
-      <View className="mt-2.5">{children}</View>
-      {error && <Text className="mt-1.5 text-[12px] text-terra">{error}</Text>}
-      {hint && <Text className="mt-1.5 text-[12px] leading-[18px] text-sub">{hint}</Text>}
-    </View>
-  );
-}
-
-function Field({
-  value,
-  onChangeText,
-  placeholder,
-  prefix,
-  suffix,
-  numeric = false,
-  error = false,
-  className = "",
-  accessibilityLabel,
-}: {
-  value: string;
-  onChangeText: (value: string) => void;
-  placeholder?: string;
-  prefix?: string;
-  suffix?: string;
-  numeric?: boolean;
-  error?: boolean;
-  className?: string;
-  accessibilityLabel?: string;
-}) {
-  return (
-    <View
-      className={`h-12 flex-row items-center rounded-xl border bg-card px-4 ${error ? "border-terra" : "border-line"} ${className}`}
-    >
-      {prefix && value.length > 0 && <Text className="text-[15px]">{prefix}</Text>}
-      <TextInput
-        value={value}
-        onChangeText={onChangeText}
-        placeholder={placeholder}
-        placeholderTextColor={colors.sub}
-        keyboardType={numeric ? "number-pad" : "default"}
-        accessibilityLabel={accessibilityLabel}
-        className="flex-1 text-[15px] text-ink"
-        style={{ fontFamily: fonts.regular, paddingVertical: 0, minWidth: 0 }}
-      />
-      {suffix && <Text className="text-[13px] text-sub">{suffix}</Text>}
-    </View>
-  );
-}
+import { colors } from "@/shared/theme/colors";
 
 export default function ArtistSurveyNew() {
   const { proposalId } = useLocalSearchParams<{ proposalId?: string }>();
@@ -174,24 +108,24 @@ export default function ArtistSurveyNew() {
           </View>
         )}
 
-        <Section title="사진">
+        <FormSection title="사진">
           <PhotoPicker
             max={SURVEY_PHOTO_MAX}
             value={draft.photos}
             onChange={(photos) => update({ photos })}
           />
-        </Section>
+        </FormSection>
 
-        <Section title="굿즈 이름">
-          <Field
+        <FormSection title="굿즈 이름">
+          <FormInput
             value={draft.title}
             onChangeText={(title) => update({ title })}
             placeholder="예: 달토끼 키링"
             accessibilityLabel="굿즈 이름"
           />
-        </Section>
+        </FormSection>
 
-        <Section title="굿즈 종류">
+        <FormSection title="굿즈 종류">
           <View className="flex-row flex-wrap gap-2">
             {(Object.keys(GOODS_TYPE_LABEL) as GoodsType[]).map((type) => (
               <Chip
@@ -202,9 +136,9 @@ export default function ArtistSurveyNew() {
               />
             ))}
           </View>
-        </Section>
+        </FormSection>
 
-        <Section
+        <FormSection
           title="예상 단가 (수량 구간)"
           error={errors.find(Boolean)}
           hint="팬에게는 예상 단가로만 보여요 · 공동제작을 열 때 확정해요"
@@ -212,7 +146,7 @@ export default function ArtistSurveyNew() {
           <View className="gap-2.5">
             {draft.tiers.map((tier, index) => (
               <View key={index} className="flex-row items-center gap-2">
-                <Field
+                <FormInput
                   value={tier.quantity}
                   onChangeText={(value) => updateTier(index, "quantity", value)}
                   numeric
@@ -221,7 +155,7 @@ export default function ArtistSurveyNew() {
                   accessibilityLabel={`${index + 1}번째 구간 수량`}
                 />
                 <Text className="text-[13px] text-sub">개부터</Text>
-                <Field
+                <FormInput
                   value={withComma(tier.price)}
                   onChangeText={(value) => updateTier(index, "price", value)}
                   placeholder="단가"
@@ -234,13 +168,13 @@ export default function ArtistSurveyNew() {
               </View>
             ))}
           </View>
-        </Section>
+        </FormSection>
 
-        <Section
+        <FormSection
           title="목표 금액 (모든 나라 합계)"
           hint="응답 수량 × 예상 단가가 이 금액을 넘으면 공동제작으로 열기 좋아요"
         >
-          <Field
+          <FormInput
             value={withComma(draft.targetAmount)}
             onChangeText={(value) => update({ targetAmount: onlyDigits(value) })}
             placeholder="목표 금액"
@@ -249,10 +183,10 @@ export default function ArtistSurveyNew() {
             numeric
             accessibilityLabel="목표 금액"
           />
-        </Section>
+        </FormSection>
 
-        <Section title="1인 최대 수량">
-          <Field
+        <FormSection title="1인 최대 수량">
+          <FormInput
             value={draft.maxPerPerson}
             onChangeText={(value) => update({ maxPerPerson: onlyDigits(value) })}
             placeholder="예: 5"
@@ -260,9 +194,9 @@ export default function ArtistSurveyNew() {
             numeric
             accessibilityLabel="1인 최대 수량"
           />
-        </Section>
+        </FormSection>
 
-        <Section
+        <FormSection
           title="마감일"
           hint="수요조사는 결제가 아니에요 · 응답한 팬은 마감 전까지 바꿀 수 있어요"
         >
@@ -277,7 +211,7 @@ export default function ArtistSurveyNew() {
             </Text>
             <CalendarDays size={22} color={colors.sub} />
           </Pressable>
-        </Section>
+        </FormSection>
 
         <Button label="수요조사 열기" className="mt-8" disabled={!valid} onPress={submit} />
       </ScrollView>

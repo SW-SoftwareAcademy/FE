@@ -2,7 +2,7 @@ import type { GoodsType } from "@/features/artist/types";
 import type { SurveyTier } from "@/features/survey/types";
 import type { ImageAsset } from "@/shared/types/image";
 
-export type ArtistSurveyStatus = "open" | "closed" | "cancelled";
+export type ArtistSurveyStatus = "open" | "closed" | "cancelled" | "converted";
 
 export type SurveyCountry = "JP" | "US" | "PH" | "TW";
 

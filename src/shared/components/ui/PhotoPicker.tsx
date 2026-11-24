@@ -5,14 +5,19 @@ import { Pressable, ScrollView, View } from "react-native";
 import Text from "@/shared/components/ui/Text";
 import { useToastStore } from "@/shared/stores/toastStore";
 import { colors } from "@/shared/theme/colors";
+import type { ImageAsset } from "@/shared/types/image";
 
-interface PhotoPickerProps {
+interface PhotoPickerProps<T extends ImageAsset> {
   max: number;
-  value: string[];
-  onChange: (value: string[]) => void;
+  value: T[];
+  onChange: (value: T[]) => void;
 }
 
-export default function PhotoPicker({ max, value, onChange }: PhotoPickerProps) {
+export default function PhotoPicker<T extends ImageAsset>({
+  max,
+  value,
+  onChange,
+}: PhotoPickerProps<T>) {
   const remaining = max - value.length;
 
   const pick = async () => {
@@ -32,7 +37,7 @@ export default function PhotoPicker({ max, value, onChange }: PhotoPickerProps) 
     });
 
     if (!result.canceled) {
-      onChange([...value, ...result.assets.map((asset) => asset.uri)].slice(0, max));
+      onChange([...value, ...result.assets.map((asset) => asset.uri as T)].slice(0, max));
     }
   };
 
@@ -53,10 +58,10 @@ export default function PhotoPicker({ max, value, onChange }: PhotoPickerProps) 
           {value.length}/{max}
         </Text>
       </Pressable>
-      {value.map((uri, index) => (
-        <View key={uri}>
+      {value.map((photo, index) => (
+        <View key={`${index}-${String(photo)}`}>
           <Image
-            source={{ uri }}
+            source={typeof photo === "string" ? { uri: photo } : photo}
             contentFit="cover"
             style={{ width: 76, height: 76, borderRadius: 10, backgroundColor: colors.tint }}
           />
@@ -66,7 +71,7 @@ export default function PhotoPicker({ max, value, onChange }: PhotoPickerProps) 
             </View>
           )}
           <Pressable
-            onPress={() => onChange(value.filter((item) => item !== uri))}
+            onPress={() => onChange(value.filter((_, i) => i !== index))}
             hitSlop={6}
             className="absolute right-1 top-1 h-5 w-5 items-center justify-center rounded-full bg-[rgba(34,32,28,0.7)]"
             accessibilityLabel="사진 삭제"

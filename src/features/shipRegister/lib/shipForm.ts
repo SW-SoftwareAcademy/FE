@@ -1,0 +1,113 @@
+import { openableSummary } from "@/features/artistSurvey/lib/surveyResult";
+import type { ArtistSurvey } from "@/features/artistSurvey/types";
+import { getCurrentPrice } from "@/features/survey/lib/tier";
+import type {
+  ArrivalCountry,
+  GuidePlan,
+  ShipDraft,
+  ShipDraftErrorKey,
+  ShipDraftErrors,
+} from "@/features/shipRegister/types";
+
+export const ERROR_ORDER: ShipDraftErrorKey[] = [
+  "photos",
+  "title",
+  "goodsType",
+  "price",
+  "targetAmount",
+  "deadline",
+  "countries",
+  "goodsInfo",
+];
+
+export const emptyShipDraft = (): ShipDraft => ({
+  photos: [],
+  title: "",
+  price: "",
+  targetAmount: "",
+  maxPerPerson: "",
+  countries: [],
+  size: "",
+  material: "",
+  composition: "",
+  kStory: "",
+  intro: { ko: "", ja: "", en: "" },
+  filled: [],
+});
+
+export const validateShipDraft = (draft: ShipDraft): ShipDraftErrors => {
+  const errors: ShipDraftErrors = {};
+  if (draft.photos.length === 0) errors.photos = "사진을 1장 이상 올려 주세요";
+  if (!draft.title.trim()) errors.title = "굿즈 이름을 입력해 주세요";
+  if (!draft.goodsType) errors.goodsType = "굿즈 종류를 골라 주세요";
+  if (!Number(draft.price)) errors.price = "단가를 입력해 주세요";
+  if (!Number(draft.targetAmount)) errors.targetAmount = "목표 금액을 입력해 주세요";
+  else if (Number(draft.price) && Number(draft.targetAmount) < Number(draft.price)) {
+    errors.targetAmount = "목표 금액은 단가보다 커야 해요";
+  }
+  if (!draft.deadline) errors.deadline = "모집 마감일을 골라 주세요";
+  if (draft.countries.length === 0) errors.countries = "도착 가능 나라를 1개 이상 골라 주세요";
+  if (!draft.size.trim() || !draft.material.trim() || !draft.composition.trim()) {
+    errors.goodsInfo = "크기 · 소재 · 구성을 모두 입력해 주세요";
+  }
+  return errors;
+};
+
+export const isShipDraftDirty = (draft: ShipDraft, initial: ShipDraft) =>
+  JSON.stringify(draft) !== JSON.stringify(initial);
+
+export const targetHint = (draft: ShipDraft) => {
+  const price = Number(draft.price);
+  const target = Number(draft.targetAmount);
+  if (!price || !target) return ["단가와 목표 금액을 넣으면 몇 개쯤 모이는지 알려줘요"];
+
+  const quantity = Math.ceil(target / price);
+  let first = `단가 ₩${price.toLocaleString("ko-KR")} 기준 약 ${quantity}개예요`;
+  if (draft.source?.kind === "guide") {
+    const { breakEven } = draft.source;
+    first +=
+      quantity >= breakEven
+        ? ` · 비책 손익분기 ${breakEven}개보다 넉넉해요`
+        : ` · 비책 손익분기 ${breakEven}개보다 적어요`;
+  }
+  const max = Number(draft.maxPerPerson);
+  if (!max) return [first];
+  return [first, `1인 최대 ${max}개라 적어도 ${Math.ceil(quantity / max)}명이 모이면 달성해요`];
+};
+
+export const draftFromPlan = (base: ShipDraft, plan: GuidePlan): ShipDraft => ({
+  ...base,
+  title: plan.title,
+  goodsType: plan.goodsType,
+  price: String(plan.price),
+  targetAmount: String(plan.targetAmount),
+  countries: plan.countries,
+  kStory: plan.kStory,
+  intro: plan.intro,
+  source: { kind: "guide", planId: plan.id, breakEven: plan.breakEven },
+  filled: ["title", "goodsType", "price", "targetAmount", "countries", "kStory", "intro"],
+});
+
+export const draftFromSurvey = (survey: ArtistSurvey): ShipDraft => {
+  const summary = openableSummary(survey);
+  const quantity = summary?.quantity ?? 0;
+  const countries = survey.responses
+    .map((item) => item.country)
+    .filter((code): code is ArrivalCountry => code === "JP" || code === "US" || code === "PH");
+  const openable = summary
+    ? countries.filter((code) => summary.countryCodes.includes(code))
+    : countries;
+
+  return {
+    ...emptyShipDraft(),
+    photos: [survey.image],
+    title: survey.title,
+    goodsType: survey.goodsType,
+    price: String(getCurrentPrice(survey.tiers, quantity)),
+    targetAmount: String(survey.targetAmount),
+    maxPerPerson: String(survey.maxPerPerson),
+    countries: openable,
+    source: { kind: "survey", surveyId: survey.id },
+    filled: ["title", "goodsType", "price", "targetAmount", "maxPerPerson", "countries"],
+  };
+};

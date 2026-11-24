@@ -10,6 +10,7 @@ interface ArtistSurveyState {
   statusChanges: Record<string, ArtistSurveyStatus>;
   open: (survey: ArtistSurvey) => void;
   cancel: (id: string) => void;
+  convert: (id: string) => void;
 }
 
 export const useArtistSurveyStore = create<ArtistSurveyState>()(
@@ -20,6 +21,8 @@ export const useArtistSurveyStore = create<ArtistSurveyState>()(
       open: (survey) => set((state) => ({ created: [survey, ...state.created] })),
       cancel: (id) =>
         set((state) => ({ statusChanges: { ...state.statusChanges, [id]: "cancelled" } })),
+      convert: (id) =>
+        set((state) => ({ statusChanges: { ...state.statusChanges, [id]: "converted" } })),
     }),
     { name: "jogakbo-artist-survey", storage: createJSONStorage(() => zustandStorage) },
   ),

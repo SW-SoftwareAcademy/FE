@@ -18,6 +18,12 @@ export const fromDateKey = (key: string) => {
 
 export const formatDateKey = (key: string) => key.replaceAll("-", ".");
 
+export const tomorrowKey = () => {
+  const date = new Date();
+  date.setDate(date.getDate() + 1);
+  return toDateKey(date);
+};
+
 interface DatePickerSheetProps {
   visible: boolean;
   title: string;
