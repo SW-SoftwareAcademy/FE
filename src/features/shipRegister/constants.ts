@@ -17,3 +17,5 @@ export const INTRO_LANG_LABEL: Record<IntroLang, string> = {
 };
 
 export const GUIDE_LOADING_MS = 1000;
+
+export const INITIALLY_REGISTERED_PLAN_IDS = ["plan-moon-rabbit-keyring", "plan-hojakdo-sticker"];

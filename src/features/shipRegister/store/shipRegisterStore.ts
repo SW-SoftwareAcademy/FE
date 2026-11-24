@@ -1,6 +1,6 @@
 import { create } from "zustand";
 import { createJSONStorage, persist } from "zustand/middleware";
-import { INITIALLY_REGISTERED_PLAN_IDS } from "@/features/shipRegister/api/guidePlanMock";
+import { INITIALLY_REGISTERED_PLAN_IDS } from "@/features/shipRegister/constants";
 import type { RegisteredShip, ShipDraft } from "@/features/shipRegister/types";
 import { zustandStorage } from "@/shared/lib/storage";
 
