@@ -278,7 +278,15 @@ function BottomBar({ item, isGuest }: { item: Detail; isGuest: boolean }) {
   );
 }
 
-function DetailBody({ item, isGuest }: { item: Detail; isGuest: boolean }) {
+export function DetailBody({
+  item,
+  isGuest,
+  preview = false,
+}: {
+  item: Detail;
+  isGuest: boolean;
+  preview?: boolean;
+}) {
   const [tab, setTab] = useState<DetailTab>("story");
   const artist = ARTIST_BY_ID[item.artistId];
 
@@ -349,7 +357,15 @@ function DetailBody({ item, isGuest }: { item: Detail; isGuest: boolean }) {
         )}
         {tab === "inquiries" && <InquiryList inquiries={item.inquiries} />}
       </ScrollView>
-      <BottomBar item={item} isGuest={isGuest} />
+      {preview ? (
+        <View className="items-center border-t border-line bg-paper px-5 py-4">
+          <Text className="text-[13px] text-sub">
+            팬에게 보이는 화면 미리보기예요 · 버튼은 눌리지 않아요
+          </Text>
+        </View>
+      ) : (
+        <BottomBar item={item} isGuest={isGuest} />
+      )}
     </View>
   );
 }

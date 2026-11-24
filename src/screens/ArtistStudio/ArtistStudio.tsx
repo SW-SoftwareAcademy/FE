@@ -19,7 +19,8 @@ import {
   STUDIO_STATUS_LABEL,
 } from "@/features/studio/constants";
 import useStudioShipsQuery from "@/features/studio/hooks/useStudioShipsQuery";
-import { surveyToShip } from "@/features/studio/lib/surveyShip";
+import { registeredToShip, surveyToShip } from "@/features/studio/lib/surveyShip";
+import { useShipRegisterStore } from "@/features/shipRegister/store/shipRegisterStore";
 import { useArtistSurveys } from "@/features/artistSurvey/store/artistSurveyStore";
 import {
   useProposalBoxStore,
@@ -91,15 +92,19 @@ export default function ArtistStudio() {
   const showToast = useToastStore((state) => state.show);
   const { data: fixedShips, isPending } = useStudioShipsQuery(params.mock);
   const surveys = useArtistSurveys();
+  const registered = useShipRegisterStore((state) => state.registered);
   const ships = useMemo(
     () =>
       fixedShips && params.mock !== "empty"
         ? [
-            ...surveys.filter((survey) => survey.status !== "cancelled").map(surveyToShip),
+            ...registered.map(registeredToShip),
+            ...surveys
+              .filter((survey) => survey.status !== "cancelled" && survey.status !== "converted")
+              .map(surveyToShip),
             ...fixedShips,
           ]
         : fixedShips,
-    [fixedShips, surveys, params.mock],
+    [fixedShips, surveys, registered, params.mock],
   );
   const allProposals = useReceivedProposals();
   const proposals = useMemo(
@@ -153,7 +158,7 @@ export default function ArtistStudio() {
     setCreateOpen(false);
     if (path === "guide") router.push("/artist/guide");
     else if (path === "survey") router.push("/artist/survey/new");
-    else comingSoon("공동제작 등록");
+    else router.push("/artist/ship/new");
   };
 
   const openSurveyFrom = (proposalId: string) =>

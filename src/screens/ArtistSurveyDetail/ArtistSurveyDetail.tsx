@@ -72,7 +72,15 @@ export default function ArtistSurveyDetail() {
   const thirdStat =
     status === "open"
       ? { label: "마감까지", value: left === 0 ? "오늘" : `D-${left}` }
-      : { label: "상태", value: status === "cancelled" ? "진행 안 함" : "마감" };
+      : {
+          label: "상태",
+          value:
+            status === "cancelled"
+              ? "진행 안 함"
+              : status === "converted"
+                ? "공동제작으로 열림"
+                : "마감",
+        };
   const countryHint =
     status === "closed" && summary
       ? `${summary.countries}으로 열면 약 ${formatWon(summary.amount)}이 모여요`
@@ -165,7 +173,9 @@ export default function ArtistSurveyDetail() {
           <Button
             label="공동제작으로 열기"
             className="flex-[1.6]"
-            onPress={() => showToast("공동제작 등록은 곧 열려요")}
+            onPress={() =>
+              router.push({ pathname: "/artist/ship/new", params: { surveyId: survey.id } })
+            }
           />
         </View>
       )}
