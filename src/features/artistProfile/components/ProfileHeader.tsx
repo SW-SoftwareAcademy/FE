@@ -1,4 +1,5 @@
 import { Image } from "expo-image";
+import type { ReactNode } from "react";
 import { Check, ChevronRight } from "lucide-react-native";
 import { Pressable, View } from "react-native";
 import ChannelDiscordIcon from "@/assets/icons/main/profile/channel-discord.svg";
@@ -16,6 +17,8 @@ interface ProfileHeaderProps {
   onFollowed: () => void;
   onPressChannel: () => void;
   onPressProposal: () => void;
+  actions?: ReactNode;
+  channelLabel?: string;
 }
 
 export default function ProfileHeader({
@@ -24,6 +27,8 @@ export default function ProfileHeader({
   onFollowed,
   onPressChannel,
   onPressProposal,
+  actions,
+  channelLabel = "작가와 소통하기",
 }: ProfileHeaderProps) {
   const { isFollowing, toggle } = useFollow(artist.id);
 
@@ -44,35 +49,37 @@ export default function ProfileHeader({
           {artist.verified && <VerifiedBadge size={16} />}
         </View>
         <Text className="mt-2 text-[13px]">팔로워 {formatCount(artist.followerCount)}</Text>
-        <View className="mt-4 flex-row gap-1.5">
-          <Pressable
-            onPress={() => {
-              if (toggle() && !isFollowing) onFollowed();
-            }}
-            className={`h-11 flex-1 flex-row items-center justify-center gap-1.5 rounded-[10px] ${
-              isFollowing ? "border border-navy bg-card" : "bg-navy"
-            }`}
-            accessibilityLabel={isFollowing ? "팔로잉 취소" : "팔로우"}
-          >
-            {isFollowing && <Check size={16} color={colors.navy} />}
-            <Text className={`font-bold text-[15px] ${isFollowing ? "text-navy" : "text-white"}`}>
-              {isFollowing ? "팔로잉" : "팔로우"}
-            </Text>
-          </Pressable>
-          <Pressable
-            onPress={onPressProposal}
-            className="h-11 flex-1 items-center justify-center rounded-[10px] border border-navy bg-card"
-          >
-            <Text className="font-bold text-[15px] text-navy">굿즈 제안하기</Text>
-          </Pressable>
-        </View>
+        {actions ?? (
+          <View className="mt-4 flex-row gap-1.5">
+            <Pressable
+              onPress={() => {
+                if (toggle() && !isFollowing) onFollowed();
+              }}
+              className={`h-11 flex-1 flex-row items-center justify-center gap-1.5 rounded-[10px] ${
+                isFollowing ? "border border-navy bg-card" : "bg-navy"
+              }`}
+              accessibilityLabel={isFollowing ? "팔로잉 취소" : "팔로우"}
+            >
+              {isFollowing && <Check size={16} color={colors.navy} />}
+              <Text className={`font-bold text-[15px] ${isFollowing ? "text-navy" : "text-white"}`}>
+                {isFollowing ? "팔로잉" : "팔로우"}
+              </Text>
+            </Pressable>
+            <Pressable
+              onPress={onPressProposal}
+              className="h-11 flex-1 items-center justify-center rounded-[10px] border border-navy bg-card"
+            >
+              <Text className="font-bold text-[15px] text-navy">굿즈 제안하기</Text>
+            </Pressable>
+          </View>
+        )}
         <Pressable
           onPress={onPressChannel}
           className="mt-3 flex-row items-center gap-1.5 self-start"
           hitSlop={6}
         >
           <ChannelDiscordIcon width={18} height={18} />
-          <Text className="font-medium text-[13px] text-navy underline">작가와 소통하기</Text>
+          <Text className="font-medium text-[13px] text-navy underline">{channelLabel}</Text>
           <ChevronRight size={14} color={colors.navy} />
         </Pressable>
       </View>

@@ -50,7 +50,7 @@ function PostsTab({ profile }: { profile: ArtistProfileResponse }) {
   );
 }
 
-function TabContent({ tab, profile }: { tab: ProfileTab; profile: ArtistProfileResponse }) {
+export function TabContent({ tab, profile }: { tab: ProfileTab; profile: ArtistProfileResponse }) {
   if (tab === "posts") return <PostsTab profile={profile} />;
   if (tab === "ships") return <ShipsTab ships={profile.ships} surveys={profile.surveys} />;
   if (tab === "reviews") {

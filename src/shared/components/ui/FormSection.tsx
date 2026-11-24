@@ -7,6 +7,7 @@ interface FormSectionProps {
   title: string;
   required?: boolean;
   badge?: string;
+  note?: string;
   hint?: string | string[];
   error?: string;
   onLayout?: (event: LayoutChangeEvent) => void;
@@ -17,6 +18,7 @@ export function FormSection({
   title,
   required = true,
   badge,
+  note,
   hint,
   error,
   onLayout,
@@ -29,6 +31,7 @@ export function FormSection({
       <View className="flex-row flex-wrap items-center gap-x-1.5">
         <Text className="font-bold text-[15px]">{title}</Text>
         {required && <Text className="text-[12px] text-sub">필수</Text>}
+        {note && <Text className="text-[12px] text-sub">{note}</Text>}
         {badge && <Text className="font-medium text-[12px] text-navy">{badge}</Text>}
       </View>
       <View className="mt-2.5">{children}</View>

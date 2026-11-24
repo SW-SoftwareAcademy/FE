@@ -1,5 +1,5 @@
-import ArtistAccountPlaceholder from "@/screens/ArtistAccountPlaceholder/ArtistAccountPlaceholder";
+import ArtistAccount from "@/screens/ArtistAccount/ArtistAccount";
 
 export default function ArtistAccountRoute() {
-  return <ArtistAccountPlaceholder />;
+  return <ArtistAccount />;
 }

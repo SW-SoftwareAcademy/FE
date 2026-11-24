@@ -109,7 +109,6 @@ export default function ArtistShipManage() {
   const maxLabel = ship.maxPerPerson > 0 ? `1인 최대 ${ship.maxPerPerson}개` : "1인 제한 없음";
   const isProduction = ["paid", "making", "made", "shipped"].includes(ship.status);
   const cooldown = remainingCooldownLabel(remindedAt, now);
-  const comingSoon = (name: string) => showToast(`${name}는 곧 열려요`);
 
   const summarySub = isProduction
     ? `₩${ship.price.toLocaleString("ko-KR")} · ${paid.quantity}개 출항`
@@ -265,7 +264,9 @@ export default function ArtistShipManage() {
           <Button
             label="소식 올리기"
             className="flex-1"
-            onPress={() => comingSoon("소식 올리기")}
+            onPress={() =>
+              router.push({ pathname: "/artist/post/new", params: { shipId: ship.id } })
+            }
           />
         </View>
       );
@@ -332,7 +333,10 @@ export default function ArtistShipManage() {
     if (ship.status === "shipped") return null;
     return (
       <View className="px-5 pb-3 pt-2">
-        <Button label="소식 올리기" onPress={() => comingSoon("소식 올리기")} />
+        <Button
+          label="소식 올리기"
+          onPress={() => router.push({ pathname: "/artist/post/new", params: { shipId: ship.id } })}
+        />
       </View>
     );
   };
