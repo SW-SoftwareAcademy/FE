@@ -5,6 +5,7 @@ import BoatScene from "@/features/coproduction/components/BoatScene";
 import OtherShipsRow from "@/features/coproduction/components/OtherShipsRow";
 import { BOAT_SEAT_COUNT } from "@/features/coproduction/constants";
 import { toApproxUsd } from "@/features/coproduction/lib/boardingEstimate";
+import { amountProgress } from "@/features/coproduction/lib/status";
 import type { CoproductionDetail } from "@/features/coproduction/types";
 import { useFollowStore } from "@/features/follow/store/followStore";
 import BackHeader from "@/shared/components/layout/BackHeader";
@@ -27,7 +28,14 @@ function BottomButton({ label, onPress }: { label: string; onPress: () => void }
   );
 }
 
+// 환불 작업이 있거나 결제한 기록이 있으면 환불 안내를 보여 준다
+const hasRefund = (item: CoproductionDetail) =>
+  Boolean(item.refundStatus || item.myPayment || item.myPaid);
+
 function RemovedBody({ item }: { item: CoproductionDetail }) {
+  // COMPLETED 가 아니면 (POLICY_PENDING 포함) 아직 진행 중이다
+  const refunded = item.refundStatus === "COMPLETED";
+
   return (
     <View className="flex-1">
       <BackHeader title="" />
@@ -37,7 +45,7 @@ function RemovedBody({ item }: { item: CoproductionDetail }) {
         <Text className="mt-2 text-[13px] text-sub">
           운영 정책에 맞지 않아 공동제작이 내려갔어요
         </Text>
-        {item.myPayment && (
+        {hasRefund(item) && refunded && (
           <Pressable
             onPress={showWalletToast}
             className="mt-14 w-full items-center rounded-xl bg-card px-4 py-4"
@@ -45,6 +53,14 @@ function RemovedBody({ item }: { item: CoproductionDetail }) {
             <Text className="font-bold text-[15px]">결제한 금액은 자동으로 돌려드렸어요</Text>
             <Text className="mt-1 text-[13px] text-sub">지갑에서 확인할 수 있어요</Text>
           </Pressable>
+        )}
+        {hasRefund(item) && !refunded && (
+          <View className="mt-14 w-full items-center rounded-xl bg-card px-4 py-4">
+            <Text className="font-bold text-[15px]">환불을 진행하고 있어요</Text>
+            <Text className="mt-1 text-[13px] text-sub">
+              결제한 금액은 환불이 끝나면 알려드려요
+            </Text>
+          </View>
         )}
       </View>
       <BottomButton label="다른 공동제작 보기" onPress={() => router.replace("/coproduction")} />
@@ -56,13 +72,13 @@ function FailedBody({ item }: { item: CoproductionDetail }) {
   const followingIds = useFollowStore((state) => state.followingIds);
   const toggleFollow = useFollowStore((state) => state.toggleFollow);
   const unpaid = item.closed === "unpaid";
+  const refundAmount = item.myRefundAmount ?? item.myPayment?.amount ?? 0;
+  // 목표 미달은 금액 기준으로 판정한다
+  const amount = amountProgress(item);
+  const hasAmount = item.goalAmount !== undefined;
   const filledSeats = Math.ceil(
-    Math.min(
-      1,
-      unpaid
-        ? (item.paidPeople ?? 0) / (item.totalPeople ?? 1)
-        : item.currentQuantity / item.goalQuantity,
-    ) * BOAT_SEAT_COUNT,
+    Math.min(1, unpaid ? (item.paidPeople ?? 0) / (item.totalPeople ?? 1) : amount.rate / 100) *
+      BOAT_SEAT_COUNT,
   );
 
   const subscribe = () => {
@@ -84,14 +100,16 @@ function FailedBody({ item }: { item: CoproductionDetail }) {
         <Text className="mt-2 text-center text-[13px]">
           {unpaid
             ? `결제 기한까지 모두 결제되지 않았어요 (${item.totalPeople}명 중 ${item.paidPeople}명 결제)`
-            : `마감까지 목표 수량이 모이지 않았어요 (${item.currentQuantity}/${item.goalQuantity}개)`}
+            : hasAmount
+              ? `마감까지 목표 금액이 모이지 않았어요 (${formatWon(amount.funded)}/${formatWon(amount.goal)})`
+              : `마감까지 목표 수량이 모이지 않았어요 (${item.currentQuantity}/${item.goalQuantity}개)`}
         </Text>
-        {unpaid && item.myPayment && (
+        {unpaid && refundAmount > 0 && (
           <View className="mx-5 mt-6 flex-row gap-2.5 rounded-xl bg-[#E4EEE6] px-4 py-4">
             <CircleCheck size={22} color="#FFFFFF" fill="#C9A23A" />
             <View className="flex-1">
               <Text className="font-bold text-[15px] leading-[22px]">
-                결제한 금액 {formatWon(item.myPayment.amount)}({toApproxUsd(item.myPayment.amount)}
+                결제한 금액 {formatWon(refundAmount)}({toApproxUsd(refundAmount)}
                 )은
                 {"\n"}자동으로 돌려드렸어요
               </Text>

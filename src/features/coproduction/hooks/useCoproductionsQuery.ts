@@ -1,14 +1,17 @@
-import { keepPreviousData, useQuery } from "@tanstack/react-query";
-import { getCoproductions } from "@/features/coproduction/api/coproductionApi";
-import type { CoproductionFilter, CoproductionSort } from "@/features/coproduction/types";
+import { toCoproductionSummary } from "@/features/coproduction/lib/mappers";
+import { useGetProjects } from "@/shared/api/generated/project/project";
+import { STALE_TIME } from "@/shared/api/queryClient";
 
-export default function useCoproductionsQuery(
-  filter: Exclude<CoproductionFilter, "survey">,
-  sort: CoproductionSort,
-) {
-  return useQuery({
-    queryKey: ["coproductions", filter, sort],
-    queryFn: () => getCoproductions(filter, sort),
-    placeholderData: keepPreviousData,
-  });
+// 모집 중인 배 첫 페이지 (상세 하단 "작가의 다른 배" 용)
+export default function useCoproductionsQuery() {
+  return useGetProjects(
+    { status: "RECRUITING", sort: "DEADLINE" },
+    {
+      query: {
+        staleTime: STALE_TIME.default,
+        select: (data) =>
+          (data.content ?? []).filter((item) => item.type !== "SURVEY").map(toCoproductionSummary),
+      },
+    },
+  );
 }

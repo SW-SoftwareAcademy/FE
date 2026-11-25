@@ -17,6 +17,7 @@ import {
 import useSurveyTotals from "@/features/survey/hooks/useSurveyTotals";
 import { getCurrentPrice } from "@/features/survey/lib/tier";
 import type { Survey } from "@/features/survey/types";
+import { getApiErrorMessage } from "@/shared/api/apiError";
 import BackHeader from "@/shared/components/layout/BackHeader";
 import Skeleton from "@/shared/components/ui/Skeleton";
 import Text from "@/shared/components/ui/Text";
@@ -97,33 +98,34 @@ function Summary({
 }
 
 function SurveyBody({ survey }: { survey: Survey }) {
-  const { myQuantity, respondentCount, totalQuantity } = useSurveyTotals(survey);
+  const { myQuantity, countedMine, respondentCount, totalQuantity } = useSurveyTotals(survey);
   const [respondOpen, setRespondOpen] = useState(false);
   const [changeOpen, setChangeOpen] = useState(false);
   const submit = useSubmitSurveyResponse(survey.id);
   const cancel = useCancelSurveyResponse(survey.id);
   const showToast = useToastStore((state) => state.show);
-  const countedMine = survey.status === "open" ? myQuantity : 0;
 
   const bottomAction = (() => {
-    if (survey.status === "opened") {
+    if (survey.status === "opened" && survey.openedProjectId) {
+      const coproductionId = survey.openedProjectId;
+
       return {
         label: "공동제작 보러 가기",
         filled: true,
         onPress: () =>
-          router.push({
-            pathname: "/coproductions/[coproductionId]",
-            params: { coproductionId: "cp-dancheong-tiger-keyring" },
-          }),
+          router.push({ pathname: "/coproductions/[coproductionId]", params: { coproductionId } }),
       };
     }
-    if (survey.status === "cancelled") {
+    if (survey.status !== "open") {
       return {
         label: `${survey.artistName} 작가 다른 소식 보기`,
         filled: false,
         onPress: () =>
           router.push({ pathname: "/artists/[artistId]", params: { artistId: survey.artistId } }),
       };
+    }
+    if (survey.closed) {
+      return { label: "응답이 마감됐어요", filled: false, onPress: undefined };
     }
     if (myQuantity > 0)
       return { label: "응답 완료", filled: false, onPress: () => setChangeOpen(true) };
@@ -182,15 +184,19 @@ function SurveyBody({ survey }: { survey: Survey }) {
                   </View>
                 ))}
               </View>
-              <Text className="mt-6 font-bold text-[15px]">예상 사양</Text>
-              <View className="mt-2 gap-2">
-                {survey.specs.map((spec) => (
-                  <View key={spec.label} className="flex-row">
-                    <Text className="w-[130px] text-[14px] text-sub">{spec.label}</Text>
-                    <Text className="flex-1 text-[14px] leading-[21px]">{spec.value}</Text>
+              {survey.specs.length > 0 && (
+                <>
+                  <Text className="mt-6 font-bold text-[15px]">예상 사양</Text>
+                  <View className="mt-2 gap-2">
+                    {survey.specs.map((spec) => (
+                      <View key={spec.label} className="flex-row">
+                        <Text className="w-[130px] text-[14px] text-sub">{spec.label}</Text>
+                        <Text className="flex-1 text-[14px] leading-[21px]">{spec.value}</Text>
+                      </View>
+                    ))}
                   </View>
-                ))}
-              </View>
+                </>
+              )}
             </>
           )}
           {survey.proposerName && (
@@ -215,6 +221,7 @@ function SurveyBody({ survey }: { survey: Survey }) {
       >
         <Pressable
           onPress={bottomAction.onPress}
+          disabled={!bottomAction.onPress}
           className={`h-[52px] items-center justify-center rounded-xl ${
             bottomAction.filled ? "bg-navy" : "border border-navy bg-card"
           }`}
@@ -284,7 +291,7 @@ function SurveySkeleton() {
 
 export default function SurveyDetail() {
   const { surveyId = "" } = useLocalSearchParams<{ surveyId: string }>();
-  const { data: survey, isPending } = useSurveyQuery(surveyId);
+  const { data: survey, error, isLoading } = useSurveyQuery(surveyId);
 
   return (
     <SafeAreaView edges={["top", "bottom"]} className="flex-1 bg-paper">
@@ -300,13 +307,17 @@ export default function SurveyDetail() {
           </Pressable>
         }
       />
-      {isPending ? (
+      {isLoading ? (
         <SurveySkeleton />
       ) : survey ? (
         <SurveyBody survey={survey} />
       ) : (
         <View className="flex-1 items-center justify-center">
-          <Text className="text-[14px] text-sub">수요조사를 찾을 수 없어요</Text>
+          <Text className="text-[14px] text-sub">
+            {error
+              ? getApiErrorMessage(error, "수요조사를 불러오지 못했어요")
+              : "수요조사를 찾을 수 없어요"}
+          </Text>
         </View>
       )}
     </SafeAreaView>

@@ -3,6 +3,7 @@ import { useState } from "react";
 import { router } from "expo-router";
 import { Pressable, View } from "react-native";
 import QuantityStepper from "@/features/coproduction/components/QuantityStepper";
+import useBoardingQuote from "@/features/coproduction/hooks/useBoardingQuote";
 import { estimateBoarding, toApproxUsd } from "@/features/coproduction/lib/boardingEstimate";
 import { usePaymentMethodStore } from "@/features/coproduction/store/paymentMethodStore";
 import type {
@@ -147,7 +148,10 @@ export default function BoardingSheet({
   const { methods, defaultCardId } = usePaymentMethodStore();
   const [chosenId, setChosenId] = useState<PaymentMethodId>();
   const notificationEnabled = useNotificationStore((state) => state.enabled);
-  const estimate = estimateBoarding(item, MY_COUNTRY, quantity, !isWaitlist);
+  const myCountry = item.shippingCountries.find((country) => country.isMine)?.code ?? MY_COUNTRY;
+  const estimate = estimateBoarding(item, myCountry, quantity, !isWaitlist);
+  // 서버 견적이 오면 그 금액을, 오기 전·실패 시에는 화면 계산값을 보여 준다
+  const { data: quote } = useBoardingQuote(item.id, quantity, visible);
   const paymentMethod =
     methods.find((method) => method.id === chosenId) ??
     methods.find((method) => method.id === defaultCardId) ??
@@ -158,12 +162,16 @@ export default function BoardingSheet({
 
   if (!estimate) return null;
 
+  const amounts = quote ?? estimate;
   const waitingCount = item.waitingCount ?? 0;
+  const myWaitNumber = quote?.expectedWaitingNumber ?? waitingCount + 1;
   const tierHint = isWaitlist
-    ? `지금 대기 ${waitingCount}명 · 내 순서는 ${waitingCount + 1}번이에요`
+    ? `지금 대기 ${waitingCount}명 · 내 순서는 ${myWaitNumber}번이에요`
     : estimate.nextTier
       ? `${estimate.nextTier.minQuantity}개가 모이면 묶음 배송비가 개당 ${formatWon(estimate.nextTier.fee)}으로 내려가요`
-      : `${estimate.country.label} 배가 ${estimate.currentTier.minQuantity}개 구간이라 개당 ${formatWon(estimate.perUnitFee)}이에요`;
+      : estimate.currentTier.minQuantity > 0
+        ? `${estimate.country.label} 배가 ${estimate.currentTier.minQuantity}개 구간이라 개당 ${formatWon(estimate.perUnitFee)}이에요`
+        : `${estimate.country.label} 배는 개당 묶음 배송비가 ${formatWon(estimate.perUnitFee)}이에요`;
   const amount = (value: number) => (hasQuantity ? formatWon(value) : "—");
 
   return (
@@ -188,9 +196,7 @@ export default function BoardingSheet({
           <Text className="font-bold text-[20px]">{title}</Text>
           <View className="mt-5 flex-row items-center justify-between">
             <Text className="text-[15px] text-sub">도착 나라</Text>
-            <Text className="font-bold text-[15px]">
-              {COUNTRY_LABEL[MY_COUNTRY]} · 현재 내 위치
-            </Text>
+            <Text className="font-bold text-[15px]">{COUNTRY_LABEL[myCountry]} · 현재 내 위치</Text>
           </View>
           <View className="mt-4 flex-row items-start justify-between">
             <View className="pt-1">
@@ -209,23 +215,27 @@ export default function BoardingSheet({
           <View className="mt-5 gap-4 rounded-2xl bg-tint px-[18px] py-[18px]">
             <SummaryRow
               label={hasQuantity ? `상품 금액 (${quantity}개)` : "상품 금액"}
-              value={amount(estimate.goods)}
+              value={amount(amounts.goods)}
             />
             <SummaryRow
               label="묶음 배송비"
               caption={`${estimate.country.label} 배 ${estimate.boatQuantity}개 · 개당 ${formatWon(estimate.perUnitFee)}`}
-              value={amount(estimate.bundleFee)}
+              value={amount(amounts.bundleFee)}
             />
-            <SummaryRow label="국내 배송" value={amount(estimate.domesticFee)} />
-            <SummaryRow label="관세·세금" value={amount(estimate.tax)} />
+            <SummaryRow label="국내 배송" value={amount(amounts.domesticFee)} />
+            <SummaryRow label="관세·세금" value={amount(amounts.tax)} />
             <View className="mt-2 flex-row items-center justify-between">
               <Text className="font-bold text-[15px]">
                 {isWaitlist ? "자리가 나면 낼 금액" : "예상 합계"}
               </Text>
               {hasQuantity ? (
                 <View className="items-end">
-                  <Text className="font-bold text-[22px]">{formatWon(estimate.total)}</Text>
-                  <Text className="text-[12px] text-sub">{toApproxUsd(estimate.total)}</Text>
+                  <Text className="font-bold text-[22px]">{formatWon(amounts.total)}</Text>
+                  <Text className="text-[12px] text-sub">
+                    {quote?.totalUsd !== undefined
+                      ? `약 $${quote.totalUsd}`
+                      : toApproxUsd(amounts.total)}
+                  </Text>
                 </View>
               ) : (
                 <Text className="text-[14px] text-sub">수량을 골라 주세요</Text>
@@ -253,7 +263,7 @@ export default function BoardingSheet({
               onConfirm({
                 quantity,
                 paymentMethodId: paymentMethod.id,
-                estimatedTotal: estimate.total,
+                estimatedTotal: amounts.total,
               })
             }
             disabled={!canConfirm}

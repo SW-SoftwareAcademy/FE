@@ -11,6 +11,7 @@ import { ARTIST_RANKING_LABEL, COPRODUCTION_PERIOD_LABEL } from "@/features/rank
 import useArtistRankingQuery from "@/features/ranking/hooks/useArtistRankingQuery";
 import useCoproductionRankingQuery from "@/features/ranking/hooks/useCoproductionRankingQuery";
 import type { ArtistRankingType, CoproductionRankingPeriod } from "@/features/ranking/types";
+import { getApiErrorMessage } from "@/shared/api/apiError";
 import BackHeader from "@/shared/components/layout/BackHeader";
 import Chip from "@/shared/components/ui/Chip";
 import Text from "@/shared/components/ui/Text";
@@ -65,6 +66,19 @@ function DataNotice({ country }: { country: CountryCode }) {
   );
 }
 
+function ListMessage({ text, onRetry }: { text: string; onRetry?: () => void }) {
+  return (
+    <View className="items-center px-5 pt-14">
+      <Text className="text-center text-[14px] text-sub">{text}</Text>
+      {onRetry && (
+        <Pressable onPress={onRetry} className="mt-3" hitSlop={8}>
+          <Text className="font-medium text-[13px] text-navy underline">다시 시도</Text>
+        </Pressable>
+      )}
+    </View>
+  );
+}
+
 export default function ArtistRanking() {
   const [tab, setTab] = useState<RankingTab>("artists");
   const [country, setCountry] = useState<CountryCode>(MY_COUNTRY);
@@ -75,9 +89,10 @@ export default function ArtistRanking() {
 
   const artistRanking = useArtistRankingQuery(rankingType, country);
   const coproductionRanking = useCoproductionRankingQuery(period, country);
-  const current = tab === "artists" ? artistRanking.data : coproductionRanking.data;
+  const active = tab === "artists" ? artistRanking : coproductionRanking;
+  const current = active.data;
   const appliedCountry = current?.appliedCountry ?? country;
-  const lacksData = current !== undefined && current.requestedCountry !== current.appliedCountry;
+  const lacksData = current?.fallbackToAll ?? false;
 
   return (
     <SafeAreaView edges={["top"]} className="flex-1 bg-paper">
@@ -132,17 +147,28 @@ export default function ArtistRanking() {
         contentContainerStyle={{ paddingBottom: TAB_BAR_HEIGHT + 24 }}
         showsVerticalScrollIndicator={false}
       >
-        {tab === "artists"
-          ? artistRanking.data
-            ? artistRanking.data.entries.map((entry) => (
-                <ArtistRankRow key={entry.artist.id} entry={entry} />
-              ))
-            : [0, 1, 2, 3, 4, 5].map((key) => <RankRowSkeleton key={key} />)
-          : coproductionRanking.data
-            ? coproductionRanking.data.entries.map((entry) => (
-                <CoproductionRankRow key={entry.id} entry={entry} />
-              ))
-            : [0, 1, 2, 3, 4, 5].map((key) => <RankRowSkeleton key={key} />)}
+        {active.isError && !current ? (
+          <ListMessage
+            text={getApiErrorMessage(active.error, "랭킹을 불러오지 못했어요")}
+            onRetry={() => active.refetch()}
+          />
+        ) : current?.entries.length === 0 ? (
+          <ListMessage text="아직 집계된 순위가 없어요" />
+        ) : tab === "artists" ? (
+          artistRanking.data ? (
+            artistRanking.data.entries.map((entry) => (
+              <ArtistRankRow key={entry.artist.id} entry={entry} />
+            ))
+          ) : (
+            [0, 1, 2, 3, 4, 5].map((key) => <RankRowSkeleton key={key} />)
+          )
+        ) : coproductionRanking.data ? (
+          coproductionRanking.data.entries.map((entry) => (
+            <CoproductionRankRow key={entry.id} entry={entry} />
+          ))
+        ) : (
+          [0, 1, 2, 3, 4, 5].map((key) => <RankRowSkeleton key={key} />)
+        )}
       </ScrollView>
       <RankingCountrySheet
         visible={countryOpen}

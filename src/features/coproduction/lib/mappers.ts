@@ -1,0 +1,273 @@
+import {
+  daysLeftUntil,
+  formatDotDate,
+  formatFullDate,
+  formatMonth,
+  formatMonthDay,
+  formatShortDotDate,
+  remainingLabel,
+} from "@/features/coproduction/lib/deadline";
+import type {
+  ClosedReason,
+  CoproductionDetail,
+  CoproductionFilter,
+  CoproductionStatus,
+  CoproductionSummary,
+  CoproductionTier,
+  Inquiry,
+  NaruterItem,
+  ShippingCountry,
+} from "@/features/coproduction/types";
+import { toSurveyFromListItem } from "@/features/survey/lib/mappers";
+import type {
+  ArtistSummary,
+  GetProjectsStatus,
+  PriceTier,
+  ProjectDetailResponse,
+  ProjectInquiryItem,
+  ProjectListItem,
+  ShippingCountry as ServerShippingCountry,
+} from "@/shared/api/generated/model";
+import { resolveFileUrl } from "@/shared/api/fileUrl";
+import { COUNTRY_LABEL, type CountryCode } from "@/shared/constants/country";
+import { formatWon } from "@/shared/lib/currency";
+
+type ServerProjectStatus = NonNullable<ProjectListItem["status"]>;
+
+// Notion 명세·실제 응답에는 있지만 Swagger(ArtistSummary)에 빠진 필드
+type DetailArtist = ArtistSummary & { verified?: boolean; profileImageUrl?: string };
+
+// Swagger 의 Answer 는 작가 답변 등록 요청 타입이라 Notion 명세의 조회 응답 형태로 따로 둔다
+interface InquiryAnswer {
+  artistName?: string;
+  content?: string;
+  answeredAt?: string;
+}
+
+export const FILTER_TO_STATUS: Record<CoproductionFilter, GetProjectsStatus> = {
+  all: "ALL",
+  survey: "SURVEY",
+  recruiting: "RECRUITING",
+  paying: "PAYMENT",
+  closed: "CLOSED",
+};
+
+const STATUS_MAP: Partial<Record<ServerProjectStatus, CoproductionStatus>> = {
+  RECRUITING: "recruiting",
+  PAYMENT: "paying",
+  PAYMENT_COMPLETE: "paid",
+  PRODUCTION: "producing",
+  PRODUCTION_COMPLETE: "made",
+  SHIPPED: "shipped",
+};
+
+const isCountryCode = (code?: string): code is CountryCode =>
+  code !== undefined && code in COUNTRY_LABEL && code !== "ALL";
+
+export const countryLabel = (code?: string) =>
+  isCountryCode(code) ? COUNTRY_LABEL[code] : (code ?? "");
+
+// failure.reason 은 GOAL_NOT_REACHED(목표 미달) / PAYMENT_INCOMPLETE(결제 미달) 두 값이다
+const FAILURE_REASON: Record<string, ClosedReason> = {
+  GOAL_NOT_REACHED: "underTarget",
+  PAYMENT_INCOMPLETE: "unpaid",
+};
+
+// 사유 없는 CLOSED 는 결제가 끝난 배를 결제하지 않은 사람이 볼 때다
+const toClosedReason = (
+  status: ServerProjectStatus | undefined,
+  failureReason?: string,
+): ClosedReason | undefined => {
+  if (status === "TAKEN_DOWN") return "removed";
+  if (failureReason) return FAILURE_REASON[failureReason] ?? "underTarget";
+  if (status === "CLOSED") return "ended";
+
+  return undefined;
+};
+
+const toImage = (url?: string | null) => resolveFileUrl(url) ?? "";
+
+export const toCoproductionSummary = (item: ProjectListItem): CoproductionSummary => {
+  const status = STATUS_MAP[item.status ?? "RECRUITING"] ?? "recruiting";
+  const deadline = status === "paying" ? item.paymentDeadline : item.deadline;
+  const goalQuantity =
+    item.unitPrice && item.goalAmount ? Math.ceil(item.goalAmount / item.unitPrice) : 0;
+
+  return {
+    id: String(item.projectId ?? ""),
+    status,
+    title: item.title ?? "",
+    // 목록에는 작가 ID 가 없어 이름으로만 구분한다
+    artistId: "",
+    artistName: item.artistName ?? "",
+    image: toImage(item.thumbnailUrl),
+    imageFit: "cover",
+    price: item.unitPrice ?? 0,
+    currentQuantity: item.currentQuantity ?? 0,
+    goalQuantity,
+    fundedAmount: item.fundedAmount ?? undefined,
+    goalAmount: item.goalAmount ?? undefined,
+    achievementRate: item.achievementRate ?? undefined,
+    daysLeft: daysLeftUntil(deadline),
+    remainingLabel: remainingLabel(deadline),
+    paidPeople: item.paidCount ?? undefined,
+    totalPeople: item.participantCount ?? undefined,
+    shipLabel: item.expectedShippingText ?? undefined,
+    createdAt: "",
+    closed: toClosedReason(item.status),
+  };
+};
+
+export const toNaruterItem = (item: ProjectListItem): NaruterItem =>
+  item.type === "SURVEY"
+    ? { kind: "survey", data: toSurveyFromListItem(item) }
+    : { kind: "coproduction", data: toCoproductionSummary(item) };
+
+// 공동제작 단가 구간은 fromQuantity 다 (Notion 명세·실제 응답). Swagger 는 minQuantity 로 적혀 있어 둘 다 읽는다
+const tierMin = (tier: PriceTier) =>
+  tier.minQuantity ?? (tier as { fromQuantity?: number }).fromQuantity ?? 0;
+
+const toTiers = (tiers: PriceTier[] = []): CoproductionTier[] => {
+  const sorted = [...tiers].sort((a, b) => tierMin(a) - tierMin(b));
+  // 단가 구간이 하나뿐이면 구간 막대를 보여 주지 않는다
+  if (sorted.length < 2) return [];
+
+  return sorted.map((tier, index) => ({
+    label: index === 0 ? `${tierMin(sorted[1]) - 1}개까지` : `${tierMin(tier)}개부터`,
+    price: tier.unitPrice,
+    minQuantity: index === 0 ? 0 : tierMin(tier),
+  }));
+};
+
+const toShippingCountry = (country: ServerShippingCountry): ShippingCountry => ({
+  code: (country.countryCode ?? "ALL") as CountryCode,
+  label: countryLabel(country.countryCode),
+  peopleCount: country.participantCount ?? 0,
+  quantity: country.quantity ?? 0,
+  perUnitFee: country.feePerUnit ?? 0,
+  // 상세에는 현재 개당 배송비만 있어 구간을 하나로 둔다
+  feeTiers: [{ minQuantity: 0, fee: country.feePerUnit ?? 0 }],
+  domesticFee: 0,
+  isMine: country.isMyCountry ?? false,
+});
+
+const shippingSummaryOf = (countries: ShippingCountry[]) => {
+  const mine = countries.find((country) => country.isMine);
+  if (mine) return `${mine.label} 배 · 개당 ${formatWon(mine.perUnitFee)}`;
+  if (countries.length === 0) return "";
+  const lowest = Math.min(...countries.map((country) => country.perUnitFee));
+
+  return `${countries.length}개 나라 · 개당 ${formatWon(lowest)}부터`;
+};
+
+const paidStatuses = new Set(["DEPARTURE_PENDING", "PRODUCTION", "SHIPPED"]);
+
+export const toCoproductionDetail = (detail: ProjectDetailResponse): CoproductionDetail => {
+  const status = STATUS_MAP[detail.status ?? "RECRUITING"] ?? "recruiting";
+  const recruitment = detail.recruitment ?? {};
+  const schedule = detail.schedule ?? {};
+  const progress = detail.paymentProgress;
+  const participation = detail.myParticipation;
+  const isWaiting = participation?.type === "WAITING";
+  const deadline = status === "paying" ? progress?.paymentDeadline : recruitment.deadline;
+  const countries = (detail.shipping?.countries ?? []).map(toShippingCountry);
+  const images = (detail.imageUrls ?? []).map(toImage).filter(Boolean);
+  const goods = detail.goodsInfo ?? {};
+  const goodsInfo = [
+    { label: "크기", value: goods.size },
+    { label: "소재", value: goods.material },
+    { label: "구성", value: goods.composition },
+  ].filter((row): row is { label: string; value: string } => Boolean(row.value));
+  const fundingStart = formatDotDate(schedule.fundingStartDate);
+  const fundingEnd = formatShortDotDate(schedule.fundingEndDate);
+  const paymentDate = formatMonthDay(schedule.paymentDate);
+  const shipMonth = formatMonth(schedule.expectedShippingDate);
+  const artist: DetailArtist = detail.artist ?? {};
+  const failure = detail.failure;
+  const goalLabel =
+    recruitment.goalAmount !== undefined
+      ? `목표 금액 ${formatWon(recruitment.goalAmount)}`
+      : `${recruitment.goalQuantity ?? 0}개`;
+
+  return {
+    id: String(detail.projectId ?? ""),
+    status,
+    title: detail.title ?? "",
+    artistId: String(artist.artistId ?? ""),
+    artistName: artist.name ?? "",
+    artistAvatar: resolveFileUrl(artist.profileImageUrl),
+    artistVerified: artist.verified,
+    image: images[0] ?? "",
+    imageFit: "cover",
+    price: detail.unitPrice ?? 0,
+    currentQuantity: recruitment.currentQuantity ?? failure?.currentQuantity ?? 0,
+    goalQuantity: recruitment.goalQuantity ?? failure?.goalQuantity ?? 0,
+    fundedAmount: recruitment.fundedAmount ?? undefined,
+    goalAmount: recruitment.goalAmount ?? undefined,
+    achievementRate: recruitment.achievementRate ?? undefined,
+    daysLeft: daysLeftUntil(deadline),
+    remainingLabel: remainingLabel(deadline),
+    paidPeople: progress?.paidCount ?? failure?.paidCount ?? undefined,
+    totalPeople: progress?.participantCount ?? failure?.participantCount ?? undefined,
+    shipLabel: shipMonth ? `${shipMonth} 발송 예정` : undefined,
+    createdAt: schedule.fundingStartDate ?? "",
+    closed: toClosedReason(detail.status, failure?.reason),
+    myRefundAmount: failure?.myRefundAmount ?? undefined,
+    refundStatus: detail.refundStatus ?? undefined,
+    images: images.length > 0 ? images : [""],
+    participantCount: recruitment.participantCount ?? 0,
+    maxPerPerson: detail.maxQuantityPerPerson ?? 1,
+    tiers: toTiers(detail.priceTiers),
+    arrivalCountries: countries.map((country) => country.code).filter(isCountryCode),
+    shippableToMe: detail.shipping?.shippableToMyCountry,
+    shippingSummary: shippingSummaryOf(countries),
+    shippingDescription:
+      countries.length > 0
+        ? `${countries.map((country) => country.label).join("·")} 주문을 합쳐 ${goalLabel}이 모이면 출항해요 · 지금 ${recruitment.currentQuantity ?? 0}개`
+        : "",
+    shippingCountries: countries,
+    shippingNotes: detail.shipping?.dutiesIncluded
+      ? "관세·세금이 포함된 금액이라 받을 때 추가 비용이 없어요"
+      : "",
+    fundingPeriod: fundingStart && fundingEnd ? `${fundingStart} ~ ${fundingEnd}` : "",
+    paymentSummary: paymentDate ? `목표 달성 시 ${paymentDate} 결제` : "목표 달성 시 결제",
+    paymentNotes: "목표 금액을 넘겨도 마감까지 탑승할 수 있어요",
+    shipStartDate: formatFullDate(schedule.expectedShippingDate) || "미정",
+    goodsSummary: goods.summary ?? goods.size ?? "",
+    goodsInfo,
+    kStory: { title: "이 굿즈에 담긴 한국 이야기", body: detail.kStory ?? "" },
+    likeCount: detail.likeCount ?? 0,
+    liked: detail.liked ?? false,
+    inquiryCount: detail.inquiryCount ?? 0,
+    boardingNumber: isWaiting ? undefined : participation?.boardingNumber,
+    myQuantity: participation?.quantity,
+    waitingCount: detail.waitingCount ?? undefined,
+    waitNumber: isWaiting ? participation?.waitingNumber : undefined,
+    myPaid: participation?.status ? paidStatuses.has(participation.status) : undefined,
+    // 프로젝트 후기는 작가 후기 API 연동(#23) 때 채운다
+    reviewSummary: { totalCount: 0, scores: [] },
+    reviews: [],
+    inquiries: [],
+  };
+};
+
+export const toInquiry = (item: ProjectInquiryItem, artistName: string): Inquiry => {
+  const answer = item.answer as InquiryAnswer | undefined;
+
+  return {
+    id: String(item.inquiryId ?? ""),
+    answered: item.status === "ANSWERED",
+    // 비밀 문의도 작성자 본인에게는 본문이 온다
+    secret: Boolean(item.secret) && !item.content,
+    question: item.content ?? "",
+    author: item.writerNickname ?? "",
+    createdAt: formatMonthDay(item.createdAt),
+    answer: answer?.content
+      ? {
+          author: `${answer.artistName || artistName} 작가`,
+          createdAt: formatMonthDay(answer.answeredAt),
+          text: answer.content,
+        }
+      : undefined,
+  };
+};

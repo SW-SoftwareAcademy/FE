@@ -3,21 +3,27 @@ import { router, useLocalSearchParams } from "expo-router";
 import { useState } from "react";
 import { Pressable, ScrollView, TextInput, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import useCoproductionQuery from "@/features/coproduction/hooks/useCoproductionQuery";
+import useCoproductionQuery, {
+  toProjectId,
+} from "@/features/coproduction/hooks/useCoproductionQuery";
+import { getApiErrorMessage, isApiError } from "@/shared/api/apiError";
+import { useCreateReport } from "@/shared/api/generated/reports/reports";
+import type { SubmitProjectReportReason } from "@/shared/api/generated/model";
 import BackHeader from "@/shared/components/layout/BackHeader";
 import Skeleton from "@/shared/components/ui/Skeleton";
 import Text from "@/shared/components/ui/Text";
 import { useToastStore } from "@/shared/stores/toastStore";
 import { colors } from "@/shared/theme/colors";
 
-const REASONS = [
-  "다른 사람 캐릭터 도용 의심",
-  "AI 생성 이미지 의심",
-  "외부 송금 유도",
-  "허위 정보",
-  "기타",
+const REASONS: { value: SubmitProjectReportReason; label: string }[] = [
+  { value: "CHARACTER_THEFT", label: "다른 사람 캐릭터 도용 의심" },
+  { value: "AI_GENERATED", label: "AI 생성 이미지 의심" },
+  { value: "OFF_PLATFORM_PAYMENT", label: "외부 송금 유도" },
+  { value: "FALSE_INFORMATION", label: "허위 정보" },
+  { value: "OTHER", label: "기타" },
 ];
-const DETAIL_MAX = 300;
+// 서버 검증 최대 500자
+const DETAIL_MAX = 500;
 
 function Radio({ selected }: { selected: boolean }) {
   return (
@@ -34,15 +40,49 @@ function Radio({ selected }: { selected: boolean }) {
 export default function CoproductionReport() {
   const { coproductionId = "" } = useLocalSearchParams<{ coproductionId: string }>();
   const { data } = useCoproductionQuery(coproductionId);
-  const [reason, setReason] = useState<string | null>(null);
+  const [reason, setReason] = useState<SubmitProjectReportReason | null>(null);
   const [detail, setDetail] = useState("");
+  const report = useCreateReport();
+  const canSubmit = reason !== null && !report.isPending;
 
   const submit = () => {
     if (!reason) return;
-    useToastStore.getState().show("신고를 접수했어요 · 결과는 알림으로 알려 드려요");
-    if (router.canGoBack()) router.back();
-    else
-      router.replace({ pathname: "/coproductions/[coproductionId]", params: { coproductionId } });
+    const showToast = useToastStore.getState().show;
+    const trimmed = detail.trim();
+    const goBack = () => {
+      if (router.canGoBack()) router.back();
+      else
+        router.replace({
+          pathname: "/coproductions/[coproductionId]",
+          params: { coproductionId },
+        });
+    };
+
+    report.mutate(
+      {
+        data: {
+          targetType: "PROJECT",
+          targetId: toProjectId(coproductionId),
+          reason,
+          detail: trimmed.length > 0 ? trimmed : undefined,
+        },
+      },
+      {
+        onSuccess: () => {
+          showToast("신고를 접수했어요 · 결과는 알림으로 알려 드려요");
+          goBack();
+        },
+        onError: (error) => {
+          // 검토 중인 내 신고가 이미 있으면 다시 보낼 수 없다
+          if (isApiError(error) && error.code === "REPORT409_01") {
+            showToast("이미 신고한 공동제작이에요 · 결과는 알림으로 알려 드려요");
+            goBack();
+            return;
+          }
+          showToast(getApiErrorMessage(error, "신고를 접수하지 못했어요"));
+        },
+      },
+    );
   };
 
   return (
@@ -68,13 +108,13 @@ export default function CoproductionReport() {
         )}
         <Text className="mt-7 font-bold text-[18px]">어떤 문제인가요?</Text>
         <View className="mt-3">
-          {REASONS.map((label) => {
-            const selected = reason === label;
+          {REASONS.map(({ value, label }) => {
+            const selected = reason === value;
 
             return (
               <Pressable
-                key={label}
-                onPress={() => setReason(label)}
+                key={value}
+                onPress={() => setReason(value)}
                 className="flex-row items-center gap-3 border-b border-line py-3.5"
                 accessibilityRole="radio"
                 accessibilityState={{ selected }}
@@ -104,12 +144,12 @@ export default function CoproductionReport() {
       <View className="px-5 pb-3 pt-3">
         <Pressable
           onPress={submit}
-          disabled={!reason}
+          disabled={!canSubmit}
           className={`h-[52px] items-center justify-center rounded-[10px] ${
-            reason ? "bg-navy" : "bg-[#E5E5E5]"
+            canSubmit ? "bg-navy" : "bg-[#E5E5E5]"
           }`}
         >
-          <Text className={`font-bold text-[16px] ${reason ? "text-white" : "text-sub"}`}>
+          <Text className={`font-bold text-[16px] ${canSubmit ? "text-white" : "text-sub"}`}>
             신고하기
           </Text>
         </Pressable>

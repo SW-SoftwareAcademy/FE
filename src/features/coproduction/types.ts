@@ -1,4 +1,5 @@
 import type { ArtistReview, ReviewScore } from "@/features/artistProfile/types";
+import type { Survey } from "@/features/survey/types";
 import type { CountryCode } from "@/shared/constants/country";
 import type { ImageAsset } from "@/shared/types/image";
 
@@ -9,7 +10,8 @@ export type ProductionStatus = Extract<
   "paid" | "producing" | "made" | "shipped"
 >;
 export type CoproductionFilter = "all" | "survey" | "recruiting" | "paying" | "closed";
-export type CoproductionSort = "deadline" | "newest" | "mostBoarded";
+// 서버 목록은 마감 임박순만 지원한다
+export type CoproductionSort = "deadline";
 
 export interface CoproductionTier {
   label: string;
@@ -31,6 +33,7 @@ export interface ShippingCountry {
   feeTiers: ShippingFeeTier[];
   domesticFee: number;
   note?: string;
+  isMine?: boolean;
 }
 
 export interface ProductionUpdate {
@@ -42,7 +45,8 @@ export interface ProductionUpdate {
   trackingUrl?: string;
 }
 
-export type ClosedReason = "underTarget" | "unpaid" | "removed";
+// ended: 모집이 끝났지만 사유를 알 수 없는 배 (결제하지 않은 팬에게 보이는 마감)
+export type ClosedReason = "underTarget" | "unpaid" | "removed" | "ended";
 
 export interface MyPayment {
   amount: number;
@@ -70,7 +74,12 @@ export interface CoproductionSummary {
   imageFit: "cover" | "contain";
   price: number;
   currentQuantity: number;
+  // 목표 판정은 금액 기준이고 goalQuantity 는 예상치다
   goalQuantity: number;
+  fundedAmount?: number;
+  goalAmount?: number;
+  // 달성률(%). 100 을 넘을 수 있다
+  achievementRate?: number;
   daysLeft: number;
   remainingLabel: string;
   paidPeople?: number;
@@ -81,6 +90,9 @@ export interface CoproductionSummary {
 }
 
 export interface CoproductionDetail extends CoproductionSummary {
+  artistAvatar?: ImageAsset;
+  artistVerified?: boolean;
+  shippableToMe?: boolean;
   images: ImageAsset[];
   participantCount: number;
   maxPerPerson: number;
@@ -98,7 +110,9 @@ export interface CoproductionDetail extends CoproductionSummary {
   goodsInfo: { label: string; value: string }[];
   kStory: { title: string; body: string };
   likeCount: number;
-  shareCount: number;
+  liked?: boolean;
+  shareCount?: number;
+  inquiryCount?: number;
   boardingNumber?: number;
   myQuantity?: number;
   waitingCount?: number;
@@ -106,12 +120,19 @@ export interface CoproductionDetail extends CoproductionSummary {
   myPaid?: boolean;
   myEstimatedTotal?: number;
   myPayment?: MyPayment;
+  // 결제 미달 실패 때 서버가 알려 준 내 환불 금액
+  myRefundAmount?: number;
+  // 내려간 배의 환불 진행 상태. COMPLETED 일 때만 돌려드렸다고 말한다
+  refundStatus?: string;
   updates?: ProductionUpdate[];
   shipment?: ProductionUpdate;
   reviewSummary: { totalCount: number; scores: ReviewScore[] };
   reviews: ArtistReview[];
   inquiries: Inquiry[];
 }
+
+export type NaruterItem =
+  { kind: "coproduction"; data: CoproductionSummary } | { kind: "survey"; data: Survey };
 
 export type PaymentMethodId = string;
 
