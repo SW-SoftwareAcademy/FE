@@ -14,14 +14,15 @@ import {
   priceRangeLabel,
   sumResponses,
 } from "@/features/artistSurvey/lib/surveyResult";
-import {
-  useArtistSurvey,
-  useArtistSurveyStore,
-} from "@/features/artistSurvey/store/artistSurveyStore";
+import useArtistSurvey, {
+  useCancelArtistSurvey,
+} from "@/features/artistSurvey/hooks/useArtistSurvey";
 import SurveyTierBar from "@/features/survey/components/SurveyTierBar";
+import { getApiErrorMessage } from "@/shared/api/apiError";
 import BackHeader, { goBack } from "@/shared/components/layout/BackHeader";
 import Button from "@/shared/components/ui/Button";
 import ConfirmDialog from "@/shared/components/ui/ConfirmDialog";
+import Skeleton from "@/shared/components/ui/Skeleton";
 import Text from "@/shared/components/ui/Text";
 import { formatWon } from "@/shared/lib/currency";
 import { useToastStore } from "@/shared/stores/toastStore";
@@ -48,17 +49,31 @@ function Stat({
 
 export default function ArtistSurveyDetail() {
   const { surveyId } = useLocalSearchParams<{ surveyId: string }>();
-  const survey = useArtistSurvey(surveyId);
-  const cancel = useArtistSurveyStore((state) => state.cancel);
+  const { data: survey, isPending, error } = useArtistSurvey(surveyId);
+  const cancelMutation = useCancelArtistSurvey();
   const showToast = useToastStore((state) => state.show);
   const [cancelOpen, setCancelOpen] = useState(false);
+
+  if (isPending) {
+    return (
+      <SafeAreaView edges={["top"]} className="flex-1 bg-paper">
+        <BackHeader title="수요조사" />
+        <View className="px-5 pt-3">
+          <Skeleton height={56} radius={10} />
+          <Skeleton height={84} radius={16} style={{ marginTop: 20 }} />
+        </View>
+      </SafeAreaView>
+    );
+  }
 
   if (!survey) {
     return (
       <SafeAreaView edges={["top"]} className="flex-1 bg-paper">
         <BackHeader title="수요조사" />
-        <View className="flex-1 items-center justify-center">
-          <Text className="text-[15px] text-sub">수요조사를 찾을 수 없어요</Text>
+        <View className="flex-1 items-center justify-center px-5">
+          <Text className="text-center text-[15px] text-sub">
+            {getApiErrorMessage(error, "수요조사를 찾을 수 없어요")}
+          </Text>
         </View>
       </SafeAreaView>
     );
@@ -67,6 +82,7 @@ export default function ArtistSurveyDetail() {
   const status = effectiveStatus(survey);
   const total = sumResponses(survey.responses);
   const summary = openableSummary(survey);
+  const suggested = survey.suggestedAmount ?? summary?.amount;
   const left = daysLeft(survey.deadline);
   const title = status === "open" ? "수요조사 관리" : "수요조사 결과";
   const thirdStat =
@@ -83,7 +99,7 @@ export default function ArtistSurveyDetail() {
         };
   const countryHint =
     status === "closed" && summary
-      ? `${summary.countries}으로 열면 약 ${formatWon(summary.amount)}이 모여요`
+      ? `${summary.countries}으로 열면 약 ${formatWon(suggested ?? 0)}이 모여요`
       : "배를 띄울 나라를 고를 때 참고해요";
 
   return (
@@ -136,7 +152,7 @@ export default function ArtistSurveyDetail() {
               <View key={item.country} className="py-3">
                 <View className="flex-row items-center justify-between">
                   <Text className="font-medium text-[15px]">
-                    {SURVEY_COUNTRY_LABEL[item.country]}
+                    {SURVEY_COUNTRY_LABEL[item.country] ?? item.country}
                   </Text>
                   <Text className="font-medium text-[15px]">
                     {item.people}명 · {item.quantity}개
@@ -162,17 +178,20 @@ export default function ArtistSurveyDetail() {
         )}
       </ScrollView>
 
-      {status === "closed" && (
+      {status === "closed" && survey.allowedActions.length > 0 && (
         <View className="flex-row gap-2.5 px-5 pb-3 pt-2">
-          <Button
-            label="진행하지 않기"
-            variant="outline"
-            className="flex-1"
-            onPress={() => setCancelOpen(true)}
-          />
+          {survey.allowedActions.includes("CANCEL") && (
+            <Button
+              label="진행하지 않기"
+              variant="outline"
+              className="flex-1"
+              onPress={() => setCancelOpen(true)}
+            />
+          )}
           <Button
             label="공동제작으로 열기"
             className="flex-[1.6]"
+            disabled={!survey.allowedActions.includes("OPEN_PROJECT")}
             onPress={() =>
               router.push({ pathname: "/artist/ship/new", params: { surveyId: survey.id } })
             }
@@ -184,13 +203,24 @@ export default function ArtistSurveyDetail() {
         visible={cancelOpen}
         title="진행하지 않을까요?"
         description={`응답한 ${total.people}명에게 알림이 가요\n결제된 금액은 없어요`}
-        confirmLabel="진행 안 함"
+        confirmLabel={cancelMutation.isPending ? "처리 중…" : "진행 안 함"}
         onCancel={() => setCancelOpen(false)}
-        onConfirm={() => {
-          cancel(survey.id);
-          setCancelOpen(false);
-          showToast(`응답한 ${total.people}명에게 진행하지 않는다고 알렸어요`);
-          goBack();
+        onConfirm={async () => {
+          if (cancelMutation.isPending) return;
+          try {
+            const result = await cancelMutation.mutateAsync({
+              surveyId: Number(survey.id),
+              data: { expectedVersion: survey.version },
+            });
+            setCancelOpen(false);
+            showToast(
+              `응답한 ${result.notifiedCount ?? total.people}명에게 진행하지 않는다고 알렸어요`,
+            );
+            goBack();
+          } catch (cancelError) {
+            setCancelOpen(false);
+            showToast(getApiErrorMessage(cancelError, "처리하지 못했어요 · 다시 시도해 주세요"));
+          }
         }}
       />
     </SafeAreaView>

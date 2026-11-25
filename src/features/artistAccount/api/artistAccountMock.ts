@@ -1,9 +1,4 @@
-import { artwork } from "@/features/artist/api/artistMock";
-import type {
-  ArtistNotification,
-  PayoutAccounts,
-  SettlementItem,
-} from "@/features/artistAccount/types";
+import type { ArtistNotification } from "@/features/artistAccount/types";
 
 export const ARTIST_NOTIFICATION_LABEL: Record<ArtistNotification["kind"], string> = {
   firstBoarding: "첫 탑승",
@@ -63,70 +58,4 @@ export const ARTIST_NOTIFICATIONS: ArtistNotification[] = [
     shipId: "ship-moon-rabbit",
     unread: false,
   },
-];
-
-export const SETTLEMENTS: SettlementItem[] = [
-  {
-    id: "settle-hojakdo",
-    title: "호작도 스티커 세트",
-    image: artwork.tigerMinhwa,
-    summary: "30개 · 11월 10일 출항",
-    amount: 216000,
-    state: "waiting",
-    stateLabel: "정산 대기 · 발송 후",
-    cardQuantity: 26,
-    cardAmount: 208000,
-    usdcQuantity: 4,
-    usdcAmount: 32000,
-  },
-  {
-    id: "settle-dano-fan",
-    title: "단오 부채 세트",
-    image: artwork.moonJar,
-    summary: "40개 · 10월 28일 출항",
-    amount: 414000,
-    state: "done",
-    stateLabel: "정산 완료 · 11월 7일",
-    cardQuantity: 34,
-    cardAmount: 391000,
-    usdcQuantity: 6,
-    usdcAmount: 69000,
-    shippedLabel: "11월 4일 발송 완료",
-    bankPaid: { date: "11월 7일", amount: 351900 },
-    usdcPaid: { date: "10월 28일 출항 때", amount: "47.77 USDC" },
-  },
-  {
-    id: "settle-magpie",
-    title: "까치 엽서 세트",
-    image: artwork.hanbokDoll,
-    summary: "모집 중",
-    state: "notYet",
-    stateLabel: "출항 후 계산",
-    cardQuantity: 0,
-    cardAmount: 0,
-    usdcQuantity: 0,
-    usdcAmount: 0,
-  },
-];
-
-export const SETTLEMENT_FEE_RATE = 0.1;
-
-export const INITIAL_PAYOUT: PayoutAccounts = {
-  bank: { name: "국민은행", last4: "2201", holder: "하린" },
-  wallet: { address: "0x3f2a…91bd" },
-};
-
-export const MOCK_ALBUM = [
-  artwork.leopardMinhwa,
-  artwork.tigerMinhwa,
-  artwork.hanbokDoll,
-  artwork.palaceEaves,
-  artwork.moonJar,
-  artwork.gatPortrait,
-  artwork.dancheongPattern,
-  artwork.redLantern,
-  artwork.norigaeHanbok,
-  artwork.namsanNight,
-  artwork.haechiStatue,
-  artwork.talchumDance,
 ];

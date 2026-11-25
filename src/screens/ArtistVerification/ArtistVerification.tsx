@@ -1,6 +1,6 @@
 import { View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { useArtistAccountStore } from "@/features/artistAccount/store/artistAccountStore";
+import { usePayoutAccount } from "@/features/artistAccount/hooks/useSettlements";
 import useOwnerProfile from "@/features/artistAccount/hooks/useOwnerProfile";
 import BackHeader from "@/shared/components/layout/BackHeader";
 import Text from "@/shared/components/ui/Text";
@@ -17,7 +17,9 @@ function Row({ label, value }: { label: string; value: string }) {
 
 export default function ArtistVerification() {
   const { owner } = useOwnerProfile();
-  const holder = useArtistAccountStore((state) => state.payout.bank.holder);
+  // 인증 이름은 정산 계좌 예금주로 보여준다 (작가 인증 정보 API 없음)
+  const { data: payout } = usePayoutAccount();
+  const holder = payout?.bank?.holder ?? "";
 
   return (
     <SafeAreaView edges={["top"]} className="flex-1 bg-paper">

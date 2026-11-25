@@ -1,145 +1,93 @@
 import { Image } from "expo-image";
 import { router, useLocalSearchParams } from "expo-router";
+import { useMutation } from "@tanstack/react-query";
 import { ChevronRight, X } from "lucide-react-native";
 import { useMemo, useState } from "react";
-import { Pressable, ScrollView, TextInput, useWindowDimensions, View } from "react-native";
+import { Pressable, ScrollView, TextInput, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { MOCK_ALBUM } from "@/features/artistAccount/api/artistAccountMock";
-import { useArtistAccountStore } from "@/features/artistAccount/store/artistAccountStore";
 import useManagedShip from "@/features/shipManage/hooks/useManagedShip";
-import { MANAGED_SHIPS } from "@/features/shipManage/api/shipManageMock";
-import { useShipManageStore } from "@/features/shipManage/store/shipManageStore";
-import { useShipRegisterStore } from "@/features/shipRegister/store/shipRegisterStore";
-import { STUDIO_SHIPS } from "@/features/studio/api/studioMock";
+import useStudioShipsQuery from "@/features/studio/hooks/useStudioShipsQuery";
 import { STUDIO_STATUS_LABEL } from "@/features/studio/constants";
+import { EMPTY_STUDIO_FILTER } from "@/features/studio/types";
+import { getApiErrorMessage } from "@/shared/api/apiError";
+import { createPost } from "@/shared/api/generated/artist-post/artist-post";
+import { invalidateApi } from "@/shared/api/queryClient";
+import { uploadImages } from "@/shared/api/upload";
 import BackHeader from "@/shared/components/layout/BackHeader";
 import BottomSheet from "@/shared/components/ui/BottomSheet";
 import Button from "@/shared/components/ui/Button";
+import PhotoPicker from "@/shared/components/ui/PhotoPicker";
 import Text from "@/shared/components/ui/Text";
 import Toggle from "@/shared/components/ui/Toggle";
 import { useToastStore } from "@/shared/stores/toastStore";
 import { colors, fonts } from "@/shared/theme/colors";
-import type { ImageAsset } from "@/shared/types/image";
 
-const MAX_PHOTOS = 3;
+// 사진은 10장까지 (서버 검증과 같음)
+const MAX_PHOTOS = 10;
+// 본문은 2000자까지 (서버 검증과 같음)
+const POST_CONTENT_MAX = 2000;
 
-const newPostMeta = () => ({
-  id: `owner-post-${Date.now()}`,
-  createdAt: new Date().toISOString(),
-});
+interface PostInput {
+  photos: string[];
+  content: string;
+  shipId?: string;
+  notify: boolean;
+}
+
+// 사진 업로드 → 게시물 올리기 (공동제작을 고르고 알림을 켜면 탑승자에게 소식이 간다)
+const submitPost = async ({ photos, content, shipId, notify }: PostInput) => {
+  const imageFileIds = await uploadImages(photos, "POST_IMAGE");
+  return createPost({
+    imageFileIds,
+    content,
+    linkType: shipId ? "PROJECT" : undefined,
+    linkedProjectId: shipId ? Number(shipId) : undefined,
+    notifyParticipants: Boolean(shipId && notify),
+  });
+};
 
 export default function ArtistPostNew() {
   const params = useLocalSearchParams<{ shipId?: string }>();
-  const { width } = useWindowDimensions();
-  const addPost = useArtistAccountStore((state) => state.addPost);
-  const registered = useShipRegisterStore((state) => state.registered);
-  const shipChanges = useShipManageStore((state) => state.changes);
+  const { ships: studioShips } = useStudioShipsQuery("", EMPTY_STUDIO_FILTER);
   const showToast = useToastStore((state) => state.show);
 
-  const [step, setStep] = useState<"pick" | "write">("pick");
-  const [selected, setSelected] = useState<number[]>([]);
+  const [photos, setPhotos] = useState<string[]>([]);
   const [content, setContent] = useState("");
   const [shipId, setShipId] = useState<string | undefined>(params.shipId);
   const [notify, setNotify] = useState(Boolean(params.shipId));
   const [shipSheet, setShipSheet] = useState(false);
-  const linked = useManagedShip(shipId);
+  const { data: linked } = useManagedShip(shipId);
 
-  const shipOptions = useMemo(
-    () => [
-      ...registered.map((ship) => ({ id: ship.id, title: ship.title, image: ship.image })),
-      ...STUDIO_SHIPS.filter((ship) => MANAGED_SHIPS[ship.id]),
-    ],
-    [registered],
-  );
-  const passengerCount = linked?.ship.passengers.length ?? 0;
-  const cell = width / 3;
-  const photos: ImageAsset[] = selected.map((index) => MOCK_ALBUM[index]);
+  // 수요조사는 게시물에 연결할 수 없어 공동제작만 고른다
+  const shipOptions = useMemo(() => studioShips.filter((ship) => !ship.surveyId), [studioShips]);
+  const passengerCount = linked?.totalPeople ?? 0;
+  const post = useMutation({
+    mutationKey: ["createPost"],
+    mutationFn: submitPost,
+    onSuccess: () => invalidateApi("/api/v1/artists", "/api/v1/posts"),
+  });
 
-  const togglePhoto = (index: number) =>
-    setSelected((prev) =>
-      prev.includes(index)
-        ? prev.filter((item) => item !== index)
-        : prev.length >= MAX_PHOTOS
-          ? prev
-          : [...prev, index],
-    );
-
-  const submit = () => {
-    addPost({
-      ...newPostMeta(),
-      images: photos,
-      content: content.trim(),
-      likeCount: 0,
-      commentCount: 0,
-      shipId,
-      notified: Boolean(shipId && notify),
-    });
-    showToast(
-      shipId && notify
-        ? `게시물을 올렸어요 · 탑승자 ${passengerCount}명에게 소식이 갔어요`
-        : "게시물을 올렸어요",
-    );
-    router.dismissTo("/artist/account");
+  const submit = async () => {
+    if (post.isPending) return;
+    try {
+      const created = await post.mutateAsync({ photos, content: content.trim(), shipId, notify });
+      showToast(
+        shipId && notify
+          ? `게시물을 올렸어요 · 탑승자 ${created.notifiedCount ?? passengerCount}명에게 소식이 갔어요`
+          : "게시물을 올렸어요",
+      );
+      router.dismissTo("/artist/account");
+    } catch (error) {
+      showToast(getApiErrorMessage(error, "게시물을 올리지 못했어요"));
+    }
   };
-
-  if (step === "pick") {
-    return (
-      <SafeAreaView edges={["top", "bottom"]} className="flex-1 bg-paper">
-        <BackHeader title="새 게시물" />
-        <ScrollView>
-          <View className="flex-row flex-wrap">
-            {MOCK_ALBUM.map((photo, index) => {
-              const order = selected.indexOf(index);
-              return (
-                <Pressable
-                  key={index}
-                  onPress={() => togglePhoto(index)}
-                  style={{ width: cell, height: cell, padding: 1 }}
-                  accessibilityRole="checkbox"
-                  accessibilityState={{ checked: order >= 0 }}
-                  accessibilityLabel={`사진 ${index + 1}`}
-                >
-                  <Image
-                    source={photo}
-                    style={{ width: "100%", height: "100%" }}
-                    contentFit="cover"
-                  />
-                  <View
-                    className={`absolute right-2 top-2 h-6 w-6 items-center justify-center rounded-full border-2 border-white ${order >= 0 ? "bg-navy" : "bg-[rgba(255,255,255,0.35)]"}`}
-                  >
-                    {order >= 0 && (
-                      <Text className="font-bold text-[12px] text-white">{order + 1}</Text>
-                    )}
-                  </View>
-                </Pressable>
-              );
-            })}
-          </View>
-        </ScrollView>
-        <View className="px-5 pb-3 pt-2">
-          <Button
-            label={selected.length > 0 ? `다음 · ${selected.length}장` : "사진을 골라 주세요"}
-            disabled={selected.length === 0}
-            onPress={() => setStep("write")}
-          />
-        </View>
-      </SafeAreaView>
-    );
-  }
 
   return (
     <SafeAreaView edges={["top", "bottom"]} className="flex-1 bg-paper">
-      <BackHeader title="새 게시물" onBack={() => setStep("pick")} />
+      <BackHeader title="새 게시물" />
       <ScrollView contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: 24 }}>
-        <View className="mt-2 flex-row gap-2">
-          {photos.map((photo, index) => (
-            <Image
-              key={index}
-              source={photo}
-              style={{ width: 72, height: 72, borderRadius: 10 }}
-              contentFit="cover"
-            />
-          ))}
+        <View className="mt-2">
+          <PhotoPicker max={MAX_PHOTOS} value={photos} onChange={setPhotos} />
         </View>
         <View className="mt-4 min-h-[96px] rounded-xl border border-line bg-card px-4 py-3">
           <TextInput
@@ -148,6 +96,7 @@ export default function ArtistPostNew() {
             placeholder="팬에게 전할 이야기를 적어 주세요"
             placeholderTextColor={colors.sub}
             multiline
+            maxLength={POST_CONTENT_MAX}
             accessibilityLabel="게시물 내용"
             className="text-[14px] leading-[21px] text-ink"
             style={{ fontFamily: fonts.regular, textAlignVertical: "top", minHeight: 72 }}
@@ -163,7 +112,7 @@ export default function ArtistPostNew() {
                 {linked.title}
               </Text>
               <Text className="mt-0.5 text-[12px] text-sub">
-                {STUDIO_STATUS_LABEL[linked.ship.status]} · 탑승자 {passengerCount}명
+                {STUDIO_STATUS_LABEL[linked.status]} · 탑승자 {passengerCount}명
               </Text>
             </View>
             <Pressable
@@ -208,14 +157,18 @@ export default function ArtistPostNew() {
         )}
       </ScrollView>
       <View className="px-5 pb-3 pt-2">
-        <Button label="올리기" disabled={!content.trim()} onPress={submit} />
+        <Button
+          label={post.isPending ? "올리는 중…" : "올리기"}
+          disabled={photos.length === 0 || !content.trim() || post.isPending}
+          onPress={submit}
+        />
       </View>
 
       <BottomSheet visible={shipSheet} onClose={() => setShipSheet(false)}>
         <Text className="font-bold text-[18px]">어떤 공동제작 소식인가요</Text>
         <ScrollView style={{ maxHeight: 420 }} className="mt-3">
           {shipOptions.map((option) => {
-            const status = shipChanges[option.id]?.status ?? MANAGED_SHIPS[option.id]?.status;
+            const { status } = option;
             return (
               <Pressable
                 key={option.id}

@@ -1,21 +1,16 @@
-import { ARTIST_HOME, countTodos } from "@/features/artistHome/api/artistHomeApi";
 import { useArtistApplyStore } from "@/features/artistApply/store/artistApplyStore";
-import useLiveTodos from "@/features/artistHome/hooks/useLiveTodos";
-import { useNewProposalSummary } from "@/features/studio/store/proposalBoxStore";
+import useArtistHomeQuery from "@/features/artistHome/hooks/useArtistHomeQuery";
 import { useSessionStore } from "@/shared/stores/sessionStore";
 
 export default function useArtistIdentity() {
   const user = useSessionStore((state) => state.user);
   const { status, form } = useArtistApplyStore();
-  const newProposals = useNewProposalSummary();
-  const liveHome = useLiveTodos(ARTIST_HOME) ?? ARTIST_HOME;
   const approved = status === "approved";
+  // 승인된 작가만 작가 홈 할 일을 조회할 수 있다
+  const { data } = useArtistHomeQuery(approved);
   const artistName =
     user?.role === "artist" ? user.nickname : (form?.artistName ?? user?.nickname ?? "작가");
-  const todoCount = countTodos({
-    ...liveHome,
-    proposals: newProposals.count > 0 ? newProposals : undefined,
-  });
+  const todoCount = data?.todoCount ?? 0;
 
   return { approved, artistName, todoCount };
 }

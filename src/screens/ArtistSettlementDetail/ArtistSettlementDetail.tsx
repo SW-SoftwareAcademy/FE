@@ -2,8 +2,8 @@ import { useLocalSearchParams } from "expo-router";
 import { ArrowUpRight } from "lucide-react-native";
 import { Pressable, ScrollView, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { SETTLEMENT_FEE_RATE, SETTLEMENTS } from "@/features/artistAccount/api/artistAccountMock";
-import { useArtistAccountStore } from "@/features/artistAccount/store/artistAccountStore";
+import { useSettlementDetail } from "@/features/artistAccount/hooks/useSettlements";
+import { getApiErrorMessage } from "@/shared/api/apiError";
 import BackHeader from "@/shared/components/layout/BackHeader";
 import Text from "@/shared/components/ui/Text";
 import { formatWon } from "@/shared/lib/currency";
@@ -21,20 +21,23 @@ function Row({ label, value, bold = false }: { label: string; value: string; bol
 
 export default function ArtistSettlementDetail() {
   const { settlementId } = useLocalSearchParams<{ settlementId: string }>();
-  const payout = useArtistAccountStore((state) => state.payout);
+  const { data: item, isPending, error } = useSettlementDetail(settlementId);
   const showToast = useToastStore((state) => state.show);
-  const item = SETTLEMENTS.find((settlement) => settlement.id === settlementId);
 
   if (!item) {
     return (
       <SafeAreaView edges={["top"]} className="flex-1 bg-paper">
         <BackHeader title="정산 상세" />
+        {!isPending && (
+          <Text className="mt-16 text-center text-[14px] text-sub">
+            {getApiErrorMessage(error, "정산 내역을 찾을 수 없어요")}
+          </Text>
+        )}
       </SafeAreaView>
     );
   }
 
-  const total = item.cardAmount + item.usdcAmount;
-  const fee = Math.round(total * SETTLEMENT_FEE_RATE);
+  const feePercent = Math.round(item.feeRate * 100);
 
   return (
     <SafeAreaView edges={["top"]} className="flex-1 bg-paper">
@@ -47,11 +50,11 @@ export default function ArtistSettlementDetail() {
         </Text>
 
         <View className="mt-5 gap-3 rounded-2xl bg-tint px-[18px] py-5">
-          <Row label={`카드 결제 ${item.cardQuantity}개`} value={formatWon(item.cardAmount)} />
-          <Row label={`USDC 결제 ${item.usdcQuantity}개`} value={formatWon(item.usdcAmount)} />
-          <Row label="결제 총액 (상품 금액)" value={formatWon(total)} />
-          <Row label="수수료 10%" value={`−${formatWon(fee)}`} />
-          <Row label="정산 금액" value={formatWon(total - fee)} bold />
+          <Row label="카드 결제" value={formatWon(item.cardAmount)} />
+          <Row label="USDC 결제" value={formatWon(item.usdcAmount)} />
+          <Row label="결제 총액 (상품 금액)" value={formatWon(item.grossAmount)} />
+          <Row label={`수수료 ${feePercent}%`} value={`−${formatWon(item.feeAmount)}`} />
+          <Row label="정산 금액" value={formatWon(item.netAmount)} bold />
         </View>
         <Text className="mt-3 text-[12px] text-sub">
           배송비와 관세·세금은 정산 금액에 들어가지 않아요
@@ -65,7 +68,8 @@ export default function ArtistSettlementDetail() {
                 <View>
                   <Text className="font-medium text-[15px]">계좌 입금 · 관리자 처리</Text>
                   <Text className="mt-0.5 text-[13px] text-sub">
-                    {item.bankPaid.date} · {payout.bank.name} •••• {payout.bank.last4}
+                    {item.bankPaid.date}
+                    {item.bankLabel ? ` · ${item.bankLabel}` : ""}
                   </Text>
                 </View>
                 <Text className="font-bold text-[15px]">{formatWon(item.bankPaid.amount)}</Text>
@@ -75,9 +79,7 @@ export default function ArtistSettlementDetail() {
               <View className="mt-5 flex-row items-center justify-between">
                 <View>
                   <Text className="font-medium text-[15px]">USDC 자동 지급 · 테스트넷</Text>
-                  <Text className="mt-0.5 text-[13px] text-sub">
-                    {item.usdcPaid.date} · {payout.wallet.address}
-                  </Text>
+                  <Text className="mt-0.5 text-[13px] text-sub">{item.usdcPaid.date}</Text>
                 </View>
                 <Text className="font-bold text-[15px]">{item.usdcPaid.amount}</Text>
               </View>

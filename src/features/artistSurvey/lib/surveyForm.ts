@@ -44,6 +44,8 @@ export const tierErrors = (tiers: TierDraft[]) =>
 export const isSurveyDraftValid = (draft: SurveyFormDraft) =>
   draft.photos.length > 0 &&
   draft.title.trim().length > 0 &&
+  // 제목은 100자까지 (서버 검증과 같음)
+  draft.title.trim().length <= 100 &&
   draft.goodsType !== undefined &&
   draft.tiers.every((tier) => Number(tier.quantity) > 0 && Number(tier.price) > 0) &&
   tierErrors(draft.tiers).every((error) => !error) &&

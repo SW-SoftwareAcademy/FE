@@ -2,12 +2,10 @@ import { useState } from "react";
 import { Pressable, View } from "react-native";
 import { GOODS_TYPE_LABEL } from "@/features/artist/constants";
 import type { GoodsType } from "@/features/artist/types";
-import { filterStudioShips } from "@/features/studio/api/studioApi";
 import { STUDIO_STATUS_LABEL } from "@/features/studio/constants";
 import {
   EMPTY_STUDIO_FILTER,
   type StudioFilter,
-  type StudioShip,
   type StudioShipStatus,
 } from "@/features/studio/types";
 import BottomSheet from "@/shared/components/ui/BottomSheet";
@@ -18,23 +16,20 @@ import Text from "@/shared/components/ui/Text";
 interface StudioFilterSheetProps {
   visible: boolean;
   value: StudioFilter;
-  ships: StudioShip[];
   onClose: () => void;
   onApply: (filter: StudioFilter) => void;
 }
 
-const toggle = <T,>(list: T[], item: T) =>
-  list.includes(item) ? list.filter((value) => value !== item) : [...list, item];
+// 서버 필터는 상태·굿즈 종류를 하나씩만 받아 각각 하나만 고른다
+const toggle = <T,>(list: T[], item: T) => (list.includes(item) ? [] : [item]);
 
 export default function StudioFilterSheet({
   visible,
   value,
-  ships,
   onClose,
   onApply,
 }: StudioFilterSheetProps) {
   const [draft, setDraft] = useState<StudioFilter>(value);
-  const count = filterStudioShips(ships, { filter: draft }).length;
 
   return (
     <BottomSheet visible={visible} onClose={onClose}>
@@ -75,9 +70,8 @@ export default function StudioFilterSheet({
         </View>
       </View>
       <Button
-        label={`공동제작 ${count}개 보기`}
+        label="공동제작 보기"
         className="mt-10"
-        disabled={count === 0}
         onPress={() => {
           onApply(draft);
           onClose();

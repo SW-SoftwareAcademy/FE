@@ -6,10 +6,8 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { GOODS_TYPE_LABEL } from "@/features/artist/constants";
 import type { GoodsType } from "@/features/artist/types";
 import { onlyDigits, withComma } from "@/features/artistSurvey/lib/surveyForm";
-import {
-  useArtistSurvey,
-  useArtistSurveyStore,
-} from "@/features/artistSurvey/store/artistSurveyStore";
+import useArtistSurvey from "@/features/artistSurvey/hooks/useArtistSurvey";
+import type { ArtistSurvey } from "@/features/artistSurvey/types";
 import { toApproxUsd } from "@/features/coproduction/lib/boardingEstimate";
 import { toRegisterPlan } from "@/features/guide/lib/toRegisterPlan";
 import { useGuideRecord } from "@/features/guide/store/guideStore";
@@ -32,6 +30,7 @@ import {
   targetHint,
   validateShipDraft,
 } from "@/features/shipRegister/lib/shipForm";
+import useRegisterShip from "@/features/shipRegister/hooks/useRegisterShip";
 import {
   useShipPreviewStore,
   useShipRegisterStore,
@@ -43,6 +42,7 @@ import type {
   ShipDraft,
   ShipDraftErrorKey,
 } from "@/features/shipRegister/types";
+import { getApiErrorMessage } from "@/shared/api/apiError";
 import BackHeader, { goBack } from "@/shared/components/layout/BackHeader";
 import Button from "@/shared/components/ui/Button";
 import Chip from "@/shared/components/ui/Chip";
@@ -50,13 +50,13 @@ import ConfirmDialog from "@/shared/components/ui/ConfirmDialog";
 import DatePickerSheet, {
   formatDateKey,
   fromDateKey,
-  toDateKey,
   tomorrowKey,
 } from "@/shared/components/ui/DatePickerSheet";
 import { FormInput, FormSection } from "@/shared/components/ui/FormSection";
 import PhotoPicker from "@/shared/components/ui/PhotoPicker";
 import Text from "@/shared/components/ui/Text";
 import { COUNTRY_LABEL } from "@/shared/constants/country";
+import { useToastStore } from "@/shared/stores/toastStore";
 import { colors } from "@/shared/theme/colors";
 
 const INTRO_LANGS: IntroLang[] = ["ko", "ja", "en"];
@@ -85,12 +85,20 @@ function SummaryRow({ label, value }: { label: string; value: string }) {
   );
 }
 
+// 수요조사에서 열면 조사 결과를 받은 뒤 폼을 채운다
 export default function ArtistShipNew() {
   const { surveyId, planId } = useLocalSearchParams<{ surveyId?: string; planId?: string }>();
-  const survey = useArtistSurvey(surveyId);
+  const { data: survey, isPending } = useArtistSurvey(surveyId);
+
+  if (surveyId && isPending) return <SafeAreaView className="flex-1 bg-paper" />;
+  return <ShipNewForm survey={survey} planId={planId} />;
+}
+
+function ShipNewForm({ survey, planId }: { survey?: ArtistSurvey; planId?: string }) {
   const planRecord = useGuideRecord(planId);
-  const convertSurvey = useArtistSurveyStore((state) => state.convert);
-  const register = useShipRegisterStore((state) => state.register);
+  const markPlanRegistered = useShipRegisterStore((state) => state.markPlanRegistered);
+  const registerShip = useRegisterShip();
+  const showToast = useToastStore((state) => state.show);
   const setPreviewDraft = useShipPreviewStore((state) => state.setDraft);
 
   const [initial] = useState<ShipDraft>(() =>
@@ -153,29 +161,24 @@ export default function ArtistShipNew() {
     setConfirmOpen(true);
   };
 
-  const onConfirm = () => {
-    if (!draft.goodsType || !draft.deadline) return;
-    const shipId = `ship-${Date.now()}`;
-    register(
-      {
-        id: shipId,
-        title: draft.title.trim(),
-        image: draft.photos[0],
-        goodsType: draft.goodsType,
-        price: Number(draft.price),
-        targetAmount: Number(draft.targetAmount),
-        deadline: draft.deadline,
-        createdAt: toDateKey(new Date()),
-        countries: draft.countries,
-      },
-      draft.source?.kind === "guide" ? draft.source.planId : undefined,
-    );
-    if (draft.source?.kind === "survey") convertSurvey(draft.source.surveyId);
-    setConfirmOpen(false);
-    router.replace({
-      pathname: "/artist/ship/launched",
-      params: { title: draft.title.trim(), deadline: draft.deadline, shipId },
-    });
+  const onConfirm = async () => {
+    if (!draft.goodsType || !draft.deadline || registerShip.isPending) return;
+    try {
+      const created = await registerShip.mutateAsync(draft);
+      if (draft.source?.kind === "guide") markPlanRegistered(draft.source.planId);
+      setConfirmOpen(false);
+      router.replace({
+        pathname: "/artist/ship/launched",
+        params: {
+          title: draft.title.trim(),
+          deadline: draft.deadline,
+          shipId: String(created.projectId ?? ""),
+        },
+      });
+    } catch (error) {
+      setConfirmOpen(false);
+      showToast(getApiErrorMessage(error, "공동제작을 등록하지 못했어요"));
+    }
   };
 
   const priceUsd = Number(draft.price) ? toApproxUsd(Number(draft.price)) : "USD 자동";
@@ -371,8 +374,9 @@ export default function ArtistShipNew() {
 
         <FormSection
           title="K-Story · 이 굿즈에 담긴 한국 이야기"
-          required={false}
           badge={badge("kStory")}
+          error={errors.kStory}
+          onLayout={trackY("kStory")}
         >
           <FormInput
             value={draft.kStory}
@@ -445,7 +449,7 @@ export default function ArtistShipNew() {
         visible={confirmOpen}
         title="이대로 등록할까요"
         cancelLabel="다시 확인"
-        confirmLabel="등록하기"
+        confirmLabel={registerShip.isPending ? "등록 중…" : "등록하기"}
         onCancel={() => setConfirmOpen(false)}
         onConfirm={onConfirm}
       >

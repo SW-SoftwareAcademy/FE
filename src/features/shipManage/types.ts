@@ -1,13 +1,29 @@
 import type { ArrivalCountry } from "@/features/shipRegister/types";
 import type { StudioShipStatus } from "@/features/studio/types";
 import type { SurveyTier } from "@/features/survey/types";
+import type { ImageAsset } from "@/shared/types/image";
 
 export type ManagedStatus = Exclude<StudioShipStatus, "survey">;
+
+export interface Shipment {
+  carrier: string;
+  tracking: string;
+  link: string;
+  shipped: boolean;
+}
 
 export interface ShipCountry {
   code: ArrivalCountry;
   feeLabel: string;
   receiver: string;
+  // 실제로 보낼 물류센터 주소 (서버가 안 주면 비어 있다)
+  receiverAddress?: string;
+  people: number;
+  quantity: number;
+  // 결제 완료된 발송 대상
+  shipPeople: number;
+  shipQuantity: number;
+  shipment?: Shipment;
 }
 
 export interface Passenger {
@@ -19,39 +35,40 @@ export interface Passenger {
   paid: boolean;
 }
 
+// 서버 상태 변경 동작 (관리 상세의 allowedActions)
+export type ShipAction =
+  | "EXTEND_RECRUITMENT"
+  | "EXTEND_PAYMENT"
+  | "CONFIRM_FAILURE"
+  | "START_PRODUCTION"
+  | "COMPLETE_PRODUCTION";
+
 export interface ManagedShip {
   id: string;
+  version: number;
+  title: string;
+  image: ImageAsset;
   status: ManagedStatus;
   price: number;
   maxPerPerson: number;
   targetAmount: number;
+  fundedAmount: number;
   tiers: SurveyTier[];
   countries: ShipCountry[];
-  passengers: Passenger[];
+  totalPeople: number;
+  totalQuantity: number;
+  paidPeople: number;
+  paidQuantity: number;
+  pendingPeople: number;
   deadline: string;
   paymentDueLabel?: string;
   paymentExpired?: boolean;
+  failedConfirmed?: boolean;
   launchDate?: string;
   expectedShipDate?: string;
   productionStartedAt?: string;
-}
-
-export interface Shipment {
-  carrier: string;
-  tracking: string;
-  link: string;
-  shipped: boolean;
-}
-
-export interface ShipChange {
-  status?: ManagedStatus;
-  launchDate?: string;
-  deadline?: string;
-  paymentDueLabel?: string;
-  paymentExpired?: boolean;
-  productionStartedAt?: string;
   sampleDoneAt?: string;
-  samplePhotos?: string[];
-  failedConfirmed?: boolean;
-  shipments?: Partial<Record<ArrivalCountry, Shipment>>;
+  canShip: boolean;
+  allowedActions: string[];
+  nextReminderAvailableAt?: string;
 }

@@ -13,12 +13,10 @@ export interface StudioShip {
   summary: string;
   detail: string;
   progress: number;
-  createdAt: string;
-  deadlineAt: string;
   surveyId?: string;
 }
 
-export type StudioSort = "newest" | "deadline";
+export type StudioSort = "newest";
 
 export interface StudioFilter {
   statuses: StudioShipStatus[];
@@ -43,4 +41,5 @@ export interface ReceivedProposal {
   message: string;
   status: ProposalBoxStatus;
   rejectReason?: RejectReason;
+  surveyId?: string;
 }
