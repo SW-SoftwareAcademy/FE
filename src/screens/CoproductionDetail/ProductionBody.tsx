@@ -77,7 +77,10 @@ export default function ProductionBody({
       >
         <Pressable
           onPress={() =>
-            router.push({ pathname: "/tickets/[ticketId]", params: { ticketId: item.id } })
+            router.push({
+              pathname: "/tickets/[ticketId]",
+              params: { ticketId: item.participationId ?? "" },
+            })
           }
           className="h-[52px] items-center justify-center rounded-[10px] bg-navy"
         >

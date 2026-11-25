@@ -5,17 +5,15 @@ import BoardingPassCard from "@/features/coproduction/components/BoardingPassCar
 import BoatScene from "@/features/coproduction/components/BoatScene";
 import { BOAT_SEAT_COUNT } from "@/features/coproduction/constants";
 import useCoproductionQuery from "@/features/coproduction/hooks/useCoproductionQuery";
-import useMyBoarding from "@/features/coproduction/hooks/useMyBoarding";
-import { estimateBoarding } from "@/features/coproduction/lib/boardingEstimate";
-import { findPaymentMethod } from "@/features/coproduction/store/paymentMethodStore";
+import { useBoardingStore } from "@/features/coproduction/store/boardingStore";
 import type { CoproductionDetail } from "@/features/coproduction/types";
+import { toDotDate } from "@/features/ticket/lib/ticketDate";
+import type { BoardingResponse } from "@/shared/api/generated/model";
 import BackHeader from "@/shared/components/layout/BackHeader";
 import Skeleton from "@/shared/components/ui/Skeleton";
 import Text from "@/shared/components/ui/Text";
-import { COUNTRY_LABEL, MY_COUNTRY } from "@/shared/constants/country";
+import { COUNTRY_LABEL, type CountryCode, MY_COUNTRY } from "@/shared/constants/country";
 import { shareMessage } from "@/shared/lib/share";
-
-const formatDate = (iso: string) => iso.slice(0, 10).replaceAll("-", ".");
 
 interface ResultContent {
   title: string;
@@ -27,59 +25,66 @@ interface ResultContent {
   mySeat?: number;
 }
 
-const getFilledSeats = (item: CoproductionDetail) =>
-  Math.ceil(Math.min(1, item.currentQuantity / item.goalQuantity) * BOAT_SEAT_COUNT);
+// 목표 달성은 금액 기준이라 달성률을 먼저 쓰고, 없을 때만 수량으로 채운다
+const getFilledSeats = (item: CoproductionDetail) => {
+  const ratio =
+    item.achievementRate !== undefined
+      ? item.achievementRate / 100
+      : item.goalQuantity > 0
+        ? item.currentQuantity / item.goalQuantity
+        : 0;
+  return Math.ceil(Math.min(1, ratio) * BOAT_SEAT_COUNT);
+};
 
 const getContent = (
   item: CoproductionDetail,
-  mine: ReturnType<typeof useMyBoarding>,
+  result: BoardingResponse,
   isWaitlist: boolean,
-): ResultContent | null => {
-  const countryLabel = COUNTRY_LABEL[MY_COUNTRY];
-  const quantity = item.myQuantity ?? 0;
-  const fallbackTotal = estimateBoarding(item, MY_COUNTRY, quantity, !isWaitlist)?.total ?? 0;
+): ResultContent => {
+  const countryLabel =
+    COUNTRY_LABEL[result.countryCode as CountryCode] ?? COUNTRY_LABEL[MY_COUNTRY];
+  const date = toDotDate(result.boardedAt) ?? "-";
+  const estimatedTotal = result.estimatedAmount ?? 0;
 
   if (isWaitlist) {
-    if (!mine.waitlist) return null;
-
-    const method = findPaymentMethod(mine.waitlist?.paymentMethodId);
-
     return {
-      title: `대기 ${mine.waitlist.waitNumber}번이에요`,
-      badge: `대기 ${mine.waitlist.waitNumber}`,
-      chip: `나 · 대기 ${mine.waitlist.waitNumber}번`,
-      dateLabel: `대기일 ${formatDate(mine.waitlist.waitedAt)}`,
-      estimatedTotal: mine.waitlist.estimatedTotal,
-      message:
-        method?.kind === "usdc"
-          ? "자리가 나면 바로 알려드려요\nUSDC는 24시간 안에 결제해 주세요"
-          : "자리가 나면 바로 알려드려요\n등록한 카드로 자동 결제돼요",
+      title: `대기 ${result.waitingNumber}번이에요`,
+      badge: `대기 ${result.waitingNumber}`,
+      chip: `나 · 대기 ${result.waitingNumber}번`,
+      dateLabel: `대기일 ${date}`,
+      estimatedTotal,
+      message: "자리가 나면 바로 알려드려요\n알림을 받으면 기한 안에 결제해 주세요",
     };
   }
 
-  const boatEstimate = estimateBoarding(item, MY_COUNTRY, 0);
-  if (!item.boardingNumber || !boatEstimate) return null;
-
-  const tierMessage = boatEstimate.nextTier
-    ? `${boatEstimate.nextTier.minQuantity - boatEstimate.boatQuantity}개만 더 모이면 묶음 배송비가 내려가요`
-    : `${countryLabel} 배가 가장 낮은 배송비 구간이에요`;
+  const nextTier = result.quantityToNextShippingTier;
+  const tierMessage =
+    nextTier === undefined
+      ? ""
+      : nextTier > 0
+        ? `\n${nextTier}개만 더 모이면 묶음 배송비가 내려가요`
+        : `\n${countryLabel} 배가 가장 낮은 배송비 구간이에요`;
 
   return {
     title: "탑승했어요",
-    badge: `No.${item.boardingNumber}`,
-    dateLabel: `탑승일 ${formatDate(mine.boarding?.boardedAt ?? new Date().toISOString())}`,
-    estimatedTotal: mine.boarding?.estimatedTotal ?? fallbackTotal,
-    message: `${countryLabel} 배에 ${quantity}개를 실었어요\n${tierMessage}`,
+    badge: `No.${result.boardingNumber}`,
+    dateLabel: `탑승일 ${date}`,
+    estimatedTotal,
+    message: `${countryLabel} 배에 ${result.quantity ?? 0}개를 실었어요${tierMessage}`,
     mySeat: Math.max(0, getFilledSeats(item) - 1),
   };
 };
 
-function ResultBody({ detail, isWaitlist }: { detail: CoproductionDetail; isWaitlist: boolean }) {
-  const mine = useMyBoarding(detail);
-  const { item } = mine;
-  const content = getContent(item, mine, isWaitlist);
-
-  if (!content) {
+function ResultBody({
+  item,
+  result,
+  isWaitlist,
+}: {
+  item: CoproductionDetail;
+  result: BoardingResponse | undefined;
+  isWaitlist: boolean;
+}) {
+  if (!result?.participationId) {
     return (
       <View className="flex-1 items-center justify-center">
         <Text className="text-[14px] text-sub">
@@ -88,6 +93,10 @@ function ResultBody({ detail, isWaitlist }: { detail: CoproductionDetail; isWait
       </View>
     );
   }
+
+  const content = getContent(item, result, isWaitlist);
+  const countryLabel =
+    COUNTRY_LABEL[result.countryCode as CountryCode] ?? COUNTRY_LABEL[MY_COUNTRY];
 
   return (
     <View className="flex-1 px-5">
@@ -103,8 +112,8 @@ function ResultBody({ detail, isWaitlist }: { detail: CoproductionDetail; isWait
       <View className="mt-6">
         <BoardingPassCard
           badge={content.badge}
-          title={item.title}
-          caption={`${item.artistName} 작가 · ${COUNTRY_LABEL[MY_COUNTRY]} · ${item.myQuantity ?? 0}개`}
+          title={result.projectTitle ?? item.title}
+          caption={`${result.artistName ?? item.artistName} 작가 · ${countryLabel} · ${result.quantity ?? 0}개`}
           dateLabel={content.dateLabel}
           estimatedTotal={content.estimatedTotal}
         />
@@ -121,7 +130,10 @@ function ResultBody({ detail, isWaitlist }: { detail: CoproductionDetail; isWait
       <View className="mt-auto gap-2 pb-5">
         <Pressable
           onPress={() =>
-            router.replace({ pathname: "/tickets/[ticketId]", params: { ticketId: item.id } })
+            router.replace({
+              pathname: "/tickets/[ticketId]",
+              params: { ticketId: String(result.participationId) },
+            })
           }
           className="h-[52px] items-center justify-center rounded-[10px] bg-navy"
         >
@@ -139,11 +151,17 @@ function ResultBody({ detail, isWaitlist }: { detail: CoproductionDetail; isWait
 }
 
 export default function CoproductionBoarded() {
-  const { coproductionId = "", type } = useLocalSearchParams<{
+  const {
+    coproductionId = "",
+    participationId = "",
+    type,
+  } = useLocalSearchParams<{
     coproductionId: string;
+    participationId?: string;
     type?: string;
   }>();
   const { data, isPending } = useCoproductionQuery(coproductionId);
+  const result = useBoardingStore((state) => state.results[participationId]);
 
   return (
     <SafeAreaView edges={["top", "bottom"]} className="flex-1 bg-paper">
@@ -153,7 +171,11 @@ export default function CoproductionBoarded() {
           <Skeleton height={191} radius={14} />
         </View>
       ) : data ? (
-        <ResultBody detail={data} isWaitlist={type === "waitlist"} />
+        <ResultBody
+          item={data}
+          result={result}
+          isWaitlist={type === "waitlist" || result?.type === "WAITING"}
+        />
       ) : (
         <View className="flex-1 items-center justify-center">
           <Text className="text-[14px] text-sub">공동제작을 찾을 수 없어요</Text>

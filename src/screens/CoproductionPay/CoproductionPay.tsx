@@ -4,25 +4,26 @@ import { useState } from "react";
 import { Pressable, ScrollView, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import PasskeySheet from "@/features/coproduction/components/PasskeySheet";
-import useCompletePayment from "@/features/coproduction/hooks/useCompletePayment";
 import useCoproductionQuery from "@/features/coproduction/hooks/useCoproductionQuery";
-import useMyBoarding from "@/features/coproduction/hooks/useMyBoarding";
 import {
   estimateBoarding,
   toApproxUsd,
   toUsdc,
 } from "@/features/coproduction/lib/boardingEstimate";
-import { useBoardingStore } from "@/features/coproduction/store/boardingStore";
 import { usePaymentMethodStore } from "@/features/coproduction/store/paymentMethodStore";
 import type { CoproductionDetail } from "@/features/coproduction/types";
+import { useCancelTicket } from "@/features/ticket/hooks/useTicketMutations";
+import { toServerId } from "@/features/ticket/hooks/useTicketQuery";
 import ChargeSheet from "@/features/wallet/components/ChargeSheet";
 import { CHARGE_MIN } from "@/features/wallet/constants";
+import { useWalletStore } from "@/features/wallet/store/walletStore";
 import BackHeader from "@/shared/components/layout/BackHeader";
 import ConfirmDialog from "@/shared/components/ui/ConfirmDialog";
 import Skeleton from "@/shared/components/ui/Skeleton";
 import Text from "@/shared/components/ui/Text";
 import { MY_COUNTRY } from "@/shared/constants/country";
 import { formatWon } from "@/shared/lib/currency";
+import { useToastStore } from "@/shared/stores/toastStore";
 import { colors } from "@/shared/theme/colors";
 
 function Row({ label, value, bold }: { label: string; value: string; bold?: boolean }) {
@@ -36,14 +37,26 @@ function Row({ label, value, bold }: { label: string; value: string; bold?: bool
   );
 }
 
-function PayBody({ detail }: { detail: CoproductionDetail }) {
-  const { item } = useMyBoarding(detail);
+// USDC 결제는 서버 API 범위 밖이라 지갑 내역만 남기는 목업으로 둔다
+const payWithUsdcMock = (item: CoproductionDetail, amount: number, ticketId?: string) => {
+  useWalletStore.getState().record({
+    kind: "payment",
+    title: item.title,
+    caption: `공동제작 결제 · No.${item.boardingNumber}`,
+    amount: -Number(toUsdc(amount)),
+    ticketId: ticketId ?? item.id,
+  });
+  router.back();
+};
+
+function PayBody({ detail, ticketId }: { detail: CoproductionDetail; ticketId?: string }) {
+  const item = detail;
   const wallet = usePaymentMethodStore((state) =>
     state.methods.find((method) => method.kind === "usdc"),
   );
   const [sheet, setSheet] = useState<"passkey" | "cancel" | "charge" | null>(null);
-  const cancel = useBoardingStore((state) => state.cancel);
-  const completePayment = useCompletePayment();
+  const cancel = useCancelTicket();
+  const participationId = toServerId(ticketId ?? item.participationId);
   const quantity = item.myQuantity ?? 0;
   const estimate = estimateBoarding(item, MY_COUNTRY, quantity, false);
 
@@ -156,7 +169,7 @@ function PayBody({ detail }: { detail: CoproductionDetail }) {
         onClose={() => setSheet(null)}
         onApprove={() => {
           setSheet(null);
-          completePayment(item, wallet.id, estimate.total, "payScreen");
+          payWithUsdcMock(item, estimate.total, participationId?.toString());
         }}
       />
       {sheet === "charge" && (
@@ -170,8 +183,12 @@ function PayBody({ detail }: { detail: CoproductionDetail }) {
         onCancel={() => setSheet(null)}
         onConfirm={() => {
           setSheet(null);
-          cancel(item.id);
-          router.back();
+          if (participationId === undefined) {
+            useToastStore.getState().show("뱃표 정보를 불러오지 못했어요");
+            return;
+          }
+          if (cancel.isPending) return;
+          cancel.mutate({ participationId }, { onSuccess: () => router.back() });
         }}
       />
     </View>
@@ -179,7 +196,10 @@ function PayBody({ detail }: { detail: CoproductionDetail }) {
 }
 
 export default function CoproductionPay() {
-  const { coproductionId = "" } = useLocalSearchParams<{ coproductionId: string }>();
+  const { coproductionId = "", participationId } = useLocalSearchParams<{
+    coproductionId: string;
+    participationId?: string;
+  }>();
   const { data, isPending } = useCoproductionQuery(coproductionId);
 
   return (
@@ -191,7 +211,7 @@ export default function CoproductionPay() {
           <Skeleton height={200} radius={12} />
         </View>
       ) : data ? (
-        <PayBody detail={data} />
+        <PayBody detail={data} ticketId={participationId} />
       ) : (
         <View className="flex-1 items-center justify-center">
           <Text className="text-[14px] text-sub">공동제작을 찾을 수 없어요</Text>

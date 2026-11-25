@@ -25,18 +25,20 @@ import { requireLogin } from "@/features/auth/store/loginGateStore";
 import MoreSheet from "@/features/coproduction/components/MoreSheet";
 import PriceTiers from "@/features/coproduction/components/PriceTiers";
 import useCoproductionQuery from "@/features/coproduction/hooks/useCoproductionQuery";
+import useBoard from "@/features/coproduction/hooks/useBoard";
 import useLikeProject from "@/features/coproduction/hooks/useLikeProject";
-import useMyBoarding from "@/features/coproduction/hooks/useMyBoarding";
 import {
   PRODUCTION_STATUSES,
   canShipToMe,
   isProductionStatus,
   isRecruitClosed,
 } from "@/features/coproduction/lib/status";
-import { useBoardingStore } from "@/features/coproduction/store/boardingStore";
+import { findPaymentMethod } from "@/features/coproduction/store/paymentMethodStore";
 import type { CoproductionDetail as Detail } from "@/features/coproduction/types";
 import FollowButton from "@/features/follow/components/FollowButton";
 import { getApiErrorMessage } from "@/shared/api/apiError";
+import { useCancelTicket } from "@/features/ticket/hooks/useTicketMutations";
+import type { BoardingResponse } from "@/shared/api/generated/model";
 import BackHeader from "@/shared/components/layout/BackHeader";
 import Avatar from "@/shared/components/ui/Avatar";
 import ConfirmDialog from "@/shared/components/ui/ConfirmDialog";
@@ -45,6 +47,7 @@ import Text from "@/shared/components/ui/Text";
 import { COUNTRY_LABEL, MY_COUNTRY } from "@/shared/constants/country";
 import { shareMessage } from "@/shared/lib/share";
 import { useSessionStore } from "@/shared/stores/sessionStore";
+import { useToastStore } from "@/shared/stores/toastStore";
 import { colors } from "@/shared/theme/colors";
 import ClosedBody from "@/screens/CoproductionDetail/ClosedBody";
 import PaymentExpiredBody from "@/screens/CoproductionDetail/PaymentExpiredBody";
@@ -114,7 +117,7 @@ function BottomBar({ item, isGuest }: { item: Detail; isGuest: boolean }) {
   const [sheet, setSheet] = useState<SheetKind | null>(null);
   const [sheetKey, setSheetKey] = useState(0);
   const isLoggedIn = useSessionStore((state) => state.isLoggedIn) && !isGuest;
-  const { board, cancel, joinWaitlist, leaveWaitlist } = useBoardingStore();
+  const cancel = useCancelTicket();
   const blocked = !canShipToMe(item);
   const closeSheet = () => setSheet(null);
   const share = () => shareMessage(`JOGAKBO 공동제작 · ${item.title} 같이 타요`);
@@ -132,38 +135,36 @@ function BottomBar({ item, isGuest }: { item: Detail; isGuest: boolean }) {
   });
   const showIcons = !blocked && !cta.cancel && !cta.withShare;
 
-  const showResult = (type?: "waitlist") => {
+  const showResult = (result: BoardingResponse) => {
     closeSheet();
+    const params = {
+      coproductionId: item.id,
+      participationId: String(result.participationId),
+    };
     router.push({
       pathname: "/coproductions/boarded/[coproductionId]",
-      params: type ? { coproductionId: item.id, type } : { coproductionId: item.id },
+      params: result.type === "WAITING" ? { ...params, type: "waitlist" } : params,
     });
   };
+  const { board } = useBoard(showResult);
 
-  const handleConfirm = (input: BoardingInput) => {
-    const base = {
+  const handleConfirm = (input: BoardingInput) =>
+    board({
+      coproductionId: item.id,
       quantity: input.quantity,
-      countryCode: MY_COUNTRY,
-      paymentMethodId: input.paymentMethodId,
-      estimatedTotal: input.estimatedTotal,
-    };
+      methodKind: findPaymentMethod(input.paymentMethodId)?.kind ?? "card",
+    });
 
-    if (sheet === "waitlist") {
-      joinWaitlist(item.id, {
-        ...base,
-        waitNumber: (item.waitingCount ?? 0) + 1,
-        waitedAt: new Date().toISOString(),
-      });
-      showResult("waitlist");
+  // 결제 전 탑승·대기 취소
+  const cancelMine = () => {
+    closeSheet();
+    if (cancel.isPending) return;
+    const participationId = Number(item.participationId);
+    if (!Number.isInteger(participationId) || participationId <= 0) {
+      useToastStore.getState().show("뱃표 정보를 불러오지 못했어요");
       return;
     }
-
-    board(item.id, {
-      ...base,
-      boardingNumber: item.participantCount + 1,
-      boardedAt: new Date().toISOString(),
-    });
-    showResult();
+    cancel.mutate({ participationId });
   };
 
   return (
@@ -268,10 +269,7 @@ function BottomBar({ item, isGuest }: { item: Detail; isGuest: boolean }) {
         description={"결제 전까지는 언제든\n다시 탑승할 수 있어요"}
         confirmLabel="탑승 취소하기"
         onCancel={closeSheet}
-        onConfirm={() => {
-          cancel(item.id);
-          closeSheet();
-        }}
+        onConfirm={cancelMine}
       />
       <ConfirmDialog
         visible={sheet === "cancelWaitlist"}
@@ -279,10 +277,7 @@ function BottomBar({ item, isGuest }: { item: Detail; isGuest: boolean }) {
         description={"결제 기한 안에는 언제든\n다시 대기할 수 있어요"}
         confirmLabel="대기 취소하기"
         onCancel={closeSheet}
-        onConfirm={() => {
-          leaveWaitlist(item.id);
-          closeSheet();
-        }}
+        onConfirm={cancelMine}
       />
     </View>
   );
@@ -457,7 +452,7 @@ function DetailSwitch({
   paymentParam?: string;
   stageParam?: string;
 }) {
-  const { item, boarding, payment } = useMyBoarding(detail);
+  const item = detail;
 
   // 내려간 배는 서버가 최소 정보만 주므로 탑승 여부와 상관없이 안내 화면을 보여 준다
   if (item.closed === "removed" || (item.closed && item.boardingNumber)) {
@@ -475,10 +470,8 @@ function DetailSwitch({
     return (
       <PaymentPendingBody
         item={item}
-        defaultMethodId={boarding?.paymentMethodId}
         methodsParam={methodsParam}
         cardFailed={paymentParam === "failed"}
-        payment={payment}
       />
     );
   }

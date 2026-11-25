@@ -8,26 +8,23 @@ import PaySheet from "@/features/coproduction/components/PaySheet";
 import PaymentBoatCard from "@/features/coproduction/components/PaymentBoatCard";
 import PaymentHeader from "@/features/coproduction/components/PaymentHeader";
 import PaymentItemSummary from "@/features/coproduction/components/PaymentItemSummary";
-import useCompletePayment from "@/features/coproduction/hooks/useCompletePayment";
 import { CARD_ID } from "@/features/coproduction/api/paymentMethodMock";
 import { estimateBoarding } from "@/features/coproduction/lib/boardingEstimate";
-import { type Payment, useBoardingStore } from "@/features/coproduction/store/boardingStore";
 import {
   findPaymentMethod,
   usePaymentMethodStore,
 } from "@/features/coproduction/store/paymentMethodStore";
-import type {
-  CoproductionDetail,
-  PaymentMethod,
-  PaymentMethodId,
-} from "@/features/coproduction/types";
+import type { CoproductionDetail, PaymentMethod } from "@/features/coproduction/types";
 import WalletCreateSheet from "@/features/paymentMethod/components/WalletCreateSheet";
 import useAddPaymentMethod from "@/features/paymentMethod/hooks/useAddPaymentMethod";
+import { useCancelTicket } from "@/features/ticket/hooks/useTicketMutations";
+import { toServerId } from "@/features/ticket/hooks/useTicketQuery";
 import ConfirmDialog from "@/shared/components/ui/ConfirmDialog";
 import Text from "@/shared/components/ui/Text";
 import { MY_COUNTRY } from "@/shared/constants/country";
 import { formatWon } from "@/shared/lib/currency";
 import { shareMessage } from "@/shared/lib/share";
+import { useToastStore } from "@/shared/stores/toastStore";
 import { colors } from "@/shared/theme/colors";
 
 const PASSENGER = require("@/assets/images/made/detail/boat/passenger-1.webp");
@@ -40,24 +37,23 @@ const METHODS_PARAM: Record<string, PaymentMethod["kind"][]> = {
 
 interface PaymentPendingBodyProps {
   item: CoproductionDetail;
-  defaultMethodId?: PaymentMethodId;
   methodsParam?: string;
   cardFailed?: boolean;
-  payment?: Payment | null;
 }
+
+const showTicketMissing = () => useToastStore.getState().show("뱃표 정보를 불러오지 못했어요");
 
 export default function PaymentPendingBody({
   item,
-  defaultMethodId,
   methodsParam,
   cardFailed: cardFailedParam = false,
-  payment,
 }: PaymentPendingBodyProps) {
   const [sheet, setSheet] = useState<"pay" | "cancel" | null>(null);
   const [sheetKey, setSheetKey] = useState(0);
   const { methods, defaultCardId, keepOnly } = usePaymentMethodStore();
-  const cancel = useBoardingStore((state) => state.cancel);
-  const completePayment = useCompletePayment();
+  const cancel = useCancelTicket();
+  const participationId = toServerId(item.participationId);
+  const payment = item.myPayment;
   const quantity = item.myQuantity ?? 0;
   const amount = estimateBoarding(item, MY_COUNTRY, quantity, false)?.total ?? 0;
   const cardFailed = cardFailedParam && !item.myPaid;
@@ -67,7 +63,7 @@ export default function PaymentPendingBody({
     setSheet("pay");
   }, []);
   const addMethod = useAddPaymentMethod(openPaySheet);
-  const paidMethod = findPaymentMethod(payment?.paymentMethodId);
+  const paidMethod = payment ? { kind: payment.methodKind } : undefined;
 
   useEffect(() => {
     const kinds = methodsParam ? METHODS_PARAM[methodsParam] : undefined;
@@ -111,7 +107,7 @@ export default function PaymentPendingBody({
             <MyTicketCard
               boardingNumber={item.boardingNumber}
               amount={amount}
-              badge={`${paidMethod?.kind === "usdc" ? "USDC 결제" : "카드 자동 결제"}${
+              badge={`${paidMethod?.kind === "usdc" ? "USDC 결제" : "카드 결제"}${
                 payment ? ` · ${formatShortDate(payment.paidAt)}` : ""
               }`}
             />
@@ -128,7 +124,7 @@ export default function PaymentPendingBody({
                 {item.myPaid
                   ? `No.${item.boardingNumber} · 모두 결제하면 배가 출항해요`
                   : cardFailed
-                    ? "12시간마다 다시 결제를 시도해요\n기한이 지나면 대기 1번에게 넘어가요"
+                    ? "기한 안에 다시 결제해 주세요\n기한이 지나면 대기 1번에게 넘어가요"
                     : `No.${item.boardingNumber} · 기한 안에 결제하지 않으면\n자리가 대기 1번에게 넘어가요`}
               </Text>
             </View>
@@ -175,20 +171,27 @@ export default function PaymentPendingBody({
         visible={sheet === "pay"}
         amount={amount}
         methods={methods}
-        defaultMethodId={defaultMethodId ?? defaultCardId}
+        defaultMethodId={defaultCardId}
         failedMethodId={cardFailed ? CARD_ID : undefined}
         onClose={closeSheet}
         onPay={(paymentMethodId) => {
           closeSheet();
+          if (participationId === undefined) {
+            showTicketMissing();
+            return;
+          }
           const method = findPaymentMethod(paymentMethodId);
           if (method?.kind === "usdc") {
             router.push({
               pathname: "/coproductions/pay/[coproductionId]",
-              params: { coproductionId: item.id },
+              params: { coproductionId: item.id, participationId: String(participationId) },
             });
             return;
           }
-          completePayment(item, paymentMethodId, amount, "detail");
+          router.push({
+            pathname: "/tickets/pay/[ticketId]",
+            params: { ticketId: String(participationId) },
+          });
         }}
         onCreate={(kind) => {
           closeSheet();
@@ -203,8 +206,9 @@ export default function PaymentPendingBody({
         confirmLabel="탑승 취소하기"
         onCancel={closeSheet}
         onConfirm={() => {
-          cancel(item.id);
           closeSheet();
+          if (participationId === undefined) showTicketMissing();
+          else if (!cancel.isPending) cancel.mutate({ participationId });
         }}
       />
     </View>

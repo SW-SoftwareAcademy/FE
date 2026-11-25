@@ -1,6 +1,6 @@
 import { router, useLocalSearchParams } from "expo-router";
-import { useState } from "react";
-import { ScrollView, View } from "react-native";
+import { type ReactNode, useState } from "react";
+import { type NativeScrollEvent, ScrollView, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import GuestPrompt from "@/features/auth/components/GuestPrompt";
 import { useUnreadNotificationCount } from "@/features/notification/store/notificationListStore";
@@ -14,13 +14,16 @@ import {
 } from "@/features/ticket/constants";
 import PaymentDueBanner from "@/features/ticket/components/PaymentDueBanner";
 import TicketCard from "@/features/ticket/components/TicketCard";
-import useMyTickets from "@/features/ticket/hooks/useMyTickets";
+import { useMyTicketList } from "@/features/ticket/hooks/useMyTickets";
+import { toRemainingLabel } from "@/features/ticket/lib/ticketDate";
 import type {
+  ActiveTicketGroup,
   ActiveTicketStatus,
   PastTicketGroup,
   PastTicketStatus,
   Ticket,
   TicketFilter,
+  TicketTab,
 } from "@/features/ticket/types";
 import MainHeader from "@/shared/components/layout/MainHeader";
 import TopTabs from "@/shared/components/layout/TopTabs";
@@ -35,18 +38,46 @@ import { useSessionStore } from "@/shared/stores/sessionStore";
 const emptyMagpieBoat = require("@/assets/images/made/list/empty-magpie-boat.webp");
 
 type ActiveTicket = Ticket & { status: ActiveTicketStatus };
-type TabKey = "active" | "past";
 
 const TABS = [
   { key: "active", label: "진행 중" },
   { key: "past", label: "지난 뱃표" },
 ] as const;
 
+const LOAD_MORE_OFFSET = 240;
+
 const isActive = (ticket: Ticket): ticket is ActiveTicket =>
   (ACTIVE_STATUS_ORDER as string[]).includes(ticket.status);
 
-const openTicket = (ticket: Ticket) =>
-  router.push({ pathname: "/tickets/[ticketId]", params: { ticketId: ticket.id } });
+const openTicket = (ticketId: string) =>
+  router.push({ pathname: "/tickets/[ticketId]", params: { ticketId } });
+
+// 바닥 근처까지 내리면 다음 페이지
+const isNearBottom = ({ layoutMeasurement, contentOffset, contentSize }: NativeScrollEvent) =>
+  layoutMeasurement.height + contentOffset.y >= contentSize.height - LOAD_MORE_OFFSET;
+
+type TicketList = ReturnType<typeof useMyTicketList>;
+
+function TicketScroll({ list, children }: { list: TicketList; children: ReactNode }) {
+  const loadMore = () => {
+    if (list.hasNextPage && !list.isFetchingNextPage) list.fetchNextPage();
+  };
+
+  return (
+    <ScrollView
+      contentContainerStyle={{ paddingBottom: TAB_BAR_HEIGHT + 24 }}
+      scrollEventThrottle={200}
+      onScroll={({ nativeEvent }) => isNearBottom(nativeEvent) && loadMore()}
+    >
+      {children}
+      {list.isFetchingNextPage && (
+        <View className="px-5 pt-3">
+          <Skeleton height={116} radius={14} />
+        </View>
+      )}
+    </ScrollView>
+  );
+}
 
 function TicketSkeleton() {
   return (
@@ -56,6 +87,22 @@ function TicketSkeleton() {
       {[0, 1, 2].map((index) => (
         <Skeleton key={index} height={116} radius={14} />
       ))}
+    </View>
+  );
+}
+
+function ErrorState({ onRetry }: { onRetry: () => void }) {
+  return (
+    <View className="items-center px-5 pt-14">
+      <View className="h-[120px] w-[120px] rounded-full bg-[#E8E2D6]" />
+      <Text className="mt-6 font-bold text-[17px]">뱃표를 불러오지 못했어요</Text>
+      <Text className="mt-1.5 text-[13px] text-sub">인터넷 연결을 확인하고 다시 시도해 주세요</Text>
+      <Button
+        label="다시 시도"
+        variant="outline"
+        className="mt-6 h-11 w-[152px]"
+        onPress={onRetry}
+      />
     </View>
   );
 }
@@ -89,13 +136,12 @@ const PAST_FILTERS: { key: PastFilter; label: string }[] = [
   { key: "ended", label: PAST_GROUP_LABEL.ended },
 ];
 
-function PastTickets({ tickets }: { tickets: Ticket[] }) {
+function PastTickets({ list }: { list: TicketList }) {
   const [filter, setFilter] = useState<PastFilter>("all");
-  const visible = [...tickets]
-    .sort((a, b) => (b.meta.endedAt ?? "").localeCompare(a.meta.endedAt ?? ""))
-    .filter(
-      (ticket) => filter === "all" || PAST_GROUP_OF[ticket.status as PastTicketStatus] === filter,
-    );
+  const { tickets } = list;
+  const visible = tickets.filter(
+    (ticket) => filter === "all" || PAST_GROUP_OF[ticket.status as PastTicketStatus] === filter,
+  );
 
   if (tickets.length === 0) {
     return (
@@ -112,7 +158,7 @@ function PastTickets({ tickets }: { tickets: Ticket[] }) {
   }
 
   return (
-    <ScrollView contentContainerStyle={{ paddingBottom: TAB_BAR_HEIGHT + 24 }}>
+    <TicketScroll list={list}>
       <ScrollView
         horizontal
         showsHorizontalScrollIndicator={false}
@@ -124,15 +170,16 @@ function PastTickets({ tickets }: { tickets: Ticket[] }) {
       </ScrollView>
       <View className="gap-3 px-5 pt-5">
         {visible.map((ticket) => (
-          <TicketCard key={ticket.id} ticket={ticket} onPress={() => openTicket(ticket)} />
+          <TicketCard key={ticket.id} ticket={ticket} onPress={() => openTicket(ticket.id)} />
         ))}
       </View>
-    </ScrollView>
+    </TicketScroll>
   );
 }
 
-function ActiveTickets({ tickets }: { tickets: ActiveTicket[] }) {
+function ActiveTickets({ list }: { list: TicketList }) {
   const [filter, setFilter] = useState<TicketFilter>("all");
+  const tickets = list.tickets.filter(isActive);
   const groups = ACTIVE_GROUP_ORDER.map((group) => ({
     group,
     items: tickets
@@ -141,20 +188,33 @@ function ActiveTickets({ tickets }: { tickets: ActiveTicket[] }) {
         (a, b) => ACTIVE_STATUS_ORDER.indexOf(a.status) - ACTIVE_STATUS_ORDER.indexOf(b.status),
       ),
   })).filter((entry) => entry.items.length > 0);
-  const paymentDue = tickets.filter((ticket) => ticket.status === "paymentDue");
   const visibleGroups =
     filter === "all" ? groups : groups.filter((entry) => entry.group === filter);
+
+  // 칩 개수는 아직 안 불러온 페이지까지 포함한 서버 집계를 우선한다
+  const groupCount = (group: ActiveTicketGroup, loaded: number) => {
+    const statuses = ACTIVE_STATUS_ORDER.filter((status) => ACTIVE_GROUP_OF[status] === group);
+    const counted = statuses.reduce((sum, status) => sum + (list.counts[status] ?? 0), 0);
+    return Math.max(counted, loaded);
+  };
+  const totalCount = Math.max(
+    tickets.length,
+    ACTIVE_STATUS_ORDER.reduce((sum, status) => sum + (list.counts[status] ?? 0), 0),
+  );
+  const pending = list.pendingPayment;
+  const pendingCount = pending?.count ?? 0;
+  const pendingRemaining = toRemainingLabel(pending?.nearestDeadline);
 
   if (tickets.length === 0) return <EmptyTickets />;
 
   return (
-    <ScrollView contentContainerStyle={{ paddingBottom: TAB_BAR_HEIGHT + 24 }}>
-      {paymentDue.length > 0 && (
+    <TicketScroll list={list}>
+      {pendingCount > 0 && pending?.participationId !== undefined && (
         <View className="px-5 pt-5">
           <PaymentDueBanner
-            count={paymentDue.length}
-            remainingLabel={paymentDue[0].item.remainingLabel}
-            onPress={() => openTicket(paymentDue[0])}
+            count={pendingCount}
+            remainingLabel={pendingRemaining ?? "-"}
+            onPress={() => openTicket(String(pending.participationId))}
           />
         </View>
       )}
@@ -164,14 +224,14 @@ function ActiveTickets({ tickets }: { tickets: ActiveTicket[] }) {
         contentContainerClassName="gap-2 px-5 pt-3"
       >
         <Chip
-          label={`전체 ${tickets.length}`}
+          label={`전체 ${totalCount}`}
           selected={filter === "all"}
           onPress={() => setFilter("all")}
         />
         {groups.map((entry) => (
           <Chip
             key={entry.group}
-            label={`${ACTIVE_GROUP_LABEL[entry.group]} ${entry.items.length}`}
+            label={`${ACTIVE_GROUP_LABEL[entry.group]} ${groupCount(entry.group, entry.items.length)}`}
             selected={filter === entry.group}
             onPress={() => setFilter(entry.group)}
           />
@@ -183,27 +243,35 @@ function ActiveTickets({ tickets }: { tickets: ActiveTicket[] }) {
             {filter === "all" && (
               <Text className="font-bold text-[17px]">
                 {ACTIVE_GROUP_LABEL[entry.group]}{" "}
-                <Text className="font-bold text-[17px] text-navy">{entry.items.length}</Text>
+                <Text className="font-bold text-[17px] text-navy">
+                  {groupCount(entry.group, entry.items.length)}
+                </Text>
               </Text>
             )}
             {entry.items.map((ticket) => (
-              <TicketCard key={ticket.id} ticket={ticket} onPress={() => openTicket(ticket)} />
+              <TicketCard key={ticket.id} ticket={ticket} onPress={() => openTicket(ticket.id)} />
             ))}
           </View>
         ))}
       </View>
-    </ScrollView>
+    </TicketScroll>
   );
 }
 
+function TabBody({ tab }: { tab: TicketTab }) {
+  const list = useMyTicketList(tab);
+
+  if (list.isError) return <ErrorState onRetry={() => list.refetch()} />;
+  if (list.isPending) return <TicketSkeleton />;
+
+  return tab === "active" ? <ActiveTickets list={list} /> : <PastTickets list={list} />;
+}
+
 export default function MyTickets() {
-  const { mockEmpty, tab: tabParam } = useLocalSearchParams<{ mockEmpty?: string; tab?: string }>();
-  const [tab, setTab] = useState<TabKey>(tabParam === "past" ? "past" : "active");
-  const { tickets, isPending } = useMyTickets();
+  const { tab: tabParam } = useLocalSearchParams<{ tab?: string }>();
+  const [tab, setTab] = useState<TicketTab>(tabParam === "past" ? "past" : "active");
   const unreadCount = useUnreadNotificationCount();
   const isLoggedIn = useSessionStore((state) => state.isLoggedIn);
-  const active = mockEmpty === "1" ? [] : tickets.filter(isActive);
-  const past = mockEmpty === "1" ? [] : tickets.filter((ticket) => !isActive(ticket));
 
   return (
     <SafeAreaView edges={["top"]} className="flex-1 bg-paper">
@@ -222,17 +290,11 @@ export default function MyTickets() {
         <>
           <TopTabs tabs={TABS} activeKey={tab} onChange={setTab} />
           <View className="h-1 bg-line" />
+          <View className="flex-1">
+            <TabBody key={tab} tab={tab} />
+          </View>
         </>
       )}
-      <View className={isLoggedIn ? "flex-1" : "hidden"}>
-        {isPending ? (
-          <TicketSkeleton />
-        ) : tab === "active" ? (
-          <ActiveTickets tickets={active} />
-        ) : (
-          <PastTickets tickets={past} />
-        )}
-      </View>
     </SafeAreaView>
   );
 }

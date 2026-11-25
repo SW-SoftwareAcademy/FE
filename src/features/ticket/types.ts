@@ -1,4 +1,5 @@
-import type { CoproductionDetail } from "@/features/coproduction/types";
+import type { ClosedReason, CoproductionStatus } from "@/features/coproduction/types";
+import type { ImageAsset } from "@/shared/types/image";
 
 export type ActiveTicketStatus =
   "boarding" | "paymentDue" | "waiting" | "awaitingLaunch" | "launched";
@@ -13,6 +14,8 @@ export type PastTicketGroup = "received" | "ended";
 
 export type TicketFilter = "all" | ActiveTicketGroup;
 
+export type TicketTab = "active" | "past";
+
 export type TicketStepKey =
   "boarded" | "goal" | "paid" | "launched" | "producing" | "shippedOut" | "arrived" | "delivering";
 
@@ -21,25 +24,64 @@ export interface TicketMeta {
   option?: string;
   deadlineLabel?: string;
   steps?: Partial<Record<TicketStepKey, string>>;
+  // 서버 타임라인의 지금 단계 (없으면 뱃표 상태로 추정)
+  currentStep?: TicketStepKey;
   departedLabel?: string;
   carrier?: string;
   trackingNumber?: string;
+  trackingUrl?: string;
   endedAt?: string;
+  progressNote?: string;
+  // 발송 완료라 수령 확인을 할 수 있는지
+  canConfirmReceipt?: boolean;
+}
+
+// 뱃표 화면에서 쓰는 공동제작 정보 (서버 뱃표 응답에 있는 값만)
+export interface TicketItem {
+  id: string;
+  title: string;
+  artistId: string;
+  artistName: string;
+  // 썸네일이 없으면 빈 값 (배경색만 보인다)
+  image: ImageAsset;
+  imageFit: "cover" | "contain";
+  status: CoproductionStatus;
+  closed?: ClosedReason;
+  boardingNumber?: number;
+  waitNumber?: number;
+  myQuantity?: number;
+  currentQuantity?: number;
+  goalQuantity?: number;
+  daysLeft?: number;
+  remainingLabel?: string;
+  paidPeople?: number;
+  totalPeople?: number;
+}
+
+export interface TicketAmounts {
+  goods: number;
+  bundleFee: number;
+  tierQuantity?: number;
+  domesticFee: number;
+  tax: number;
+  total: number;
+  totalUsd?: number;
+}
+
+export interface TicketPaymentInfo {
+  paymentId?: number;
+  method?: "card" | "usdc";
+  paidAt?: string;
 }
 
 export interface Ticket {
+  // 탑승 ID (participationId)
   id: string;
   status: TicketStatus;
-  item: CoproductionDetail;
+  item: TicketItem;
   meta: TicketMeta;
-}
-
-export interface PastTicketSource {
-  id: string;
-  coproductionId: string;
-  status: PastTicketStatus;
-  boardingNumber?: number;
-  waitNumber?: number;
-  quantity: number;
-  meta: TicketMeta;
+  paymentAmount?: number;
+  refundAmount?: number;
+  amounts?: TicketAmounts;
+  payment?: TicketPaymentInfo;
 }
