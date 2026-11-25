@@ -11,7 +11,7 @@ export interface ProposalArtwork {
 export interface SendProposalRequest {
   artistId: string;
   goodsType: GoodsType;
-  artworkId: string;
+  artworkId?: string;
   message: string;
   priceRange?: PriceRange;
 }

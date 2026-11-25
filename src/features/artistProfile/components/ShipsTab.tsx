@@ -8,14 +8,25 @@ import type { Survey } from "@/features/survey/types";
 import Chip from "@/shared/components/ui/Chip";
 import Text from "@/shared/components/ui/Text";
 
-type ShipFilter = ShipStatus | "survey";
+type ShipFilter = "survey" | "upcoming" | "sailing" | "completed";
+
+// 칩마다 묶는 배 상태 (서버 status 필터의 UPCOMING·SAILING·COMPLETED 와 같은 기준)
+// 실패한 배는 변환 단계에서 빠지므로 출항 완료에는 발송 완료만 남는다
+const FILTER_STATUSES: Record<Exclude<ShipFilter, "survey">, ShipStatus[]> = {
+  upcoming: ["recruiting", "paying"],
+  sailing: ["producing"],
+  completed: ["shipped"],
+};
 
 const FILTERS: { key: ShipFilter; label: string }[] = [
-  { key: "survey", label: "수요조사 중" },
-  { key: "recruiting", label: "모집 중" },
-  { key: "paying", label: "결제 진행 중" },
-  { key: "closed", label: "모집 마감" },
+  { key: "survey", label: "수요조사" },
+  { key: "upcoming", label: "출항 예정" },
+  { key: "sailing", label: "출항중" },
+  { key: "completed", label: "출항 완료" },
 ];
+
+const inFilter = (ship: ArtistShip, filter: Exclude<ShipFilter, "survey">) =>
+  FILTER_STATUSES[filter].includes(ship.status);
 
 function NextShipNotice() {
   return (
@@ -43,11 +54,11 @@ export default function ShipsTab({ ships, surveys }: { ships: ArtistShip[]; surv
   const [filter, setFilter] = useState<ShipFilter>(
     () =>
       FILTERS.find(({ key }) =>
-        key === "survey" ? surveys.length > 0 : ships.some((ship) => ship.status === key),
-      )?.key ?? "recruiting",
+        key === "survey" ? surveys.length > 0 : ships.some((ship) => inFilter(ship, key)),
+      )?.key ?? "upcoming",
   );
-  const visible = ships.filter((ship) => ship.status === filter);
-  const completed = ships.filter((ship) => ship.status === "closed");
+  const visible = filter === "survey" ? [] : ships.filter((ship) => inFilter(ship, filter));
+  const completed = ships.filter((ship) => inFilter(ship, "completed"));
 
   return (
     <View>
@@ -69,7 +80,7 @@ export default function ShipsTab({ ships, surveys }: { ships: ArtistShip[]; surv
             <PastShips ships={completed} />
           </>
         )
-      ) : filter === "closed" ? (
+      ) : filter === "completed" ? (
         completed.length > 0 ? (
           <PastShips ships={completed} />
         ) : (

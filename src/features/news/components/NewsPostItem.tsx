@@ -2,6 +2,7 @@ import { Image } from "expo-image";
 import { router } from "expo-router";
 import { Heart, MessageCircle } from "lucide-react-native";
 import { Pressable, View } from "react-native";
+import usePostLike from "@/features/artistProfile/hooks/usePostLike";
 import LinkedItemCard from "@/features/news/components/LinkedItemCard";
 import type { NewsPost } from "@/features/news/types";
 import Avatar from "@/shared/components/ui/Avatar";
@@ -50,6 +51,8 @@ function PostImages({
 }
 
 export default function NewsPostItem({ post }: { post: NewsPost }) {
+  const like = usePostLike(post.id, { liked: post.liked ?? false, likeCount: post.likeCount });
+
   return (
     <View className="gap-3 px-5 pb-6">
       <Pressable
@@ -68,10 +71,19 @@ export default function NewsPostItem({ post }: { post: NewsPost }) {
       <PostImages images={post.images} fit={post.imageFit} />
       {post.linked && <LinkedItemCard item={post.linked} />}
       <View className="flex-row items-center gap-4">
-        <View className="flex-row items-center gap-1.5">
-          <Heart size={18} color={colors.sub} />
-          <Text className="text-[13px] text-sub">{post.likeCount}</Text>
-        </View>
+        <Pressable
+          onPress={like.toggle}
+          className="flex-row items-center gap-1.5"
+          hitSlop={6}
+          accessibilityLabel={like.liked ? "좋아요 취소" : "좋아요"}
+        >
+          <Heart
+            size={18}
+            color={like.liked ? colors.terra : colors.sub}
+            fill={like.liked ? colors.terra : "transparent"}
+          />
+          <Text className="text-[13px] text-sub">{like.likeCount}</Text>
+        </Pressable>
         <View className="flex-row items-center gap-1.5">
           <MessageCircle size={18} color={colors.sub} />
           <Text className="text-[13px] text-sub">{post.commentCount}</Text>

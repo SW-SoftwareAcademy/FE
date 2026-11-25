@@ -1,7 +1,6 @@
 import { Image } from "expo-image";
 import { router } from "expo-router";
 import { Pressable, View } from "react-native";
-import { getGridWorks } from "@/features/artist/api/artistMock";
 import ArtistName from "@/features/artist/components/ArtistName";
 import type { Artist } from "@/features/artist/types";
 import FollowButton from "@/features/follow/components/FollowButton";
@@ -24,12 +23,17 @@ export default function SuggestedArtistRow({ artist }: { artist: Artist }) {
         </Text>
       </View>
       <Image
-        source={getGridWorks(artist)[2]}
+        source={artist.works[2] ?? artist.works[0]}
         style={{ width: 44, height: 44, borderRadius: 8 }}
         contentFit="cover"
       />
       <View className="w-[76px]">
-        <FollowButton artistId={artist.id} artistName={artist.name} variant="block" />
+        <FollowButton
+          artistId={artist.id}
+          artistName={artist.name}
+          following={artist.following}
+          variant="block"
+        />
       </View>
     </Pressable>
   );

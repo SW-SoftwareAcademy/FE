@@ -17,10 +17,13 @@ export interface Artist {
   works: ImageAsset[];
   verified: boolean;
   genres: ArtistGenre[];
-  activities: ArtistActivity[];
-  goodsTypes: GoodsType[];
-  joinedAt: string;
-  recommendScore: number;
+  // 로그인한 팬의 팔로우 여부 (서버 응답)
+  following?: boolean;
+  // 아래는 목 데이터 전용 (서버 목록에는 없다)
+  activities?: ArtistActivity[];
+  goodsTypes?: GoodsType[];
+  joinedAt?: string;
+  recommendScore?: number;
 }
 
 export interface ArtistFilter {
@@ -40,9 +43,8 @@ export interface ArtistListResponse {
   artists: Artist[];
 }
 
-export interface ArtistSearchResponse {
-  keyword: string;
-  artists: Artist[];
+// 없는 작가 입점 알림 (서버 API 없음, 목)
+export interface ArtistAlertState {
   waitingCount: number;
   alertRequested: boolean;
 }

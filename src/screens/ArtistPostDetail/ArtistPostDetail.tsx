@@ -7,8 +7,13 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { ARTIST_BY_ID } from "@/features/artist/api/artistMock";
 import PostReactions from "@/features/artistProfile/components/PostReactions";
 import useArtistPostQuery from "@/features/artistProfile/hooks/useArtistPostQuery";
+import usePostDetailQuery from "@/features/artistProfile/hooks/usePostDetailQuery";
+import LinkedItemCard from "@/features/news/components/LinkedItemCard";
+import { getApiErrorMessage } from "@/shared/api/apiError";
+import { toServerId } from "@/shared/api/serverId";
 import BackHeader from "@/shared/components/layout/BackHeader";
 import Avatar from "@/shared/components/ui/Avatar";
+import Button from "@/shared/components/ui/Button";
 import Skeleton from "@/shared/components/ui/Skeleton";
 import Text from "@/shared/components/ui/Text";
 import { TAB_BAR_HEIGHT } from "@/shared/constants/layout";
@@ -23,10 +28,37 @@ export default function ArtistPostDetail() {
     artistId: string;
     postId: string;
   }>();
-  const { data: post } = useArtistPostQuery(postId);
+  const isServerPost = toServerId(postId) !== undefined;
+  const detail = usePostDetailQuery(postId);
+  // 작가 모드 내 작가 페이지의 목 게시물(숫자 id 가 아님)은 서버 연동 전까지 목으로 보여 준다
+  const { data: mockPost } = useArtistPostQuery(isServerPost ? "" : postId);
+  const mockArtist = ARTIST_BY_ID[artistId.split("-")[0]] ?? ARTIST_BY_ID.harin;
+  const post = isServerPost ? detail.data?.post : mockPost;
+  const linked = isServerPost ? detail.data?.linked : undefined;
+  const artist = isServerPost
+    ? (detail.data?.artist ?? { id: artistId, name: "", avatar: "" })
+    : mockArtist;
   const { width } = useWindowDimensions();
   const [page, setPage] = useState(0);
-  const artist = ARTIST_BY_ID[artistId.split("-")[0]] ?? ARTIST_BY_ID.harin;
+
+  if (isServerPost && detail.isError && !detail.data) {
+    return (
+      <SafeAreaView edges={["top"]} className="flex-1 bg-paper">
+        <BackHeader title="게시물" />
+        <View className="items-center gap-4 px-5 pt-16">
+          <Text className="text-center text-[14px] text-sub">
+            {getApiErrorMessage(detail.error, "게시물을 불러오지 못했어요")}
+          </Text>
+          <Button
+            label="다시 시도"
+            variant="outline"
+            className="h-11 rounded-full px-8"
+            onPress={() => detail.refetch()}
+          />
+        </View>
+      </SafeAreaView>
+    );
+  }
 
   return (
     <SafeAreaView edges={["top"]} className="flex-1 bg-paper">
@@ -106,8 +138,18 @@ export default function ArtistPostDetail() {
                   </View>
                 )}
                 <View className="px-5 pt-4">
-                  <PostReactions likeCount={post.likeCount} commentCount={post.commentCount} />
+                  <PostReactions
+                    likeCount={post.likeCount}
+                    commentCount={post.commentCount}
+                    postId={post.id}
+                    liked={post.liked}
+                  />
                   <Text className="mt-4 text-[15px] leading-[23px]">{post.content}</Text>
+                  {linked && (
+                    <View className="mt-4">
+                      <LinkedItemCard item={linked} />
+                    </View>
+                  )}
                 </View>
               </>
             ) : (

@@ -9,10 +9,13 @@ import NewsPostItem from "@/features/news/components/NewsPostItem";
 import OpenItemRow from "@/features/news/components/OpenItemRow";
 import useNewsFeedQuery from "@/features/news/hooks/useNewsFeedQuery";
 import type { NewsPost } from "@/features/news/types";
+import { getApiErrorMessage } from "@/shared/api/apiError";
+import Button from "@/shared/components/ui/Button";
 import EmptyState from "@/shared/components/ui/EmptyState";
 import Text from "@/shared/components/ui/Text";
 import { TAB_BAR_HEIGHT } from "@/shared/constants/layout";
 import { isWithinHours } from "@/shared/lib/format";
+import { isNearBottom } from "@/shared/lib/scroll";
 
 const emptyTiger = require("@/assets/images/main/news/empty-tiger.webp");
 
@@ -68,31 +71,50 @@ const groupPosts = (posts: NewsPost[]) => [
 ];
 
 export default function ArtistNews() {
-  const { data, isPending } = useNewsFeedQuery();
+  const { data, error, isPending, refetch, hasNextPage, isFetchingNextPage, fetchNextPage } =
+    useNewsFeedQuery();
 
   return (
     <ScrollView
       contentContainerStyle={{ paddingBottom: TAB_BAR_HEIGHT + 24 }}
       showsVerticalScrollIndicator={false}
+      onScroll={(event) => {
+        if (isNearBottom(event) && hasNextPage && !isFetchingNextPage) fetchNextPage();
+      }}
+      scrollEventThrottle={200}
     >
-      {isPending || !data ? (
+      {isPending ? (
         <NewsFeedSkeleton />
-      ) : data.stories.length === 0 ? (
+      ) : !data ? (
+        <View className="items-center gap-4 px-5 pt-16">
+          <Text className="text-center text-[14px] text-sub">
+            {getApiErrorMessage(error, "소식을 불러오지 못했어요")}
+          </Text>
+          <Button
+            label="다시 시도"
+            variant="outline"
+            className="h-11 rounded-full px-8"
+            onPress={() => refetch()}
+          />
+        </View>
+      ) : data.followingCount === 0 ? (
         <EmptyFollowing />
       ) : (
         <View className="pt-[27px]">
           <FollowingStories stories={data.stories} />
-          <View className="mt-8">
-            <NewsSectionHeader
-              title="지금 열려 있어요"
-              actionLabel={`${data.openItemTotalCount}개 모두 보기`}
-            />
-            <View className="mt-2.5 gap-3">
-              {data.openItems.map((item) => (
-                <OpenItemRow key={item.id} item={item} />
-              ))}
+          {data.openItems.length > 0 && (
+            <View className="mt-8">
+              <NewsSectionHeader
+                title="지금 열려 있어요"
+                actionLabel={`${data.openItemTotalCount}개 모두 보기`}
+              />
+              <View className="mt-2.5 gap-3">
+                {data.openItems.map((item) => (
+                  <OpenItemRow key={item.id} item={item} />
+                ))}
+              </View>
             </View>
-          </View>
+          )}
           <View className="mt-9">
             <NewsSectionHeader title="작가 소식" actionLabel="소식 모두 보기" />
             {groupPosts(data.posts).map(
@@ -108,7 +130,9 @@ export default function ArtistNews() {
                   </Fragment>
                 ),
             )}
-            <Text className="px-5 text-[13px] text-sub">최근 7일 소식을 모두 확인했어요</Text>
+            {!hasNextPage && (
+              <Text className="px-5 text-[13px] text-sub">최근 7일 소식을 모두 확인했어요</Text>
+            )}
           </View>
         </View>
       )}

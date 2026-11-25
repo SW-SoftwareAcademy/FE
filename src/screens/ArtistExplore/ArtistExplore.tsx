@@ -8,6 +8,7 @@ import ArtistCardSkeleton from "@/features/artist/components/ArtistCardSkeleton"
 import SuggestedArtistRow from "@/features/artist/components/SuggestedArtistRow";
 import UpcomingArtistCard from "@/features/artist/components/UpcomingArtistCard";
 import useArtistAlertMutation from "@/features/artist/hooks/useArtistAlertMutation";
+import useArtistAlertQuery from "@/features/artist/hooks/useArtistAlertQuery";
 import useArtistSearchQuery from "@/features/artist/hooks/useArtistSearchQuery";
 import useArtistsQuery from "@/features/artist/hooks/useArtistsQuery";
 import useSuggestedArtistsQuery from "@/features/artist/hooks/useSuggestedArtistsQuery";
@@ -16,6 +17,7 @@ import { EMPTY_ARTIST_FILTER } from "@/features/artist/types";
 import ArtistRankRow from "@/features/ranking/components/ArtistRankRow";
 import RankRowSkeleton from "@/features/ranking/components/RankRowSkeleton";
 import useArtistRankingQuery from "@/features/ranking/hooks/useArtistRankingQuery";
+import { getApiErrorMessage } from "@/shared/api/apiError";
 import Button from "@/shared/components/ui/Button";
 import SearchInput from "@/shared/components/ui/SearchInput";
 import SectionHeader from "@/shared/components/ui/SectionHeader";
@@ -30,7 +32,7 @@ const searchEmptyRabbit = require("@/assets/images/main/explore/search-empty-rab
 function ExploreHome() {
   const ranking = useArtistRankingQuery("followerGrowth", MY_COUNTRY);
   const upcoming = useUpcomingArtistsQuery();
-  const preview = useArtistsQuery({ filter: EMPTY_ARTIST_FILTER, sort: "recommended" });
+  const preview = useArtistsQuery({ filter: EMPTY_ARTIST_FILTER, sort: "recommended" }, 3);
 
   return (
     <>
@@ -86,12 +88,14 @@ function ExploreHome() {
 }
 
 function SearchResult({ keyword }: { keyword: string }) {
-  const { data, isPending } = useArtistSearchQuery(keyword);
+  const { data: artists, error, isPending, refetch } = useArtistSearchQuery(keyword);
+  const isEmpty = artists?.length === 0;
+  const { data: alertState } = useArtistAlertQuery(keyword, isEmpty);
   const suggested = useSuggestedArtistsQuery(3);
   const alert = useArtistAlertMutation(keyword);
   const showToast = useToastStore((state) => state.show);
 
-  if (isPending || !data) {
+  if (isPending) {
     return (
       <View className="mt-5 gap-4 px-5">
         <ArtistCardSkeleton />
@@ -100,15 +104,33 @@ function SearchResult({ keyword }: { keyword: string }) {
     );
   }
 
-  if (data.artists.length > 0) {
+  if (!artists) {
+    return (
+      <View className="mt-10 items-center gap-4 px-5">
+        <Text className="text-center text-[14px] text-sub">
+          {getApiErrorMessage(error, "검색 결과를 불러오지 못했어요")}
+        </Text>
+        <Button
+          label="다시 시도"
+          variant="outline"
+          className="h-11 rounded-full px-8"
+          onPress={() => refetch()}
+        />
+      </View>
+    );
+  }
+
+  if (artists.length > 0) {
     return (
       <View className="mt-5 gap-4 px-5">
-        {data.artists.map((artist) => (
+        {artists.map((artist) => (
           <ArtistCard key={artist.id} artist={artist} />
         ))}
       </View>
     );
   }
+
+  const alertRequested = alertState?.alertRequested ?? false;
 
   return (
     <View>
@@ -120,14 +142,14 @@ function SearchResult({ keyword }: { keyword: string }) {
         />
         <Text className="mt-2 font-bold text-[22px]">아직 JOGAKBO에 없는 작가예요</Text>
         <Text className="mt-1 text-[13px] text-sub">
-          &apos;{data.keyword}&apos;님이 인증 작가로 들어오면 알려드릴게요
+          &apos;{keyword}&apos;님이 인증 작가로 들어오면 알려드릴게요
         </Text>
         <Button
-          label={data.alertRequested ? "알림 신청했어요" : "들어오면 알림 받기"}
-          variant={data.alertRequested ? "filled" : "outline"}
-          disabled={data.alertRequested || alert.isPending}
+          label={alertRequested ? "알림 신청했어요" : "들어오면 알림 받기"}
+          variant={alertRequested ? "filled" : "outline"}
+          disabled={alertRequested || alert.isPending}
           icon={
-            data.alertRequested ? (
+            alertRequested ? (
               <Check size={18} color={colors.card} />
             ) : (
               <Bell size={16} color={colors.navy} fill={colors.navy} />
@@ -145,8 +167,10 @@ function SearchResult({ keyword }: { keyword: string }) {
           }
         />
         <Text className="mt-3 text-[13px]">
-          <Text className="font-bold text-[13px] text-coral">{data.waitingCount}명</Text>이 이
-          작가를 기다리는 중
+          <Text className="font-bold text-[13px] text-coral">
+            {alertState?.waitingCount ?? 0}명
+          </Text>
+          이 이 작가를 기다리는 중
         </Text>
       </View>
       <View className="mt-6 h-2 bg-line/60" />

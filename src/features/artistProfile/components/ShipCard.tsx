@@ -7,6 +7,12 @@ import Text from "@/shared/components/ui/Text";
 import { formatWon } from "@/shared/lib/currency";
 import { colors } from "@/shared/theme/colors";
 
+const STATUS_LABEL: Partial<Record<ArtistShip["status"], string>> = {
+  recruiting: "모집 중",
+  paying: "결제 진행 중",
+  producing: "제작 중",
+};
+
 export default function ShipCard({ ship }: { ship: ArtistShip }) {
   const isRecruiting = ship.status === "recruiting";
   const progress = Math.min(1, ship.currentQuantity / ship.goalQuantity);
@@ -24,7 +30,7 @@ export default function ShipCard({ ship }: { ship: ArtistShip }) {
         <View className="flex-row items-center gap-1.5">
           <Icon size={16} color={accent} />
           <Text className="font-medium text-[13px]" style={{ color: accent }}>
-            {isRecruiting ? "모집 중" : "결제 진행 중"}
+            {STATUS_LABEL[ship.status]}
           </Text>
         </View>
         <Text className="text-[12px] text-sub">{ship.deadlineLabel}</Text>

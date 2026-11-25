@@ -19,6 +19,7 @@ import {
   type ArtistFilter,
   type ArtistSort,
 } from "@/features/artist/types";
+import { getApiErrorMessage } from "@/shared/api/apiError";
 import BackHeader from "@/shared/components/layout/BackHeader";
 import Button from "@/shared/components/ui/Button";
 import Chip from "@/shared/components/ui/Chip";
@@ -72,7 +73,16 @@ export default function AllArtists() {
   const [filterOpen, setFilterOpen] = useState(false);
   const { viewMode, setViewMode } = useArtistViewStore();
 
-  const { data, isPending } = useArtistsQuery({ keyword: submittedKeyword, filter, sort });
+  const {
+    data,
+    error,
+    isPending,
+    isError,
+    refetch,
+    hasNextPage,
+    isFetchingNextPage,
+    fetchNextPage,
+  } = useArtistsQuery({ keyword: submittedKeyword, filter, sort });
   const activeChips = useMemo(() => toActiveChips(filter), [filter]);
   const isGrid = viewMode === "grid";
 
@@ -133,6 +143,24 @@ export default function AllArtists() {
             <ArtistCardSkeleton />
             <ArtistCardSkeleton />
           </View>
+        ) : isError && !data ? (
+          <View className="pt-16">
+            <EmptyState
+              image={filterEmptyMagpie}
+              imageWidth={120}
+              imageHeight={150}
+              title="작가 목록을 불러오지 못했어요"
+              description={getApiErrorMessage(error, "잠시 후 다시 시도해 주세요")}
+              action={
+                <Button
+                  label="다시 시도"
+                  variant="outline"
+                  className="h-11 rounded-full px-8"
+                  onPress={() => refetch()}
+                />
+              }
+            />
+          </View>
         ) : data && data.artists.length === 0 ? (
           <View className="pt-16">
             <EmptyState
@@ -172,6 +200,10 @@ export default function AllArtists() {
                 </View>
               )
             }
+            onEndReached={() => {
+              if (hasNextPage && !isFetchingNextPage) fetchNextPage();
+            }}
+            onEndReachedThreshold={0.5}
             contentContainerStyle={{ paddingBottom: TAB_BAR_HEIGHT }}
             showsVerticalScrollIndicator={false}
           />

@@ -8,8 +8,8 @@ import { colors } from "@/shared/theme/colors";
 
 interface ArtworkPickerProps {
   artworks: ProposalArtwork[];
-  value: string;
-  onChange: (artworkId: string) => void;
+  value?: string;
+  onChange: (artworkId: string | undefined) => void;
 }
 
 function SelectedMark() {
@@ -22,6 +22,8 @@ function SelectedMark() {
 
 export default function ArtworkPicker({ artworks, value, onChange }: ArtworkPickerProps) {
   const customSelected = value === CUSTOM_ARTWORK_ID;
+  // 선택 항목이라 고른 것을 다시 누르면 선택을 푼다
+  const toggle = (artworkId: string) => onChange(value === artworkId ? undefined : artworkId);
 
   return (
     <View className="flex-row justify-between">
@@ -31,7 +33,7 @@ export default function ArtworkPicker({ artworks, value, onChange }: ArtworkPick
         return (
           <Pressable
             key={artwork.id}
-            onPress={() => onChange(artwork.id)}
+            onPress={() => toggle(artwork.id)}
             className={`h-16 w-16 overflow-hidden rounded-[10px] ${selected ? "border-2 border-navy" : ""}`}
             accessibilityLabel={`작품 ${index + 1}`}
             accessibilityState={{ selected }}
@@ -46,7 +48,7 @@ export default function ArtworkPicker({ artworks, value, onChange }: ArtworkPick
         );
       })}
       <Pressable
-        onPress={() => onChange(CUSTOM_ARTWORK_ID)}
+        onPress={() => toggle(CUSTOM_ARTWORK_ID)}
         className={`h-16 w-16 items-center justify-center rounded-[10px] bg-card ${
           customSelected ? "border-2 border-navy" : "border border-dashed border-line"
         }`}

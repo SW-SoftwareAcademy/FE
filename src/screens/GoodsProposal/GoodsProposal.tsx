@@ -10,15 +10,16 @@ import {
   View,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { ARTIST_BY_ID } from "@/features/artist/api/artistMock";
 import { GOODS_TYPE_LABEL } from "@/features/artist/constants";
 import type { GoodsType } from "@/features/artist/types";
+import useArtistDetailQuery from "@/features/artistProfile/hooks/useArtistDetailQuery";
 import ArtworkPicker from "@/features/proposal/components/ArtworkPicker";
 import { MESSAGE_MAX_LENGTH, PRICE_RANGE_LABEL } from "@/features/proposal/constants";
 import useProposalArtworksQuery from "@/features/proposal/hooks/useProposalArtworksQuery";
 import useSendProposalMutation from "@/features/proposal/hooks/useSendProposalMutation";
 import { proposalSchema, type ProposalFormValues } from "@/features/proposal/schema";
 import type { PriceRange } from "@/features/proposal/types";
+import { getApiErrorMessage } from "@/shared/api/apiError";
 import BackHeader from "@/shared/components/layout/BackHeader";
 import Chip from "@/shared/components/ui/Chip";
 import Text from "@/shared/components/ui/Text";
@@ -36,8 +37,8 @@ function SectionTitle({ title, optional = false }: { title: string; optional?: b
 
 export default function GoodsProposal() {
   const { artistId = "" } = useLocalSearchParams<{ artistId: string }>();
-  const artist = ARTIST_BY_ID[artistId.split("-")[0]] ?? ARTIST_BY_ID.harin;
-  const { data: artworks = [] } = useProposalArtworksQuery(artistId);
+  const { data: profile } = useArtistDetailQuery(artistId);
+  const { data: artworks } = useProposalArtworksQuery(artistId);
   const sendProposal = useSendProposalMutation();
   const showToast = useToastStore((state) => state.show);
 
@@ -48,7 +49,7 @@ export default function GoodsProposal() {
   } = useForm<ProposalFormValues>({
     resolver: zodResolver(proposalSchema),
     mode: "onChange",
-    defaultValues: { artworkId: "", message: "" },
+    defaultValues: { message: "" },
   });
 
   const onSubmit = handleSubmit((values) =>
@@ -60,6 +61,10 @@ export default function GoodsProposal() {
           else router.replace({ pathname: "/artists/[artistId]", params: { artistId } });
           showToast("제안이 작가님께 도착했어요. 결과는 알림으로 알려드려요");
         },
+        onError: (error) =>
+          showToast(
+            getApiErrorMessage(error, "제안을 보내지 못했어요. 잠시 후 다시 시도해 주세요"),
+          ),
       },
     ),
   );
@@ -78,7 +83,9 @@ export default function GoodsProposal() {
           keyboardShouldPersistTaps="handled"
           showsVerticalScrollIndicator={false}
         >
-          <Text className="mb-6 font-bold text-[22px]">{artist.name} 작가님께 굿즈 제안하기</Text>
+          <Text className="mb-6 font-bold text-[22px]">
+            {profile ? `${profile.artist.name} 작가님께 굿즈 제안하기` : "작가님께 굿즈 제안하기"}
+          </Text>
 
           <SectionTitle title="굿즈 종류" />
           <Controller
@@ -99,7 +106,7 @@ export default function GoodsProposal() {
           />
 
           <View className="mt-6">
-            <SectionTitle title="어떤 작품으로 만들었으면 하나요?" />
+            <SectionTitle title="어떤 작품으로 만들었으면 하나요?" optional />
             <Controller
               control={control}
               name="artworkId"

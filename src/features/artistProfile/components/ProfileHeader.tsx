@@ -30,7 +30,7 @@ export default function ProfileHeader({
   actions,
   channelLabel = "작가와 소통하기",
 }: ProfileHeaderProps) {
-  const { isFollowing, toggle } = useFollow(artist.id);
+  const { isFollowing, toggle } = useFollow(artist.id, artist.following);
 
   return (
     <View>

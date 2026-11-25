@@ -1,31 +1,42 @@
 import { Bookmark, Heart, MessageCircle } from "lucide-react-native";
 import { useState } from "react";
 import { Pressable, View } from "react-native";
+import usePostLike from "@/features/artistProfile/hooks/usePostLike";
 import Text from "@/shared/components/ui/Text";
 import { colors } from "@/shared/theme/colors";
 
 interface PostReactionsProps {
   likeCount: number;
   commentCount?: number;
+  // 서버 게시물이면 좋아요를 서버에 보낸다
+  postId?: string;
+  liked?: boolean;
 }
 
-export default function PostReactions({ likeCount, commentCount }: PostReactionsProps) {
-  const [liked, setLiked] = useState(false);
+export default function PostReactions({
+  likeCount,
+  commentCount,
+  postId,
+  liked = false,
+}: PostReactionsProps) {
+  const like = usePostLike(postId, { liked, likeCount });
+  // 저장은 서버 API 가 없어 화면 안에서만 토글한다
   const [saved, setSaved] = useState(false);
 
   return (
     <View className="flex-row items-center">
       <Pressable
-        onPress={() => setLiked((prev) => !prev)}
+        onPress={like.toggle}
         className="flex-row items-center gap-1.5"
         hitSlop={6}
+        accessibilityLabel={like.liked ? "좋아요 취소" : "좋아요"}
       >
         <Heart
           size={22}
-          color={liked ? colors.terra : colors.ink}
-          fill={liked ? colors.terra : "transparent"}
+          color={like.liked ? colors.terra : colors.ink}
+          fill={like.liked ? colors.terra : "transparent"}
         />
-        <Text className="text-[13px] text-sub">{likeCount + (liked ? 1 : 0)}</Text>
+        <Text className="text-[13px] text-sub">{like.likeCount}</Text>
       </Pressable>
       {commentCount !== undefined && (
         <View className="ml-4 flex-row items-center gap-1.5">

@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Pressable, View } from "react-native";
-import { countArtists } from "@/features/artist/api/artistApi";
+import useArtistCountQuery from "@/features/artist/hooks/useArtistCountQuery";
 import { ACTIVITY_LABEL, GENRE_LABEL, GOODS_TYPE_LABEL } from "@/features/artist/constants";
 import { EMPTY_ARTIST_FILTER, type ArtistFilter } from "@/features/artist/types";
 import BottomSheet from "@/shared/components/ui/BottomSheet";
@@ -25,6 +25,7 @@ export default function ArtistFilterSheet({
   onApply,
 }: ArtistFilterSheetProps) {
   const [draft, setDraft] = useState<ArtistFilter>(value);
+  const { data: count } = useArtistCountQuery(draft, visible);
 
   const sections = [
     {
@@ -83,7 +84,7 @@ export default function ArtistFilterSheet({
         </View>
       ))}
       <Button
-        label={`작가 ${countArtists(draft)}명 보기`}
+        label={count === undefined ? "작가 보기" : `작가 ${count}명 보기`}
         className="mt-10"
         onPress={() => {
           onApply(draft);

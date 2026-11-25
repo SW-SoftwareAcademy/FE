@@ -320,7 +320,11 @@ export function DetailBody({
               <Avatar source={artist.avatar} size={28} />
               <ArtistName name={artist.name} verified={artist.verified} />
             </Pressable>
-            <FollowButton artistId={artist.id} artistName={artist.name} />
+            <FollowButton
+              artistId={artist.id}
+              artistName={artist.name}
+              following={item.artistFollowing}
+            />
           </View>
           <Text className="mt-4 font-bold text-[22px]">{item.title}</Text>
           <Text className="mt-1 font-bold text-[18px]">{item.price.toLocaleString("ko-KR")}원</Text>

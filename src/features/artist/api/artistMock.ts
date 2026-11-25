@@ -138,28 +138,3 @@ const BASE_ARTISTS: Artist[] = [
 export const ARTIST_BY_ID: Record<string, Artist> = Object.fromEntries(
   BASE_ARTISTS.map((artist) => [artist.id, artist]),
 );
-
-const GRID_WORKS: Record<string, Artist["works"]> = {
-  nuri: [artwork.palaceEaves, artwork.tigerMinhwa, artwork.magpieTiger],
-  harin: [artwork.gatPortrait, artwork.leopardMinhwa, artwork.moonJar],
-  haesol: [artwork.talchumDance, artwork.norigaeHanbok, artwork.namsanNight],
-  sodam: [artwork.redLantern, artwork.hanbokDoll, artwork.norigaeExhibit],
-  ara: [artwork.genrePainting, artwork.snowLandscape, artwork.dancheongPattern],
-  daon: [artwork.moonJarMuseum, artwork.haechiStatue, artwork.horsePainting],
-};
-
-export const getGridWorks = (artist: Artist) => GRID_WORKS[artist.id.split("-")[0]] ?? artist.works;
-
-export const TOTAL_ARTIST_COUNT = 128;
-
-export const ALL_ARTISTS: Artist[] = Array.from({ length: TOTAL_ARTIST_COUNT }, (_, index) => {
-  const base = BASE_ARTISTS[index % BASE_ARTISTS.length];
-  if (index < BASE_ARTISTS.length) return base;
-
-  return {
-    ...base,
-    id: `${base.id}-${index}`,
-    followerCount: Math.max(80, base.followerCount - index * 7),
-    recommendScore: base.recommendScore - Math.floor(index / BASE_ARTISTS.length) * 3,
-  };
-});

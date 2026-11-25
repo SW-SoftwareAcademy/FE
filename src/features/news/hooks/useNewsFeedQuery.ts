@@ -1,12 +1,60 @@
-import { useQuery } from "@tanstack/react-query";
-import { getNewsFeed } from "@/features/news/api/newsApi";
-import { useFollowStore } from "@/features/follow/store/followStore";
+import { toFollowingStory, toNewsPost, toOpenItem } from "@/features/news/api/newsMapper";
+import type { NewsFeedResponse } from "@/features/news/types";
+import { useGetPostFeedInfinite } from "@/shared/api/generated/artist-post/artist-post";
+import { useGetMyFollowings } from "@/shared/api/generated/member/member";
+import { flattenPages, pageInfiniteOptions } from "@/shared/api/pagination";
+import { useSessionStore } from "@/shared/stores/sessionStore";
 
+const STORY_LIMIT = 20;
+
+const EMPTY_FEED: NewsFeedResponse = {
+  followingCount: 0,
+  stories: [],
+  openItems: [],
+  openItemTotalCount: 0,
+  posts: [],
+};
+
+// 팔로우한 작가 소식 (최근 7일, 무한 스크롤) + 위쪽 팔로우 작가 줄
+// 로그인하지 않으면 팔로우가 없는 상태로 보여 준다
 export default function useNewsFeedQuery() {
-  const followingIds = useFollowStore((state) => state.followingIds);
+  const isLoggedIn = useSessionStore((state) => state.isLoggedIn);
 
-  return useQuery({
-    queryKey: ["news", "feed", followingIds.length === 0],
-    queryFn: () => getNewsFeed(followingIds),
+  const feed = useGetPostFeedInfinite<Omit<NewsFeedResponse, "stories">>(undefined, {
+    query: {
+      ...pageInfiniteOptions,
+      enabled: isLoggedIn,
+      select: ({ pages }) => ({
+        followingCount: pages[0]?.followingCount ?? 0,
+        openItems: (pages[0]?.openItems?.items ?? []).map(toOpenItem),
+        openItemTotalCount: pages[0]?.openItems?.totalCount ?? 0,
+        posts: flattenPages(pages).map(toNewsPost),
+      }),
+    },
   });
+
+  const stories = useGetMyFollowings(
+    { size: STORY_LIMIT },
+    {
+      query: {
+        enabled: isLoggedIn,
+        select: (data) => (data.content ?? []).map(toFollowingStory),
+      },
+    },
+  );
+
+  const data: NewsFeedResponse | undefined = !isLoggedIn
+    ? EMPTY_FEED
+    : feed.data && { ...feed.data, stories: stories.data ?? [] };
+
+  return {
+    data,
+    error: feed.error,
+    isPending: isLoggedIn && feed.isPending,
+    isError: feed.isError,
+    refetch: feed.refetch,
+    hasNextPage: feed.hasNextPage,
+    isFetchingNextPage: feed.isFetchingNextPage,
+    fetchNextPage: feed.fetchNextPage,
+  };
 }
