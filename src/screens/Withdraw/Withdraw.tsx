@@ -3,19 +3,18 @@ import { Check, TriangleAlert } from "lucide-react-native";
 import { useState } from "react";
 import { ActivityIndicator, Pressable, ScrollView, TextInput, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
+import { clearSession } from "@/features/auth/lib/session";
 import { formatUsdc } from "@/features/wallet/lib/walletFormat";
 import { getApiErrorMessage, isApiError } from "@/shared/api/apiError";
 import { useCheckWithdrawal, useWithdrawMember } from "@/shared/api/generated/member/member";
 import type { Blockers, MemberWithdrawalRequestReason } from "@/shared/api/generated/model";
-import { invalidateApi, queryClient } from "@/shared/api/queryClient";
+import { invalidateApi } from "@/shared/api/queryClient";
 import BackHeader from "@/shared/components/layout/BackHeader";
 import Button from "@/shared/components/ui/Button";
 import Chip from "@/shared/components/ui/Chip";
 import ConfirmDialog from "@/shared/components/ui/ConfirmDialog";
 import QueryErrorView from "@/shared/components/ui/QueryErrorView";
 import Text from "@/shared/components/ui/Text";
-import { tokenStorage } from "@/shared/lib/storage";
-import { useSessionStore } from "@/shared/stores/sessionStore";
 import { useToastStore } from "@/shared/stores/toastStore";
 import { colors, fonts } from "@/shared/theme/colors";
 
@@ -97,14 +96,11 @@ function WithdrawForm() {
   const [memo, setMemo] = useState("");
   const [agreed, setAgreed] = useState(false);
   const [confirmVisible, setConfirmVisible] = useState(false);
-  const setLoggedIn = useSessionStore((state) => state.setLoggedIn);
   const withdraw = useWithdrawMember({
     mutation: {
       // 서버가 세션을 끝내므로 저장된 토큰·캐시를 비우고 로그아웃 상태로
       onSuccess: () => {
-        tokenStorage.clear();
-        queryClient.clear();
-        setLoggedIn(false);
+        clearSession();
         useToastStore.getState().show("탈퇴했어요 · 그동안 함께해 주셔서 고마워요");
         router.back();
       },

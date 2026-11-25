@@ -25,16 +25,40 @@ const COPY = {
   },
 } as const;
 
+// 작가로 가입했지만 신청서를 아직 안 보낸 계정
+const NOT_SUBMITTED = {
+  title: "작가 신청을 마무리해 주세요",
+  body: "SNS나 포트폴리오를 보내면 심사 뒤 공동제작을 열 수 있어요",
+  href: "/artist-apply",
+} as const;
+
+function StatusChip({ label }: { label: string }) {
+  return (
+    <View className="mr-1.5 rounded-full bg-tint px-2 py-0.5">
+      <Text className="font-bold text-[11px] text-sub">{label}</Text>
+    </View>
+  );
+}
+
 interface ArtistApplyBannerProps {
   status: ArtistApplyStatus;
   appliedAt?: Date;
+  // 작가 계정이면 신청 상태(미신청·심사 중)를 함께 보여준다
+  artistAccount?: boolean;
 }
 
-export default function ArtistApplyBanner({ status, appliedAt }: ArtistApplyBannerProps) {
+export default function ArtistApplyBanner({
+  status,
+  appliedAt,
+  artistAccount,
+}: ArtistApplyBannerProps) {
   if (status === "pending") {
     return (
       <View className="rounded-[14px] border border-line bg-card px-3 py-3">
-        <Text className="font-bold text-[15px]">작가 신청을 심사하고 있어요</Text>
+        <View className="flex-row items-center">
+          <StatusChip label="심사 중" />
+          <Text className="font-bold text-[15px]">작가 신청을 심사하고 있어요</Text>
+        </View>
         <Text className="mt-1 text-[12px]">
           {appliedAt ? `${formatMonthDay(appliedAt)} 신청 · ` : ""}결과는 알림으로 알려 드려요
         </Text>
@@ -42,7 +66,8 @@ export default function ArtistApplyBanner({ status, appliedAt }: ArtistApplyBann
     );
   }
 
-  const copy = COPY[status];
+  const notSubmitted = artistAccount && status === "none";
+  const copy = notSubmitted ? NOT_SUBMITTED : COPY[status];
 
   return (
     <Pressable
@@ -50,7 +75,10 @@ export default function ArtistApplyBanner({ status, appliedAt }: ArtistApplyBann
       className="flex-row items-center rounded-[14px] border border-line bg-card px-3 py-3"
     >
       <View className="flex-1">
-        <Text className="font-bold text-[15px]">{copy.title}</Text>
+        <View className="flex-row items-center">
+          {notSubmitted && <StatusChip label="미신청" />}
+          <Text className="font-bold text-[15px]">{copy.title}</Text>
+        </View>
         <Text className="mt-1 text-[12px]">{copy.body}</Text>
       </View>
       <ChevronRight size={16} color={colors.sub} />

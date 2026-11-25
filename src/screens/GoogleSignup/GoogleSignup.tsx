@@ -8,17 +8,18 @@ import {
   type PortfolioValue,
   StepPortfolio,
 } from "@/features/artistApply/components/ApplySteps";
+import { discardGoogleSignup } from "@/features/auth/api/googleApi";
 import AgeChips from "@/features/auth/components/AgeChips";
 import AuthInput from "@/features/auth/components/AuthInput";
 import CountrySelect from "@/features/auth/components/CountrySelect";
 import NicknameField from "@/features/auth/components/NicknameField";
 import PrimaryAction from "@/features/auth/components/PrimaryAction";
-import TermsAgreement, {
-  hasRequiredTerms,
-  type TermKey,
-} from "@/features/auth/components/TermsAgreement";
-import type { AgeGroup, SignupCountry } from "@/features/auth/constants";
+import TermsAgreement from "@/features/auth/components/TermsAgreement";
+import type { AgeGroup } from "@/features/auth/constants";
 import useCompleteSignup from "@/features/auth/hooks/useCompleteSignup";
+import useSignupTerms from "@/features/auth/hooks/useSignupTerms";
+import { normalizeName } from "@/features/auth/lib/validators";
+import { googleSignup } from "@/shared/api/generated/auth/auth";
 import ConfirmDialog from "@/shared/components/ui/ConfirmDialog";
 import RadioCard from "@/shared/components/ui/RadioCard";
 import Text from "@/shared/components/ui/Text";
@@ -26,7 +27,10 @@ import { MY_COUNTRY } from "@/shared/constants/country";
 import { colors } from "@/shared/theme/colors";
 
 export default function GoogleSignup() {
-  const { email = "" } = useLocalSearchParams<{ email?: string }>();
+  const { email = "", signupToken = "" } = useLocalSearchParams<{
+    email?: string;
+    signupToken?: string;
+  }>();
   const [step, setStep] = useState<"info" | "portfolio" | "terms">("info");
   const [type, setType] = useState<"fan" | "artist">("fan");
   const [portfolio, setPortfolio] = useState<PortfolioValue>({
@@ -37,19 +41,20 @@ export default function GoogleSignup() {
   const [age, setAge] = useState<AgeGroup>();
   const [nickname, setNickname] = useState("");
   const [checkedNickname, setCheckedNickname] = useState<string>();
-  const [country, setCountry] = useState<SignupCountry>(MY_COUNTRY === "ALL" ? "JP" : MY_COUNTRY);
-  const [agreed, setAgreed] = useState<TermKey[]>([]);
+  const [country, setCountry] = useState<string>(MY_COUNTRY === "ALL" ? "JP" : MY_COUNTRY);
+  const [agreed, setAgreed] = useState<string[]>([]);
   const [leaveVisible, setLeaveVisible] = useState(false);
-  const { complete, loading, emailTaken, clearEmailTaken } = useCompleteSignup();
+  const { complete, loading, emailTaken, clearEmailTaken } = useCompleteSignup("google");
+  const signupTerms = useSignupTerms(type);
   const isArtist = type === "artist";
   const infoReady =
     (isArtist || age !== undefined) &&
     checkedNickname !== undefined &&
-    checkedNickname === nickname.trim();
+    checkedNickname === normalizeName(nickname, isArtist);
   const canNext = {
     info: infoReady,
     portfolio: hasPortfolioSource(portfolio),
-    terms: hasRequiredTerms(agreed, type),
+    terms: signupTerms.hasRequired(agreed),
   }[step];
 
   const back = () => {
@@ -65,6 +70,7 @@ export default function GoogleSignup() {
       setLeaveVisible(true);
       return;
     }
+    discardGoogleSignup(signupToken);
     router.back();
   };
 
@@ -77,7 +83,13 @@ export default function GoogleSignup() {
       setStep("terms");
       return;
     }
-    complete({ email, provider: "google", nickname, role: type }, agreed, portfolio);
+    complete({
+      profile: { role: type, nickname, age, country },
+      terms: signupTerms.terms,
+      agreed,
+      portfolio,
+      send: (body) => googleSignup({ ...body, signupToken }),
+    });
   };
 
   return (
@@ -128,16 +140,24 @@ export default function GoogleSignup() {
                 checked={checkedNickname}
                 onChange={(value) => {
                   setNickname(value);
-                  if (value.trim() !== checkedNickname) setCheckedNickname(undefined);
+                  if (normalizeName(value, isArtist) !== checkedNickname)
+                    setCheckedNickname(undefined);
                 }}
                 onChecked={setCheckedNickname}
               />
-              {!isArtist && <CountrySelect value={country} onChange={setCountry} />}
+              <CountrySelect value={country} onChange={setCountry} />
             </View>
           ) : step === "portfolio" ? (
             <StepPortfolio value={portfolio} onChange={setPortfolio} />
           ) : (
-            <TermsAgreement agreed={agreed} onChange={setAgreed} variant={type} />
+            <TermsAgreement
+              terms={signupTerms.terms}
+              agreed={agreed}
+              onChange={setAgreed}
+              loading={signupTerms.loading}
+              failed={signupTerms.failed}
+              onRetry={signupTerms.retry}
+            />
           )}
         </ScrollView>
         <View className="px-5 pb-3">
@@ -157,6 +177,7 @@ export default function GoogleSignup() {
         confirmLabel="계속 작성"
         onCancel={() => {
           setLeaveVisible(false);
+          discardGoogleSignup(signupToken);
           router.back();
         }}
         onConfirm={() => setLeaveVisible(false)}
@@ -164,14 +185,14 @@ export default function GoogleSignup() {
       />
       <ConfirmDialog
         visible={emailTaken}
-        title="이미 가입된 계정이에요"
-        description="로그인 화면에서 Google로 계속해 주세요"
+        title="이메일로 가입한 계정이에요"
+        description="로그인 화면에서 이메일로 로그인해 주세요"
         confirmLabel="로그인으로 가기"
         single
         onCancel={clearEmailTaken}
         onConfirm={() => {
           clearEmailTaken();
-          router.replace("/auth/login");
+          router.replace({ pathname: "/auth/login", params: { email } });
         }}
       />
     </SafeAreaView>

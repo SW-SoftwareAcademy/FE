@@ -25,13 +25,17 @@ describe("toMyProfile", () => {
     const pending = toMyProfile({
       artistApplication: { status: "PENDING", appliedAt: "2026-11-06T09:30:00" },
     });
-    const revoked = toMyProfile({
+
+    expect(pending.artistApply.status).toBe("pending");
+  });
+
+  it("승인 취소(REVOKED)는 최근 신청이 승인이어도 반려로 보고 따로 표시한다", () => {
+    const { artistApply } = toMyProfile({
       artistStatus: "REVOKED",
       artistApplication: { status: "APPROVED" },
     });
 
-    expect(pending.artistApply.status).toBe("pending");
-    expect(revoked.artistApply.status).toBe("none");
+    expect(artistApply).toMatchObject({ status: "rejected", revoked: true });
   });
 
   it("모르는 언어·통화는 기본값으로", () => {

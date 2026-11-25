@@ -1,8 +1,8 @@
 import { useState } from "react";
-import { checkNickname } from "@/features/auth/api/authApi";
+import { checkNickname } from "@/features/auth/api/signupApi";
 import AuthInput, { SideButton } from "@/features/auth/components/AuthInput";
 import { NICKNAME_MAX } from "@/features/auth/constants";
-import { nicknameError } from "@/features/auth/lib/validators";
+import { nicknameError, normalizeName } from "@/features/auth/lib/validators";
 import { useToastStore } from "@/shared/stores/toastStore";
 
 interface NicknameFieldProps {
@@ -22,7 +22,7 @@ export default function NicknameField({
 }: NicknameFieldProps) {
   const [checking, setChecking] = useState(false);
   const [error, setError] = useState<string>();
-  const trimmed = value.trim();
+  const trimmed = normalizeName(value, artist);
   const confirmed = checked !== undefined && checked === trimmed;
 
   const check = async () => {
@@ -32,14 +32,18 @@ export default function NicknameField({
       return;
     }
     setChecking(true);
-    const result = await checkNickname(trimmed);
+    const result = await checkNickname(trimmed, artist);
     setChecking(false);
-    if (result === "network") {
+    if (result.status === "network") {
       useToastStore.getState().show("연결이 불안정해요. 잠시 후 다시 시도해 주세요");
       return;
     }
-    if (result === "taken") {
+    if (result.status === "taken") {
       setError(artist ? "이미 쓰고 있는 활동명이에요" : "이미 사용 중이에요");
+      return;
+    }
+    if (result.status === "invalid") {
+      setError(result.message || "쓸 수 없는 이름이에요");
       return;
     }
     setError(undefined);

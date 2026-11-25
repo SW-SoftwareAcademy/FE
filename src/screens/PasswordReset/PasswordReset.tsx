@@ -1,10 +1,12 @@
+import { useQuery } from "@tanstack/react-query";
 import { router, useLocalSearchParams } from "expo-router";
 import { X } from "lucide-react-native";
 import { useState } from "react";
 import { KeyboardAvoidingView, Platform, Pressable, ScrollView, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { resetPassword } from "@/features/auth/api/authApi";
+import { changePassword, checkResetToken } from "@/features/auth/api/passwordResetApi";
 import AuthInput from "@/features/auth/components/AuthInput";
+import CheckingOverlay from "@/features/auth/components/CheckingOverlay";
 import PrimaryAction from "@/features/auth/components/PrimaryAction";
 import { PASSWORD_RULE } from "@/features/auth/constants";
 import { isValidPassword } from "@/features/auth/lib/validators";
@@ -51,26 +53,65 @@ function Expired() {
 }
 
 export default function PasswordReset() {
-  const { email = "", expired } = useLocalSearchParams<{ email?: string; expired?: string }>();
+  // 메일 링크(jogakbo://auth/password/reset?token=...)로 들어온다
+  const { token } = useLocalSearchParams<{ token?: string }>();
   const [password, setPassword] = useState("");
   const [confirm, setConfirm] = useState("");
   const [loading, setLoading] = useState(false);
+  // 변경 요청에서 링크가 이미 쓰였거나 만료됐다고 확인된 경우 (AUTH400_05·06)
+  const [linkDead, setLinkDead] = useState(false);
+  // 지금 비밀번호와 같아 거절된 경우 (AUTH400_09, P10)
+  const [samePassword, setSamePassword] = useState(false);
   const ruleError = password.length > 0 && !isValidPassword(password);
   const mismatch = confirm.length > 0 && confirm !== password;
   const valid = isValidPassword(password) && confirm === password;
 
+  // 화면을 열 때 한 번 확인 (확인하지 못했으면 입력하게 두고 변경 요청에서 서버가 다시 확인한다)
+  const { data: tokenState } = useQuery({
+    queryKey: ["passwordResetToken", token],
+    queryFn: async () => {
+      const state = await checkResetToken(token);
+      if (state === "network") {
+        useToastStore.getState().show("연결이 불안정해요. 잠시 후 다시 시도해 주세요");
+      }
+      return state === "expired" ? "expired" : "valid";
+    },
+    retry: false,
+    gcTime: 0,
+    staleTime: Infinity,
+  });
+
   const submit = async () => {
     setLoading(true);
-    await resetPassword(email, password);
+    const result = await changePassword(token ?? "", password, confirm);
     setLoading(false);
+    if (!result.ok && result.reason === "expired") {
+      setLinkDead(true);
+      return;
+    }
+    if (!result.ok && result.reason === "samePassword") {
+      setSamePassword(true);
+      return;
+    }
+    if (!result.ok) {
+      useToastStore
+        .getState()
+        .show(
+          (result.reason === "rejected" && result.message) ||
+            "연결이 불안정해요. 잠시 후 다시 시도해 주세요",
+        );
+      return;
+    }
+    // 서버가 모든 기기의 로그인을 끝냈다
     useToastStore.getState().show("비밀번호를 바꿨어요.\n새 비밀번호로 로그인해 주세요");
-    router.replace({ pathname: "/auth/login", params: { email } });
+    router.replace({ pathname: "/auth/login", params: { email: result.email ?? "" } });
   };
 
   return (
     <SafeAreaView edges={["top", "bottom"]} className="flex-1 bg-paper">
       <Header />
-      {expired === "1" ? (
+      <CheckingOverlay visible={tokenState === undefined} label="링크를 확인하고 있어요" />
+      {tokenState === "expired" || linkDead ? (
         <Expired />
       ) : (
         <KeyboardAvoidingView
@@ -84,16 +125,27 @@ export default function PasswordReset() {
             <AuthInput
               label="새 비밀번호"
               value={password}
-              onChangeText={setPassword}
+              onChangeText={(text) => {
+                setPassword(text);
+                setSamePassword(false);
+              }}
               placeholder={PASSWORD_RULE}
               secure
-              status={ruleError ? "error" : isValidPassword(password) ? "success" : undefined}
-              message={
-                ruleError
-                  ? PASSWORD_RULE
+              status={
+                ruleError || samePassword
+                  ? "error"
                   : isValidPassword(password)
-                    ? "사용할 수 있어요"
+                    ? "success"
                     : undefined
+              }
+              message={
+                samePassword
+                  ? "이전 비밀번호와 같은 비밀번호는 쓸 수 없어요"
+                  : ruleError
+                    ? PASSWORD_RULE
+                    : isValidPassword(password)
+                      ? "사용할 수 있어요"
+                      : undefined
               }
             />
             <AuthInput

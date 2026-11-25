@@ -33,6 +33,9 @@ const TOTAL_STEPS = 4;
 
 type Portfolio = Omit<ArtistApplyForm, "artistName">;
 
+// 로그인·가입 직후 바로 열리면 돌아갈 화면이 없어 팬 홈으로 보낸다
+const leave = () => (router.canGoBack() ? router.back() : router.replace("/"));
+
 function ApplyDone() {
   return (
     <SafeAreaView edges={["top", "bottom"]} className="flex-1 bg-paper">
@@ -50,7 +53,7 @@ function ApplyDone() {
             승인 전에는 지금처럼 팬 화면을 이용할 수 있어요
           </Text>
         </View>
-        <Button label="확인" className="mt-3" onPress={() => router.back()} />
+        <Button label="확인" className="mt-3" onPress={leave} />
       </View>
     </SafeAreaView>
   );
@@ -107,7 +110,7 @@ export default function ArtistApply() {
         title="작가 신청"
         step={step}
         total={TOTAL_STEPS}
-        onBack={() => (step > 1 ? setStep(step - 1) : router.back())}
+        onBack={() => (step > 1 ? setStep(step - 1) : leave())}
       />
       <KeyboardAvoidingView
         className="flex-1"

@@ -2,6 +2,7 @@ import { router } from "expo-router";
 import { BadgeCheck, ChevronRight } from "lucide-react-native";
 import { ActivityIndicator, Pressable, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
+import useMyProfileQuery from "@/features/mypage/hooks/useMyProfileQuery";
 import { useGetMyArtistApplication } from "@/shared/api/generated/artist-application/artist-application";
 import type { Rejection } from "@/shared/api/generated/model";
 import BackHeader from "@/shared/components/layout/BackHeader";
@@ -74,7 +75,10 @@ function Rejected({ reason }: { reason?: Rejection }) {
 
 export default function ArtistApplyResult() {
   const { data, isPending, isError, error, refetch } = useGetMyArtistApplication();
+  // 승인 취소(REVOKED)는 회원 정보에만 있어 반려처럼 다시 신청하게 한다
+  const revoked = useMyProfileQuery().data?.artistApply.revoked;
 
+  if (revoked) return <Rejected />;
   if (data?.status === "APPROVED") return <Approved />;
   if (data?.status === "REJECTED") return <Rejected reason={data.rejection} />;
 

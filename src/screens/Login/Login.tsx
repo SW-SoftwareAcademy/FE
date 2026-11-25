@@ -3,10 +3,9 @@ import { ChevronLeft } from "lucide-react-native";
 import { useState } from "react";
 import { KeyboardAvoidingView, Platform, Pressable, ScrollView, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { login } from "@/features/auth/api/authApi";
+import { loginWithEmail } from "@/features/auth/api/loginApi";
 import AuthInput from "@/features/auth/components/AuthInput";
 import CheckingOverlay from "@/features/auth/components/CheckingOverlay";
-import GoogleAccountSheet from "@/features/auth/components/GoogleAccountSheet";
 import GoogleButton from "@/features/auth/components/GoogleButton";
 import PrimaryAction from "@/features/auth/components/PrimaryAction";
 import { LOGIN_LOCK_COUNT, LOGIN_LOCK_MINUTES } from "@/features/auth/constants";
@@ -33,7 +32,8 @@ export default function Login() {
   const [emailTouched, setEmailTouched] = useState(false);
   const [error, setError] = useState<string>();
   const [loading, setLoading] = useState(false);
-  const [locked, setLocked] = useState(false);
+  const [lockMinutes, setLockMinutes] = useState<number>();
+  const [suspended, setSuspended] = useState<string>();
   const finish = useFinishSignIn();
   const google = useGoogleSignIn();
   const emailError = emailTouched && email.length > 0 && !isEmail(email);
@@ -43,7 +43,7 @@ export default function Login() {
   const submit = async () => {
     setLoading(true);
     setError(undefined);
-    const result = await login(email, password);
+    const result = await loginWithEmail(email, password);
     setLoading(false);
 
     if (result.ok) {
@@ -56,12 +56,18 @@ export default function Login() {
     }
     setPassword("");
     if (result.reason === "locked") {
-      setLocked(true);
+      setLockMinutes(
+        result.retryAfterSeconds ? Math.ceil(result.retryAfterSeconds / 60) : LOGIN_LOCK_MINUTES,
+      );
+      return;
+    }
+    if (result.reason === "suspended") {
+      setSuspended(result.message || "자세한 내용은 고객센터로 문의해 주세요");
       return;
     }
     setError(
-      result.reason === "google"
-        ? "Google로 가입한 계정이에요 · Google로 계속하기"
+      result.reason === "other" && result.message
+        ? result.message
         : "이메일 또는 비밀번호가 맞지 않아요",
     );
   };
@@ -139,7 +145,7 @@ export default function Login() {
             <View className="h-px flex-1 bg-[#E5E5E5]" />
           </View>
           <View className="mt-6">
-            <GoogleButton onPress={google.open} />
+            <GoogleButton onPress={google.start} />
           </View>
           <View className="mt-16 flex-row items-center justify-center gap-1">
             <Text className="text-[15px] text-sub">아직 계정이 없나요?</Text>
@@ -152,19 +158,27 @@ export default function Login() {
           </View>
         </ScrollView>
       </KeyboardAvoidingView>
-      <GoogleAccountSheet {...google.sheet} />
       <CheckingOverlay visible={google.checking} label="Google 계정을 확인하고 있어요" />
       <ConfirmDialog
-        visible={locked}
+        visible={lockMinutes !== undefined}
         title="로그인을 잠시 멈췄어요"
-        description={`${LOGIN_LOCK_COUNT}회 연속으로 맞지 않아\n${LOGIN_LOCK_MINUTES}분 뒤에 다시 시도할 수 있어요`}
+        description={`${LOGIN_LOCK_COUNT}회 연속으로 맞지 않아\n${lockMinutes ?? LOGIN_LOCK_MINUTES}분 뒤에 다시 시도할 수 있어요`}
         cancelLabel="닫기"
         confirmLabel="비밀번호 찾기"
-        onCancel={() => setLocked(false)}
+        onCancel={() => setLockMinutes(undefined)}
         onConfirm={() => {
-          setLocked(false);
+          setLockMinutes(undefined);
           router.push({ pathname: "/auth/password", params: { email } });
         }}
+      />
+      <ConfirmDialog
+        visible={suspended !== undefined}
+        title="이용할 수 없는 계정이에요"
+        description={suspended}
+        confirmLabel="확인"
+        single
+        onCancel={() => setSuspended(undefined)}
+        onConfirm={() => setSuspended(undefined)}
       />
     </SafeAreaView>
   );

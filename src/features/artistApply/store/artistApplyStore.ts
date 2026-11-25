@@ -16,6 +16,8 @@ interface ArtistApplyState {
   status: ArtistApplyStatus;
   form?: ArtistApplyForm;
   submit: (form: ArtistApplyForm) => void;
+  // 보내기 전 신청서만 보관 (작가 가입 때 받은 SNS·포트폴리오를 신청 화면에 채워 둔다)
+  saveDraft: (form: ArtistApplyForm) => void;
   setStatus: (status: ArtistApplyStatus) => void;
 }
 
@@ -24,6 +26,7 @@ export const useArtistApplyStore = create<ArtistApplyState>()(
     (set) => ({
       status: "none",
       submit: (form) => set({ status: "pending", form }),
+      saveDraft: (form) => set({ form }),
       setStatus: (status) =>
         set((state) => ({ status, form: status === "none" ? undefined : state.form })),
     }),

@@ -3,15 +3,14 @@ import { useState } from "react";
 import { ScrollView } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useSettlements } from "@/features/artistAccount/hooks/useSettlements";
+import { logout } from "@/features/auth/lib/session";
 import { MenuRow, MenuSection } from "@/features/mypage/components/MenuRow";
 import BackHeader from "@/shared/components/layout/BackHeader";
 import ConfirmDialog from "@/shared/components/ui/ConfirmDialog";
 import { formatWon } from "@/shared/lib/currency";
-import { useSessionStore } from "@/shared/stores/sessionStore";
 import { useToastStore } from "@/shared/stores/toastStore";
 
 export default function ArtistMenu() {
-  const setLoggedIn = useSessionStore((state) => state.setLoggedIn);
   const showToast = useToastStore((state) => state.show);
   const [logoutOpen, setLogoutOpen] = useState(false);
   const { waitingAmount: waiting } = useSettlements();
@@ -52,7 +51,7 @@ export default function ArtistMenu() {
         onCancel={() => setLogoutOpen(false)}
         onConfirm={() => {
           setLogoutOpen(false);
-          setLoggedIn(false);
+          logout();
           showToast("로그아웃했어요");
           router.replace("/auth/login");
         }}

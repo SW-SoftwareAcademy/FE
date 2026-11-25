@@ -8,6 +8,7 @@ import { useArtistApplyStore } from "@/features/artistApply/store/artistApplySto
 import ModeSwitchCard from "@/features/artistMode/components/ModeSwitchCard";
 import useArtistIdentity from "@/features/artistMode/hooks/useArtistIdentity";
 import GuestPrompt from "@/features/auth/components/GuestPrompt";
+import { logout } from "@/features/auth/lib/session";
 import { usePaymentMethodStore } from "@/features/coproduction/store/paymentMethodStore";
 import ActivityStats from "@/features/mypage/components/ActivityStats";
 import ArtistApplyBanner from "@/features/mypage/components/ArtistApplyBanner";
@@ -65,7 +66,6 @@ function GuestBody() {
 function MyPageBody({ profile }: { profile: MyProfile }) {
   const [logoutVisible, setLogoutVisible] = useState(false);
   const [walletOpen, setWalletOpen] = useState(false);
-  const setLoggedIn = useSessionStore((state) => state.setLoggedIn);
   const wallet = usePaymentMethodStore((state) =>
     state.methods.find((method) => method.kind === "usdc"),
   );
@@ -75,6 +75,7 @@ function MyPageBody({ profile }: { profile: MyProfile }) {
   const country = countryLabel(profile.countryCode);
   const profileImage = resolveFileUrl(profile.profileImageUrl);
   const artist = useArtistIdentity();
+  const artistAccount = useSessionStore((state) => state.user?.role === "artist");
 
   const openPaymentDue = () => {
     if (paymentDue.length === 1) {
@@ -152,6 +153,7 @@ function MyPageBody({ profile }: { profile: MyProfile }) {
           <ArtistApplyBanner
             status={profile.artistApply.status}
             appliedAt={profile.artistApply.appliedAt}
+            artistAccount={artistAccount}
           />
         )}
       </View>
@@ -212,7 +214,7 @@ function MyPageBody({ profile }: { profile: MyProfile }) {
         onCancel={() => setLogoutVisible(false)}
         onConfirm={() => {
           setLogoutVisible(false);
-          setLoggedIn(false);
+          logout();
           useToastStore.getState().show("로그아웃했어요");
         }}
       />

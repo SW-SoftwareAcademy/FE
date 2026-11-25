@@ -1,8 +1,7 @@
 import { router } from "expo-router";
 import { useState } from "react";
 import { Pressable, View } from "react-native";
-import { MOCK_CODE } from "@/features/auth/api/authMock";
-import { requestEmailCode, verifyEmailCode } from "@/features/auth/api/authApi";
+import { requestEmailCode, verifyEmailCode } from "@/features/auth/api/signupApi";
 import AuthInput, { FieldMessage, SideButton } from "@/features/auth/components/AuthInput";
 import { CODE_LENGTH, CODE_MAX_TRIES, CODE_SECONDS } from "@/features/auth/constants";
 import useCountdown from "@/features/auth/hooks/useCountdown";
@@ -10,13 +9,22 @@ import { formatTimer, isEmail } from "@/features/auth/lib/validators";
 import Text from "@/shared/components/ui/Text";
 import { useToastStore } from "@/shared/stores/toastStore";
 
-const RESEND_AFTER = 30;
+// 서버가 같은 이메일은 60초에 한 번만 보낸다 (AUTH429_02)
+const RESEND_AFTER = 60;
+
+// 발송 제한 안내: 짧으면 남은 초, 길면 하루 한도(10회)에 걸린 것
+const limitMessage = (retryAfterSeconds?: number) =>
+  retryAfterSeconds !== undefined && retryAfterSeconds <= RESEND_AFTER
+    ? `${retryAfterSeconds}초 뒤에 다시 보낼 수 있어요`
+    : "오늘은 인증 메일을 더 보낼 수 없어요. 내일 다시 시도해 주세요";
+const showError = (message?: string) =>
+  useToastStore.getState().show(message || "연결이 불안정해요. 잠시 후 다시 시도해 주세요");
 
 interface EmailVerifyFieldProps {
   value: string;
   verified: boolean;
   onChange: (value: string) => void;
-  onVerified: () => void;
+  onVerified: (verificationToken: string) => void;
 }
 
 export default function EmailVerifyField({
@@ -44,31 +52,46 @@ export default function EmailVerifyField({
     setBusy(true);
     const result = await requestEmailCode(value);
     setBusy(false);
-    if (result === "network") {
-      useToastStore.getState().show("연결이 불안정해요. 잠시 후 다시 시도해 주세요");
+    if (!result.ok && result.reason === "taken") {
+      setEmailError("taken");
       return;
     }
-    if (result === "taken") {
-      setEmailError("taken");
+    if (!result.ok && result.reason === "limited") {
+      useToastStore.getState().show(limitMessage(result.retryAfterSeconds));
+      return;
+    }
+    if (!result.ok) {
+      showError(result.reason === "other" ? result.message : undefined);
       return;
     }
     setSentTo(value);
     setCode("");
     setTries(0);
     setCodeError(undefined);
-    restart(CODE_SECONDS);
-    useToastStore.getState().show(`인증번호를 보냈어요 · 테스트용 번호 ${MOCK_CODE}`);
+    restart(result.expiresInSeconds ?? CODE_SECONDS);
+    useToastStore.getState().show("인증번호를 보냈어요");
   };
 
   const verify = async () => {
     setBusy(true);
-    const ok = await verifyEmailCode(code);
+    const result = await verifyEmailCode(value, code);
     setBusy(false);
-    if (ok) {
-      onVerified();
+    if (result.ok) {
+      onVerified(result.verificationToken);
       return;
     }
-    const nextTries = tries + 1;
+    if (result.reason === "network" || result.reason === "other") {
+      showError(result.reason === "other" ? result.message : undefined);
+      return;
+    }
+    if (result.reason === "expired") {
+      // 서버 기준으로 3분이 지났으면 타이머도 끝내 재전송을 열어 준다
+      restart(0);
+      return;
+    }
+    // 틀린 횟수는 서버 값(failedAttempts)을 쓰고, 없으면(발송 이력 없음) 화면에서 센다
+    const nextTries =
+      result.reason === "wrong" ? (result.failedAttempts ?? tries + 1) : CODE_MAX_TRIES;
     setTries(nextTries);
     setCodeError(
       nextTries >= CODE_MAX_TRIES
