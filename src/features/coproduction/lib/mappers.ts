@@ -239,6 +239,10 @@ export const toCoproductionDetail = (detail: ProjectDetailResponse): Coproductio
     likeCount: detail.likeCount ?? 0,
     liked: detail.liked ?? false,
     inquiryCount: detail.inquiryCount ?? 0,
+    participationId:
+      participation?.participationId !== undefined
+        ? String(participation.participationId)
+        : undefined,
     boardingNumber: isWaiting ? undefined : participation?.boardingNumber,
     myQuantity: participation?.quantity,
     waitingCount: detail.waitingCount ?? undefined,

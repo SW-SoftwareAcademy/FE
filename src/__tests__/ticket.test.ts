@@ -1,0 +1,97 @@
+import { formatCharge } from "@/features/ticket/lib/cardCharge";
+import { toDotDate, toMonthDay, toRemainingLabel } from "@/features/ticket/lib/ticketDate";
+import { toTicket, toTicketDetail } from "@/features/ticket/lib/toTicket";
+
+const project = {
+  projectId: 7,
+  title: "단청 아크릴",
+  thumbnailUrl: "https://cdn.example.com/a.webp",
+  artistId: 3,
+  artistName: "조각",
+  status: "PAYMENT" as const,
+};
+
+describe("toTicket", () => {
+  it("목록 항목을 화면 상태와 공동제작 정보로 바꾼다", () => {
+    const ticket = toTicket({
+      participationId: 27,
+      status: "PAYMENT_PENDING",
+      displayState: "PAYMENT_PENDING",
+      boardingNumber: 12,
+      quantity: 2,
+      paymentAmount: 32000,
+      paidCount: 3,
+      participantCount: 10,
+      project,
+    });
+
+    expect(ticket?.id).toBe("27");
+    expect(ticket?.status).toBe("paymentDue");
+    expect(ticket?.paymentAmount).toBe(32000);
+    expect(ticket?.item).toMatchObject({
+      id: "7",
+      artistId: "3",
+      status: "paying",
+      boardingNumber: 12,
+      myQuantity: 2,
+      paidPeople: 3,
+      totalPeople: 10,
+    });
+  });
+
+  it("발송 완료만 수령 확인을 열고, 탑승 ID가 없으면 버린다", () => {
+    expect(
+      toTicket({ participationId: 1, status: "SHIPPED", displayState: "DEPARTED" })?.meta,
+    ).toMatchObject({ canConfirmReceipt: true });
+    expect(
+      toTicket({ participationId: 1, status: "PRODUCTION", displayState: "DEPARTED" })?.meta,
+    ).toMatchObject({ canConfirmReceipt: false });
+    expect(toTicket({ status: "BOARDING" })).toBeNull();
+  });
+});
+
+describe("toTicketDetail", () => {
+  it("타임라인의 날짜와 지금 단계를 진행 상황으로 옮긴다", () => {
+    const ticket = toTicketDetail({
+      participationId: 27,
+      status: "DEPARTURE_PENDING",
+      displayState: "DEPARTURE_PENDING",
+      project: { ...project, status: "TAKEN_DOWN" },
+      boardedAt: "2026-11-06T10:00:00",
+      timeline: [
+        { step: "BOARDED", date: "2026-11-06", current: false },
+        { step: "PAYMENT", date: "2026-11-19", current: true },
+      ],
+      payment: { paymentId: 501, method: "CARD", paidAt: "2026-11-19T12:00:00" },
+      amounts: { itemAmount: 20000, totalAmount: 32000 },
+    });
+
+    expect(ticket?.meta.steps).toEqual({ boarded: "11.06", paid: "11.19" });
+    expect(ticket?.meta.currentStep).toBe("paid");
+    expect(ticket?.meta.boardedAt).toBe("2026.11.06");
+    expect(ticket?.item.closed).toBe("removed");
+    expect(ticket?.payment).toMatchObject({ paymentId: 501, method: "card" });
+    expect(ticket?.amounts).toMatchObject({ goods: 20000, total: 32000, tax: 0 });
+  });
+});
+
+describe("ticket 날짜·금액 표시", () => {
+  it("날짜만 오는 값은 시간대 변환 없이 읽는다", () => {
+    expect(toDotDate("2026-01-01")).toBe("2026.01.01");
+    expect(toMonthDay("2026-01-01")).toBe("01.01");
+  });
+
+  it("남은 시간을 일·시간·분으로 줄여 쓴다", () => {
+    const now = new Date("2026-11-20T00:00:00+09:00");
+
+    expect(toRemainingLabel("2026-11-22T14:00:00", now)).toBe("2일 14시간");
+    expect(toRemainingLabel("2026-11-20T03:20:00", now)).toBe("3시간 20분");
+    expect(toRemainingLabel("2026-11-19T00:00:00", now)).toBe("0분");
+  });
+
+  it("카드 청구액은 통화 최소 단위로 읽는다", () => {
+    expect(formatCharge(2428, "USD")).toBe("US$24.28");
+    expect(formatCharge(12000, "KRW")).toBe("₩12,000");
+    expect(formatCharge(undefined, "USD")).toBeUndefined();
+  });
+});

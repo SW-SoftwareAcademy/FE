@@ -53,7 +53,9 @@ interface TicketProgressProps {
 }
 
 export default function TicketProgress({ status, itemStatus, meta }: TicketProgressProps) {
-  const currentKey = status === "awaitingLaunch" ? AWAITING_STEP[itemStatus] : CURRENT_STEP[status];
+  const currentKey =
+    meta.currentStep ??
+    (status === "awaitingLaunch" ? AWAITING_STEP[itemStatus] : CURRENT_STEP[status]);
   const currentIndex =
     status === "received" ? STEP_KEYS.length : currentKey ? STEP_KEYS.indexOf(currentKey) : 0;
 
@@ -63,7 +65,7 @@ export default function TicketProgress({ status, itemStatus, meta }: TicketProgr
         const done = index < currentIndex;
         const current = index === currentIndex;
         const last = index === STEP_KEYS.length - 1;
-        const date = current ? meta.departedLabel : meta.steps?.[key];
+        const date = current ? (meta.departedLabel ?? meta.steps?.[key]) : meta.steps?.[key];
 
         return (
           <View key={key} className="h-[42px] flex-row">

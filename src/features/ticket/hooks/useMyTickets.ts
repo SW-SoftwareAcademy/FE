@@ -1,60 +1,53 @@
-import { useQuery } from "@tanstack/react-query";
 import { useMemo } from "react";
-import { applyMine } from "@/features/coproduction/lib/applyMine";
-import { useBoardingStore } from "@/features/coproduction/store/boardingStore";
-import { getMyTicketSources } from "@/features/ticket/api/ticketApi";
-import { toPastTicket, toTicket } from "@/features/ticket/lib/toTicket";
-import { useTicketStore } from "@/features/ticket/store/ticketStore";
-import type { Ticket } from "@/features/ticket/types";
+import { toTicket, toTicketStatus } from "@/features/ticket/lib/toTicket";
+import type { Ticket, TicketStatus, TicketTab } from "@/features/ticket/types";
+import { useGetMyParticipationsInfinite } from "@/shared/api/generated/boat-ticket/boat-ticket";
+import type { ItemDisplayState } from "@/shared/api/generated/model";
+import { flattenPages, pageInfiniteOptions } from "@/shared/api/pagination";
+import { useSessionStore } from "@/shared/stores/sessionStore";
 
-const toDate = (iso: string) => iso.slice(0, 10).replaceAll("-", ".");
+const TAB_PARAM = { active: "ACTIVE", past: "PAST" } as const;
 
-export default function useMyTickets() {
-  const query = useQuery({ queryKey: ["myTicketSources"], queryFn: getMyTicketSources });
-  const { boardings, waitlists, payments } = useBoardingStore();
-  const receivedAt = useTicketStore((state) => state.receivedAt);
+const toTickets = (items: Parameters<typeof toTicket>[0][]) =>
+  items.map(toTicket).filter((ticket): ticket is Ticket => ticket !== null);
 
-  const tickets = useMemo(() => {
-    if (!query.data) return [];
+// 탭별 내 뱃표 (무한 스크롤)
+export function useMyTicketList(tab: TicketTab) {
+  const isLoggedIn = useSessionStore((state) => state.isLoggedIn);
+  const query = useGetMyParticipationsInfinite(
+    { tab: TAB_PARAM[tab] },
+    { query: { ...pageInfiniteOptions, enabled: isLoggedIn } },
+  );
+  const pages = query.data?.pages;
 
-    const { items, past } = query.data;
-    const current = items.flatMap((item): Ticket[] => {
-      const boarding = boardings[item.id];
-      const mine = applyMine(item, {
-        boarding,
-        waitlist: waitlists[item.id],
-        payment: payments[item.id],
-      });
-      const ticket = toTicket(
-        mine,
-        receivedAt[item.id],
-        boarding ? toDate(boarding.boardedAt) : undefined,
-      );
+  const tickets = useMemo(() => toTickets(flattenPages(pages)), [pages]);
 
-      if (boarding === null && item.boardingNumber) {
-        return [
-          {
-            id: `${item.id}-cancelled`,
-            status: "cancelled",
-            item,
-            meta: { boardedAt: toDate(new Date().toISOString()) },
-          },
-        ];
-      }
-
-      return ticket ? [ticket] : [];
+  // 선택한 탭 전체의 상태별 개수 (서버 counts, displayState 기준)
+  const counts = useMemo(() => {
+    const result: Partial<Record<TicketStatus, number>> = {};
+    Object.entries(pages?.[0]?.counts ?? {}).forEach(([state, count]) => {
+      const status = toTicketStatus(state as ItemDisplayState);
+      if (status) result[status] = (result[status] ?? 0) + count;
     });
-    const pastTickets = past
-      .map((source) =>
-        toPastTicket(
-          source,
-          items.find(({ id }) => id === source.coproductionId),
-        ),
-      )
-      .filter((ticket): ticket is Ticket => ticket !== null);
+    return result;
+  }, [pages]);
 
-    return [...current, ...pastTickets];
-  }, [query.data, boardings, waitlists, payments, receivedAt]);
+  return { ...query, tickets, counts, pendingPayment: pages?.[0]?.pendingPayment };
+}
 
-  return { ...query, tickets };
+// 진행 중 + 지난 뱃표 (마이페이지 등 개수·찾기용)
+export default function useMyTickets() {
+  const active = useMyTicketList("active");
+  const past = useMyTicketList("past");
+  const tickets = useMemo(
+    () => [...active.tickets, ...past.tickets],
+    [active.tickets, past.tickets],
+  );
+
+  return {
+    tickets,
+    isPending: active.isPending || past.isPending,
+    isError: active.isError || past.isError,
+    refetch: () => Promise.all([active.refetch(), past.refetch()]),
+  };
 }

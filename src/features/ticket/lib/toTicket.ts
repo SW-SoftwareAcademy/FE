@@ -1,54 +1,207 @@
-import { TICKET_META } from "@/features/ticket/api/ticketMock";
-import type { CoproductionDetail } from "@/features/coproduction/types";
-import type { PastTicketSource, Ticket, TicketStatus } from "@/features/ticket/types";
+import type { ClosedReason, CoproductionStatus } from "@/features/coproduction/types";
+import {
+  toDaysLeft,
+  toDeadlineLabel,
+  toDotDate,
+  toMonthDay,
+  toRemainingLabel,
+} from "@/features/ticket/lib/ticketDate";
+import type {
+  Ticket,
+  TicketAmounts,
+  TicketItem,
+  TicketStatus,
+  TicketStepKey,
+} from "@/features/ticket/types";
+import { resolveFileUrl } from "@/shared/api/fileUrl";
+import type {
+  Amounts,
+  Item,
+  ItemDisplayState,
+  ItemStatus,
+  ProjectSummary,
+  TicketDetails,
+  TimelineStepStep,
+} from "@/shared/api/generated/model";
 
-const getStatus = (item: CoproductionDetail, received: boolean): TicketStatus | null => {
-  if (item.closed) return item.boardingNumber ? "failed" : null;
-  if (item.waitNumber && !item.boardingNumber) return "waiting";
-  if (!item.boardingNumber) return null;
-  if (item.status === "recruiting") return "boarding";
-  if (item.status === "paying") return item.myPaid ? "awaitingLaunch" : "paymentDue";
-  if (item.status !== "shipped") return "awaitingLaunch";
-
-  return received ? "received" : "launched";
+const DISPLAY_STATUS: Record<ItemDisplayState, TicketStatus> = {
+  BOARDING: "boarding",
+  WAITING: "waiting",
+  PAYMENT_PENDING: "paymentDue",
+  DEPARTURE_PENDING: "awaitingLaunch",
+  DEPARTED: "launched",
+  RECEIVED: "received",
+  RECRUIT_FAILED: "failed",
+  PAYMENT_EXPIRED: "expired",
+  CANCELLED: "cancelled",
+  WAITING_ENDED: "waitEnded",
 };
 
-export const toTicket = (
-  item: CoproductionDetail,
-  receivedAt: string | undefined,
-  boardedAt: string | undefined,
-): Ticket | null => {
-  const status = getStatus(item, receivedAt !== undefined);
-  if (!status) return null;
+// displayState 가 없을 때만 원래 상태로 고른다
+const RAW_STATUS: Record<ItemStatus, TicketStatus> = {
+  BOARDING: "boarding",
+  WAITING: "waiting",
+  PAYMENT_PENDING: "paymentDue",
+  DEPARTURE_PENDING: "awaitingLaunch",
+  PRODUCTION: "launched",
+  SHIPPED: "launched",
+  RECEIVED: "received",
+  CANCELLED: "cancelled",
+  EXPIRED: "expired",
+  RECRUIT_FAILED: "failed",
+  WAITING_ENDED: "waitEnded",
+};
 
-  const meta = TICKET_META[item.id] ?? {};
+const PROJECT_STATUS: Record<
+  NonNullable<ProjectSummary["status"]>,
+  { status: CoproductionStatus; closed?: ClosedReason }
+> = {
+  RECRUITING: { status: "recruiting" },
+  PAYMENT: { status: "paying" },
+  PRODUCTION: { status: "producing" },
+  SHIPPED: { status: "shipped" },
+  FAILED: { status: "recruiting", closed: "underTarget" },
+  TAKEN_DOWN: { status: "recruiting", closed: "removed" },
+};
+
+const TIMELINE_STEP: Record<TimelineStepStep, TicketStepKey> = {
+  BOARDED: "boarded",
+  GOAL_REACHED: "goal",
+  PAYMENT: "paid",
+  DEPARTED: "launched",
+  PRODUCTION: "producing",
+  SHIPPED: "shippedOut",
+  ARRIVED_AT_HUB: "arrived",
+  LOCAL_DELIVERY: "delivering",
+};
+
+// 생성 타입 Delivery 는 알림 발송 결과와 이름이 겹친 스키마라 Notion 뱃표 상세 명세 기준으로 읽는다
+interface TicketDelivery {
+  carrier?: string | null;
+  trackingNumber?: string | null;
+  trackingUrl?: string | null;
+  shippedAt?: string | null;
+  receivedAt?: string | null;
+}
+
+export const toTicketStatus = (displayState?: ItemDisplayState, status?: ItemStatus) => {
+  if (displayState) return DISPLAY_STATUS[displayState];
+  return status ? RAW_STATUS[status] : undefined;
+};
+
+const toTicketItem = (
+  project: ProjectSummary | undefined,
+  mine: { boardingNumber?: number; waitingNumber?: number; quantity?: number },
+): TicketItem => {
+  const projectStatus = project?.status ? PROJECT_STATUS[project.status] : undefined;
 
   return {
-    id: item.id,
-    status,
-    item,
-    meta: {
-      ...meta,
-      boardedAt: boardedAt ?? meta.boardedAt,
-      endedAt: receivedAt ? receivedAt.slice(5, 10).replace("-", ".") : meta.endedAt,
-    },
+    id: String(project?.projectId ?? ""),
+    title: project?.title ?? "",
+    artistId: String(project?.artistId ?? ""),
+    artistName: project?.artistName ?? "",
+    image: resolveFileUrl(project?.thumbnailUrl) ?? "",
+    imageFit: "cover",
+    status: projectStatus?.status ?? "recruiting",
+    closed: projectStatus?.closed,
+    boardingNumber: mine.boardingNumber,
+    waitNumber: mine.waitingNumber,
+    myQuantity: mine.quantity,
   };
 };
 
-export const toPastTicket = (
-  source: PastTicketSource,
-  item: CoproductionDetail | undefined,
-): Ticket | null =>
-  item
-    ? {
-        id: source.id,
-        status: source.status,
-        item: {
-          ...item,
-          boardingNumber: source.boardingNumber,
-          waitNumber: source.waitNumber,
-          myQuantity: source.quantity,
-        },
-        meta: source.meta,
-      }
-    : null;
+const toAmounts = (amounts?: Amounts): TicketAmounts | undefined =>
+  amounts?.totalAmount === undefined
+    ? undefined
+    : {
+        goods: amounts.itemAmount ?? 0,
+        bundleFee: amounts.bundleShippingFee ?? 0,
+        tierQuantity: amounts.shippingTierQuantity,
+        domesticFee: amounts.domesticShippingFee ?? 0,
+        tax: amounts.dutiesAndTaxes ?? 0,
+        total: amounts.totalAmount,
+        totalUsd: amounts.totalAmountUsd ?? undefined,
+      };
+
+// 내 뱃표 목록 항목
+export const toTicket = (source: Item): Ticket | null => {
+  const status = toTicketStatus(source.displayState, source.status);
+  if (source.participationId === undefined || !status) return null;
+
+  const item = toTicketItem(source.project, source);
+  const deadline = source.paymentDeadline ?? source.recruitDeadline;
+
+  return {
+    id: String(source.participationId),
+    status,
+    item: {
+      ...item,
+      currentQuantity: source.currentQuantity,
+      goalQuantity: source.goalQuantity,
+      daysLeft: toDaysLeft(source.recruitDeadline),
+      remainingLabel: toRemainingLabel(deadline),
+      paidPeople: source.paidCount,
+      totalPeople: source.participantCount,
+    },
+    meta: {
+      deadlineLabel: toDeadlineLabel(source.paymentDeadline),
+      endedAt: toMonthDay(source.finishedAt),
+      progressNote: source.progressNote,
+      canConfirmReceipt: source.status === "SHIPPED",
+    },
+    paymentAmount: source.paymentAmount,
+    refundAmount: source.refundAmount,
+  };
+};
+
+// 뱃표 상세
+export const toTicketDetail = (source: TicketDetails): Ticket | null => {
+  const status = toTicketStatus(source.displayState, source.status);
+  if (source.participationId === undefined || !status) return null;
+
+  const progress = source.paymentProgress;
+  const delivery = source.delivery as TicketDelivery | undefined;
+  const steps: Partial<Record<TicketStepKey, string>> = {};
+  let currentStep: TicketStepKey | undefined;
+  source.timeline?.forEach(({ step, date, current }) => {
+    if (!step) return;
+    const key = TIMELINE_STEP[step];
+    const label = toMonthDay(date);
+    if (label) steps[key] = label;
+    if (current) currentStep = key;
+  });
+  const amounts = toAmounts(source.amounts);
+  const method = source.payment?.method;
+
+  return {
+    id: String(source.participationId),
+    status,
+    item: {
+      ...toTicketItem(source.project, source),
+      remainingLabel: toRemainingLabel(progress?.paymentDeadline),
+      paidPeople: progress?.paidCount,
+      totalPeople: progress?.participantCount,
+    },
+    meta: {
+      boardedAt: toDotDate(source.boardedAt),
+      deadlineLabel: toDeadlineLabel(progress?.paymentDeadline),
+      steps,
+      currentStep,
+      carrier: delivery?.carrier ?? undefined,
+      trackingNumber: delivery?.trackingNumber ?? undefined,
+      trackingUrl: delivery?.trackingUrl ?? undefined,
+      endedAt: toMonthDay(delivery?.receivedAt ?? source.closure?.closedAt),
+      canConfirmReceipt: source.status === "SHIPPED",
+    },
+    paymentAmount: amounts?.total,
+    refundAmount: source.closure?.refundAmount,
+    amounts,
+    payment: source.payment?.paymentId
+      ? {
+          paymentId: source.payment.paymentId,
+          method: method === "USDC" ? "usdc" : method === "CARD" ? "card" : undefined,
+          paidAt: source.payment.paidAt,
+        }
+      : undefined,
+  };
+};

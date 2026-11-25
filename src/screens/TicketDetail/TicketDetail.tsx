@@ -6,10 +6,8 @@ import { Linking, Pressable, ScrollView, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import OtherShipsRow from "@/features/coproduction/components/OtherShipsRow";
 import PaySheet from "@/features/coproduction/components/PaySheet";
-import useCompletePayment from "@/features/coproduction/hooks/useCompletePayment";
-import { estimateBoarding, toApproxUsd } from "@/features/coproduction/lib/boardingEstimate";
+import { toApproxUsd } from "@/features/coproduction/lib/boardingEstimate";
 import { BOAT_IMAGES } from "@/features/coproduction/lib/boatSprites";
-import { useBoardingStore } from "@/features/coproduction/store/boardingStore";
 import {
   findPaymentMethod,
   usePaymentMethodStore,
@@ -19,10 +17,15 @@ import useAddPaymentMethod from "@/features/paymentMethod/hooks/useAddPaymentMet
 import { useReviewStore } from "@/features/review/store/reviewStore";
 import TicketPass from "@/features/ticket/components/TicketPass";
 import TicketProgress from "@/features/ticket/components/TicketProgress";
-import useMyTickets from "@/features/ticket/hooks/useMyTickets";
-import { useTicketStore } from "@/features/ticket/store/ticketStore";
+import { useCancelTicket, useReceiveTicket } from "@/features/ticket/hooks/useTicketMutations";
+import useTicketQuery, {
+  toServerId,
+  useTicketPayment,
+} from "@/features/ticket/hooks/useTicketQuery";
 import type { Ticket } from "@/features/ticket/types";
+import type { TicketPaymentDetailsCheckoutState } from "@/shared/api/generated/model";
 import BackHeader from "@/shared/components/layout/BackHeader";
+import Button from "@/shared/components/ui/Button";
 import ConfirmDialog from "@/shared/components/ui/ConfirmDialog";
 import Skeleton from "@/shared/components/ui/Skeleton";
 import Text from "@/shared/components/ui/Text";
@@ -34,7 +37,22 @@ import { colors } from "@/shared/theme/colors";
 
 const COUNTRY = COUNTRY_LABEL[MY_COUNTRY];
 
-const END_MESSAGE: Partial<Record<Ticket["status"], (ticket: Ticket) => [string, string]>> = {
+// 내 결제의 환불이 실제로 끝났는지 (결제 조회 paymentStatus=REFUNDED 일 때만)
+interface EndContext {
+  refunded: boolean;
+}
+
+const removedBody = ({ payment }: Ticket, { refunded }: EndContext) => {
+  const reason = "운영 정책에 맞지 않아 내려갔어요.";
+  if (!payment?.paidAt) return `${reason} 결제 전이라 낼 돈도, 돌려받을 돈도 없어요.`;
+  return refunded
+    ? `${reason} 결제한 금액은 자동으로 돌려드렸어요.`
+    : `${reason} 환불을 진행하고 있어요 · 환불이 끝나면 알려드려요.`;
+};
+
+const END_MESSAGE: Partial<
+  Record<Ticket["status"], (ticket: Ticket, context: EndContext) => [string, string]>
+> = {
   expired: ({ meta }) => [
     "결제 기한이 지나 탑승이 취소됐어요",
     `${meta.deadlineLabel ?? "결제 기한"}까지 결제하지 않아 자동으로 취소됐어요. 결제한 금액이 없어 환불도 없어요.`,
@@ -43,16 +61,13 @@ const END_MESSAGE: Partial<Record<Ticket["status"], (ticket: Ticket) => [string,
     "이번엔 자리가 나지 않았어요",
     "모든 자리가 결제돼 배가 출항했어요. 대기 중엔 결제하지 않아서 낼 돈도, 돌려받을 돈도 없어요.",
   ],
-  failed: ({ item }) =>
-    item.closed === "removed"
-      ? [
-          "공동제작이 내려갔어요",
-          "운영 정책에 맞지 않아 내려갔어요. 결제한 금액은 자동으로 돌려드렸어요.",
-        ]
+  failed: (ticket, context) =>
+    ticket.item.closed === "removed"
+      ? ["공동제작이 내려갔어요", removedBody(ticket, context)]
       : [
           "이번 배는 출항하지 못했어요",
-          item.myPayment
-            ? "결제한 금액은 자동으로 돌려드렸어요. 지갑에서 확인할 수 있어요."
+          ticket.refundAmount
+            ? `결제한 금액 ${formatWon(ticket.refundAmount)}은 자동으로 돌려드려요.`
             : "결제 전이라 낼 돈도, 돌려받을 돈도 없어요.",
         ],
   cancelled: () => ["탑승을 취소했어요", "결제 전에 취소해서 낼 돈도, 돌려받을 돈도 없어요."],
@@ -60,6 +75,15 @@ const END_MESSAGE: Partial<Record<Ticket["status"], (ticket: Ticket) => [string,
     `대기 ${item.waitNumber}번이에요`,
     "결제하지 않은 자리가 생기면 순서대로 알려드려요. 대기 중엔 결제되지 않아요.",
   ],
+};
+
+// 카드 결제 상태 안내 (결제 대기 중일 때)
+const CHECKOUT_NOTICE: Partial<Record<TicketPaymentDetailsCheckoutState, string>> = {
+  WAITING: "카드 승인을 확인하고 있어요",
+  FAILED: "카드 결제가 안 됐어요 · 기한 안에 다시 결제해 주세요",
+  REVIEW_REQUIRED: "결제 확인이 필요해 살펴보고 있어요",
+  CANCELLED: "카드 승인이 취소됐어요",
+  EXPIRED: "결제 기한이 지났어요",
 };
 
 function InfoBox({ title, body }: { title: string; body: string }) {
@@ -81,17 +105,24 @@ function PrimaryButton({
   label,
   onPress,
   fill = true,
+  disabled = false,
 }: {
   label: string;
   onPress: () => void;
   fill?: boolean;
+  disabled?: boolean;
 }) {
   return (
     <Pressable
       onPress={onPress}
-      className={`h-[52px] ${fill ? "flex-1" : "w-full"} items-center justify-center rounded-[10px] bg-navy`}
+      disabled={disabled}
+      className={`h-[52px] ${fill ? "flex-1" : "w-full"} items-center justify-center rounded-[10px] ${
+        disabled ? "bg-[#E5E5E5]" : "bg-navy"
+      }`}
     >
-      <Text className="font-bold text-[16px] text-white">{label}</Text>
+      <Text className={`font-bold text-[16px] ${disabled ? "text-sub" : "text-white"}`}>
+        {label}
+      </Text>
     </Pressable>
   );
 }
@@ -118,7 +149,8 @@ function OutlineButton({
 
 function PaymentProgress({ ticket }: { ticket: Ticket }) {
   const { item } = ticket;
-  const ratio = (item.paidPeople ?? 0) / (item.totalPeople ?? 1);
+  if (item.totalPeople === undefined) return null;
+  const ratio = (item.paidPeople ?? 0) / (item.totalPeople || 1);
 
   return (
     <View className="flex-row items-center gap-3">
@@ -140,14 +172,13 @@ function PaymentProgress({ ticket }: { ticket: Ticket }) {
 }
 
 function PaymentBreakdown({ ticket }: { ticket: Ticket }) {
-  const { item } = ticket;
-  const quantity = item.myQuantity ?? 0;
-  const estimate = estimateBoarding(item, MY_COUNTRY, quantity, false);
+  const estimate = ticket.amounts;
   if (!estimate) return null;
 
+  const tier = estimate.tierQuantity ? ` (${COUNTRY} 배 ${estimate.tierQuantity}개 구간)` : "";
   const rows = [
     ["상품 금액", estimate.goods],
-    [`묶음 배송비 (${COUNTRY} 배 ${estimate.currentTier.minQuantity}개 구간)`, estimate.bundleFee],
+    [`묶음 배송비${tier}`, estimate.bundleFee],
     [`${COUNTRY} 국내 배송 (우리 집까지)`, estimate.domesticFee],
     ["관세·세금", estimate.tax],
   ] as const;
@@ -167,7 +198,8 @@ function PaymentBreakdown({ ticket }: { ticket: Ticket }) {
       <View className="flex-row justify-between">
         <Text className="text-[14px]">합계</Text>
         <Text className="font-bold text-[14px]">
-          {formatWon(estimate.total)} · {toApproxUsd(estimate.total)}
+          {formatWon(estimate.total)} ·{" "}
+          {estimate.totalUsd ? `약 $${estimate.totalUsd}` : toApproxUsd(estimate.total)}
         </Text>
       </View>
     </View>
@@ -196,14 +228,24 @@ function TicketBody({ ticket }: { ticket: Ticket }) {
     setSheet("pay");
   }, []);
   const addMethod = useAddPaymentMethod(openPaySheet);
-  const cancel = useBoardingStore((state) => state.cancel);
-  const markReceived = useTicketStore((state) => state.markReceived);
+  const cancel = useCancelTicket();
+  const receipt = useReceiveTicket();
   const myReview = useReviewStore((state) => state.reviews[ticket.id]);
-  const completePayment = useCompletePayment();
-  const amount = estimateBoarding(item, MY_COUNTRY, item.myQuantity ?? 0, false)?.total ?? 0;
-  const ended = END_MESSAGE[status]?.(ticket);
-  const trackingUrl = item.shipment?.trackingUrl;
+  // 내려간 공동제작은 결제했을 때만 환불 상태를 확인한다
+  const removedPaid = item.closed === "removed" && Boolean(ticket.payment?.paidAt);
+  const paymentQuery = useTicketPayment(ticket.id, status === "paymentDue" || removedPaid);
+  const checkoutState = paymentQuery.data?.checkoutState;
+  const checkoutNotice = checkoutState ? CHECKOUT_NOTICE[checkoutState] : undefined;
+  const canPay = paymentQuery.data?.canPay !== false && item.closed !== "removed";
+  const amount = ticket.paymentAmount ?? 0;
+  const ended = END_MESSAGE[status]?.(ticket, {
+    refunded: paymentQuery.data?.paymentStatus === "REFUNDED",
+  });
+  const trackingUrl = meta.trackingUrl;
   const showProgress = !ended;
+  const receiptId = ticket.payment?.method === "card" ? ticket.payment.paymentId : undefined;
+  const openCheckout = () =>
+    router.push({ pathname: "/tickets/pay/[ticketId]", params: { ticketId: ticket.id } });
   const openArtist = () =>
     router.push({ pathname: "/artists/[artistId]", params: { artistId: item.artistId } });
   const openArtistShips = () =>
@@ -218,16 +260,22 @@ function TicketBody({ ticket }: { ticket: Ticket }) {
     });
 
   const receive = () => {
-    markReceived(ticket.id);
-    useToastStore.getState().show("받은 뱃표는 '지난 뱃표'로 옮겼어요", {
-      label: "보기",
-      onPress: () => router.navigate({ pathname: "/ticket", params: { tab: "past" } }),
-    });
+    if (receipt.isPending) return;
+    receipt.mutate(
+      { participationId: Number(ticket.id) },
+      {
+        onSuccess: () =>
+          useToastStore.getState().show("받은 뱃표는 '지난 뱃표'로 옮겼어요", {
+            label: "보기",
+            onPress: () => router.navigate({ pathname: "/ticket", params: { tab: "past" } }),
+          }),
+      },
+    );
   };
 
   const bottom = (() => {
     if (status === "paymentDue") return null;
-    if (status === "launched") {
+    if (status === "launched" && (trackingUrl || meta.canConfirmReceipt)) {
       return (
         <BottomBar>
           {trackingUrl && (
@@ -237,7 +285,12 @@ function TicketBody({ ticket }: { ticket: Ticket }) {
               icon={<ArrowUpRight size={16} color={colors.navy} />}
             />
           )}
-          <PrimaryButton label="받았어요" onPress={receive} />
+          {meta.canConfirmReceipt && (
+            <PrimaryButton
+              label={receipt.isPending ? "확인하고 있어요" : "받았어요"}
+              onPress={receive}
+            />
+          )}
         </BottomBar>
       );
     }
@@ -291,11 +344,16 @@ function TicketBody({ ticket }: { ticket: Ticket }) {
         {status === "paymentDue" && (
           <View className="mt-4 rounded-xl border border-line bg-card px-4 py-3.5">
             <Text className="text-[13px] text-sub">결제 기한까지</Text>
-            <Text className="mt-1 font-bold text-[24px] text-terra">{item.remainingLabel}</Text>
+            <Text className="mt-1 font-bold text-[24px] text-terra">
+              {item.remainingLabel ?? "-"}
+            </Text>
             <Text className="mt-2 text-[13px] leading-[20px]">
               {meta.deadlineLabel ? `${meta.deadlineLabel}까지\n` : ""}지나면 내 자리가 대기 1번에게
               넘어가요
             </Text>
+            {checkoutNotice && (
+              <Text className="mt-2 font-bold text-[13px] text-terra">{checkoutNotice}</Text>
+            )}
           </View>
         )}
         {(status === "paymentDue" || status === "awaitingLaunch") && (
@@ -337,6 +395,20 @@ function TicketBody({ ticket }: { ticket: Ticket }) {
             <PaymentBreakdown ticket={ticket} />
           </View>
         )}
+        {receiptId !== undefined && (
+          <Pressable
+            onPress={() =>
+              router.push({
+                pathname: "/tickets/receipt/[paymentId]",
+                params: { paymentId: String(receiptId) },
+              })
+            }
+            className="mt-5 self-start"
+            hitSlop={6}
+          >
+            <Text className="text-[13px] text-sub underline">카드 영수증 보기</Text>
+          </Pressable>
+        )}
         {ended && status !== "waiting" && (
           <View className="-mx-5 mt-8">
             <OtherShipsRow
@@ -351,10 +423,19 @@ function TicketBody({ ticket }: { ticket: Ticket }) {
         <View className="border-t border-line bg-paper px-5 pt-3">
           <PrimaryButton
             fill={false}
-            label={`지금 결제하기 · ${formatWon(amount)}`}
+            disabled={!canPay}
+            label={
+              canPay
+                ? `${checkoutState === "FAILED" ? "다시 결제하기" : "지금 결제하기"} · ${formatWon(amount)}`
+                : (checkoutNotice ?? "지금은 결제할 수 없어요")
+            }
             onPress={openPaySheet}
           />
-          <Pressable onPress={() => setSheet("cancel")} className="items-center pb-3 pt-2.5">
+          <Pressable
+            onPress={() => setSheet("cancel")}
+            disabled={cancel.isPending}
+            className="items-center pb-3 pt-2.5"
+          >
             <Text className="text-[13px] text-sub underline">탑승 취소</Text>
           </Pressable>
         </View>
@@ -373,11 +454,11 @@ function TicketBody({ ticket }: { ticket: Ticket }) {
           if (method?.kind === "usdc") {
             router.push({
               pathname: "/coproductions/pay/[coproductionId]",
-              params: { coproductionId: item.id },
+              params: { coproductionId: item.id, participationId: ticket.id },
             });
             return;
           }
-          completePayment(item, paymentMethodId, amount, "detail");
+          openCheckout();
         }}
         onCreate={(kind) => {
           setSheet(null);
@@ -393,7 +474,7 @@ function TicketBody({ ticket }: { ticket: Ticket }) {
         onCancel={() => setSheet(null)}
         onConfirm={() => {
           setSheet(null);
-          cancel(item.id);
+          if (!cancel.isPending) cancel.mutate({ participationId: Number(ticket.id) });
         }}
       />
     </View>
@@ -402,10 +483,7 @@ function TicketBody({ ticket }: { ticket: Ticket }) {
 
 export default function TicketDetail() {
   const { ticketId = "" } = useLocalSearchParams<{ ticketId: string }>();
-  const { tickets, isPending } = useMyTickets();
-  const ticket =
-    tickets.find(({ id }) => id === ticketId) ??
-    tickets.find(({ id }) => id === `${ticketId}-cancelled`);
+  const { data: ticket, isPending, isError, refetch } = useTicketQuery(ticketId);
 
   return (
     <SafeAreaView edges={["top", "bottom"]} className="flex-1 bg-paper">
@@ -423,7 +501,17 @@ export default function TicketDetail() {
           ) : undefined
         }
       />
-      {isPending ? (
+      {isError ? (
+        <View className="flex-1 items-center justify-center px-5">
+          <Text className="text-[14px] text-sub">뱃표를 불러오지 못했어요</Text>
+          <Button
+            label="다시 시도"
+            variant="outline"
+            className="mt-4 h-11 w-[152px]"
+            onPress={() => refetch()}
+          />
+        </View>
+      ) : isPending && toServerId(ticketId) !== undefined ? (
         <View className="gap-4 px-5 pt-3">
           <Skeleton height={168} radius={16} />
           <Skeleton height={320} radius={12} />

@@ -1,10 +1,9 @@
 import { Image } from "expo-image";
 import { ChevronRight } from "lucide-react-native";
 import { Linking, Pressable, StyleSheet, View } from "react-native";
-import { estimateBoarding, toApproxUsd } from "@/features/coproduction/lib/boardingEstimate";
-import type { CoproductionDetail } from "@/features/coproduction/types";
+import { toApproxUsd } from "@/features/coproduction/lib/boardingEstimate";
 import TicketStamp from "@/features/ticket/components/TicketStamp";
-import type { Ticket, TicketMeta, TicketStatus } from "@/features/ticket/types";
+import type { Ticket, TicketStatus } from "@/features/ticket/types";
 import Text from "@/shared/components/ui/Text";
 import { COUNTRY_LABEL, MY_COUNTRY } from "@/shared/constants/country";
 import { formatWon } from "@/shared/lib/currency";
@@ -14,46 +13,40 @@ const NOTCH = 14;
 
 const PAST_STATUSES: TicketStatus[] = ["received", "cancelled", "failed", "expired", "waitEnded"];
 
-const UPDATE_SHORT: Record<string, string> = {
-  "update-sample": "샘플 완성",
-  "update-start": "제작 시작",
-  "update-launch": "출항",
-};
-
 const formatMonthDay = (date?: string) => {
   if (!date) return "";
   const [month, day] = date.split(".").map(Number);
   return `${month}월 ${day}일`;
 };
 
-const getInfo = (status: TicketStatus, item: CoproductionDetail, meta: TicketMeta) => {
+const getInfo = ({ status, item, meta, paymentAmount }: Ticket) => {
   const country = COUNTRY_LABEL[MY_COUNTRY];
   const quantity = item.myQuantity ?? 0;
 
   if (status === "paymentDue") {
-    const amount = estimateBoarding(item, MY_COUNTRY, quantity, false)?.total ?? 0;
-    return `${country} · ${quantity}개 · 결제 금액 ${formatWon(amount)}`;
+    const amount = paymentAmount !== undefined ? ` · 결제 금액 ${formatWon(paymentAmount)}` : "";
+    return `${country} · ${quantity}개${amount}`;
   }
   if (status === "boarding") {
-    const left = item.goalQuantity - item.currentQuantity;
+    const { currentQuantity, goalQuantity, daysLeft } = item;
+    if (currentQuantity === undefined || goalQuantity === undefined) {
+      return `${country} · ${quantity}개`;
+    }
+    const left = goalQuantity - currentQuantity;
+    const dDay = daysLeft !== undefined ? `D-${daysLeft}` : "";
     const progress =
       left > 0 && left <= 5
-        ? `${left}개 남음 · D-${item.daysLeft}`
-        : `${item.currentQuantity}/${item.goalQuantity}개 · 마감 D-${item.daysLeft}`;
+        ? `${left}개 남음${dDay ? ` · ${dDay}` : ""}`
+        : `${currentQuantity}/${goalQuantity}개${dDay ? ` · 마감 ${dDay}` : ""}`;
     return `${country} · ${quantity}개 · ${progress}`;
   }
   if (status === "waiting") return `대기 ${item.waitNumber}번 · 자리가 나면 알려드려요`;
   if (status === "awaitingLaunch") {
-    if (item.status === "paying") {
-      return `결제 완료 · ${item.totalPeople}명 중 ${item.paidPeople}명 결제`;
+    if (meta.progressNote) return meta.progressNote;
+    if (item.status === "paying" && item.totalPeople !== undefined) {
+      return `결제 완료 · ${item.totalPeople}명 중 ${item.paidPeople ?? 0}명 결제`;
     }
-    if (item.status === "paid") return "결제 완료 · 곧 제작을 시작해요";
-    if (item.status === "made") {
-      return item.shipLabel ? `제작 완료 · ${item.shipLabel}` : "제작 완료 · 곧 보내요";
-    }
-    const latest = item.updates?.[0];
-    const step = latest ? (UPDATE_SHORT[latest.id] ?? latest.title) : "제작 중";
-    return item.shipLabel ? `${step} · ${item.shipLabel}` : step;
+    return "결제 완료 · 곧 제작을 시작해요";
   }
 
   if (status === "received") return `${formatMonthDay(meta.endedAt)}에 받았어요`;
@@ -65,6 +58,7 @@ const getInfo = (status: TicketStatus, item: CoproductionDetail, meta: TicketMet
     if (item.closed === "removed") return "운영 정책에 맞지 않아 내려갔어요";
     return item.closed === "unpaid" ? "결제가 목표에 못 미쳤어요" : "목표 수량이 모이지 않았어요";
   }
+  if (!meta.canConfirmReceipt) return meta.progressNote ?? "제작 중이에요";
 
   return "우리 집으로 보냈어요 · 배송 조회";
 };
@@ -78,10 +72,10 @@ export default function TicketCard({ ticket, onPress }: TicketCardProps) {
   const { item, status, meta } = ticket;
   const past = PAST_STATUSES.includes(status);
   const waiting = status === "waiting" || status === "waitEnded";
-  const refund = status === "failed" ? item.myPayment?.amount : undefined;
+  const refund = status === "failed" && ticket.refundAmount ? ticket.refundAmount : undefined;
   const urgent = status === "paymentDue";
   const borderColor = urgent ? colors.terra : colors.line;
-  const trackingUrl = status === "launched" ? item.shipment?.trackingUrl : undefined;
+  const trackingUrl = status === "launched" ? meta.trackingUrl : undefined;
 
   return (
     <Pressable
@@ -107,7 +101,7 @@ export default function TicketCard({ ticket, onPress }: TicketCardProps) {
                 hitSlop={6}
               >
                 <Text className="shrink text-[12px] text-navy" numberOfLines={1}>
-                  {getInfo(status, item, meta)}
+                  {getInfo(ticket)}
                 </Text>
                 <ChevronRight size={13} color={colors.navy} />
               </Pressable>
@@ -116,7 +110,7 @@ export default function TicketCard({ ticket, onPress }: TicketCardProps) {
                 className={`mt-2 text-[12px] ${past ? "text-sub" : "text-navy"}`}
                 numberOfLines={1}
               >
-                {getInfo(status, item, meta)}
+                {getInfo(ticket)}
               </Text>
             )}
           </View>
@@ -124,14 +118,14 @@ export default function TicketCard({ ticket, onPress }: TicketCardProps) {
         {refund !== undefined && (
           <View className="mt-2 self-end rounded-md bg-[#E4EEE6] px-2 py-1">
             <Text className="font-medium text-[12px] text-[#4F7A5A]">
-              {formatWon(refund)} · {toApproxUsd(refund)} 환불 완료
+              {formatWon(refund)} · {toApproxUsd(refund)} 환불
             </Text>
           </View>
         )}
         {urgent && (
           <View className="mt-2">
             <Text className="text-[12px] text-sub">남은 시간</Text>
-            <Text className="font-bold text-[22px] text-terra">{item.remainingLabel}</Text>
+            <Text className="font-bold text-[22px] text-terra">{item.remainingLabel ?? "-"}</Text>
           </View>
         )}
       </View>

@@ -113,6 +113,8 @@ export interface CoproductionDetail extends CoproductionSummary {
   liked?: boolean;
   shareCount?: number;
   inquiryCount?: number;
+  // 내 탑승 ID (서버 myParticipation.participationId · 뱃표·취소·결제에 쓴다)
+  participationId?: string;
   boardingNumber?: number;
   myQuantity?: number;
   waitingCount?: number;

@@ -6,7 +6,6 @@ import LaunchScene, {
   useLaunchClock,
 } from "@/features/coproduction/components/LaunchScene";
 import useCoproductionQuery from "@/features/coproduction/hooks/useCoproductionQuery";
-import useMyBoarding from "@/features/coproduction/hooks/useMyBoarding";
 import type { CoproductionDetail } from "@/features/coproduction/types";
 import Skeleton from "@/shared/components/ui/Skeleton";
 import Text from "@/shared/components/ui/Text";
@@ -14,8 +13,7 @@ import { shareMessage } from "@/shared/lib/share";
 
 const close = () => (router.canGoBack() ? router.back() : router.replace("/coproduction"));
 
-function LaunchBody({ detail }: { detail: CoproductionDetail }) {
-  const { item } = useMyBoarding(detail);
+function LaunchBody({ detail: item }: { detail: CoproductionDetail }) {
   const { elapsed, skip } = useLaunchClock();
   const phase = getLaunchPhase(elapsed);
   const total = item.totalPeople ?? item.participantCount;

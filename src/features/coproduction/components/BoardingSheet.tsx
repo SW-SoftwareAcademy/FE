@@ -34,16 +34,16 @@ interface BoardingSheetProps {
   onConfirm: (input: BoardingInput) => void;
 }
 
-const getFooter = (mode: BoardingSheetMode, kind: "card" | "usdc", goalQuantity: number) => {
+const getFooter = (mode: BoardingSheetMode, kind: "card" | "usdc") => {
   if (mode === "waitlist") {
     return kind === "card"
-      ? "대기는 무료예요 · 자리가 나면 등록한 카드로 자동 결제돼요"
+      ? "대기는 무료예요 · 자리가 나면 알림을 받고 24시간 안에 결제해요"
       : "대기는 무료예요 · 자리가 나면 알림을 받고 24시간 안에 결제해요";
   }
 
   return kind === "card"
-    ? `지금은 무료예요 · ${goalQuantity}개가 모이면 등록한 카드로 자동 결제돼요`
-    : `지금은 무료예요 · ${goalQuantity}개가 모이면 알림을 받고 48시간 안에 결제해요`;
+    ? "지금은 무료예요 · 목표 금액이 모이면 결제가 열려요\n알림을 받으면 24시간 안에 결제해 주세요"
+    : "지금은 무료예요 · 목표 금액이 모이면 알림을 받고 24시간 안에 결제해요";
 };
 
 function SummaryRow({ label, caption, value }: { label: string; caption?: string; value: string }) {
@@ -110,8 +110,8 @@ function PaymentMethodView({
                 <Text className="font-bold text-[15px]">{method.label}</Text>
                 <Text className="mt-1 text-[12px] text-sub">
                   {method.kind === "card"
-                    ? `${item.goalQuantity}개가 모이면 자동으로 결제돼요`
-                    : `잔액 ${method.balanceLabel} · 결제 알림 후 48시간 안에 직접 결제`}
+                    ? "목표 금액이 모이면 알림 후 24시간 안에 직접 결제"
+                    : `잔액 ${method.balanceLabel} · 결제 알림 후 24시간 안에 직접 결제`}
                 </Text>
               </View>
               {selected && <Check size={18} color={colors.navy} />}
@@ -219,7 +219,7 @@ export default function BoardingSheet({
             />
             <SummaryRow
               label="묶음 배송비"
-              caption={`${estimate.country.label} 배 ${estimate.boatQuantity}개 · 개당 ${formatWon(estimate.perUnitFee)}`}
+              caption={`${estimate.country.label} 배 ${quote?.boatQuantity ?? estimate.boatQuantity}개 · 개당 ${formatWon(quote?.perUnitFee ?? estimate.perUnitFee)}`}
               value={amount(amounts.bundleFee)}
             />
             <SummaryRow label="국내 배송" value={amount(amounts.domesticFee)} />
@@ -277,7 +277,7 @@ export default function BoardingSheet({
           </Pressable>
           <Text className="mt-3 text-center text-[12px] text-sub">
             {paymentMethod
-              ? getFooter(mode, paymentMethod.kind, item.goalQuantity)
+              ? getFooter(mode, paymentMethod.kind)
               : "탑승하려면 결제 수단을 먼저 등록해 주세요"}
           </Text>
         </View>

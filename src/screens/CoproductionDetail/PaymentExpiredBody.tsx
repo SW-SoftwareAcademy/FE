@@ -31,7 +31,7 @@ export default function PaymentExpiredBody({ item }: { item: CoproductionDetail 
               내 자리(No.{item.boardingNumber})가 다른 분께 넘어갔어요
             </Text>
             <Text className="mt-1.5 text-[13px] leading-[20px] text-sub">
-              결제 기한(48시간) 안에 결제하지 않아 자동으로 취소됐어요. 결제한 금액은 없어요.
+              결제 기한(24시간) 안에 결제하지 않아 자동으로 취소됐어요. 결제한 금액은 없어요.
             </Text>
           </View>
         </View>
