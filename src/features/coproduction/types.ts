@@ -92,6 +92,8 @@ export interface CoproductionSummary {
 export interface CoproductionDetail extends CoproductionSummary {
   artistAvatar?: ImageAsset;
   artistVerified?: boolean;
+  // 로그인한 팬의 작가 팔로우 여부 (서버 응답)
+  artistFollowing?: boolean;
   shippableToMe?: boolean;
   images: ImageAsset[];
   participantCount: number;

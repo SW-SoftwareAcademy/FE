@@ -10,15 +10,18 @@ type FollowButtonVariant = "pill" | "check" | "block";
 interface FollowButtonProps {
   artistId: string;
   artistName: string;
+  // 서버 응답의 팔로우 여부 (목 데이터 작가는 생략)
+  following?: boolean;
   variant?: FollowButtonVariant;
 }
 
 export default function FollowButton({
   artistId,
   artistName,
+  following,
   variant = "pill",
 }: FollowButtonProps) {
-  const { isFollowing, toggle: toggleFollow } = useFollow(artistId);
+  const { isFollowing, toggle: toggleFollow } = useFollow(artistId, following);
   const toggle = () => {
     if (toggleFollow() && !isFollowing) showFollowToast(artistName);
   };

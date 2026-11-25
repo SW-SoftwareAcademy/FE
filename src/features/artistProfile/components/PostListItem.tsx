@@ -18,23 +18,25 @@ export default function PostListItem({ post, artistId }: { post: ArtistPost; art
         </View>
         <Text className="text-[12px] text-sub">{formatRelativeTime(post.createdAt)}</Text>
       </View>
-      <Pressable
-        onPress={() =>
-          router.push({
-            pathname: "/artists/[artistId]/posts/[postId]",
-            params: { artistId, postId: post.id },
-          })
-        }
-      >
-        <Image
-          source={post.images[0]}
-          style={{ width: "100%", height: 260, borderRadius: 12 }}
-          contentFit="cover"
-          transition={150}
-        />
-      </Pressable>
+      {post.images.length > 0 && (
+        <Pressable
+          onPress={() =>
+            router.push({
+              pathname: "/artists/[artistId]/posts/[postId]",
+              params: { artistId, postId: post.id },
+            })
+          }
+        >
+          <Image
+            source={post.images[0]}
+            style={{ width: "100%", height: 260, borderRadius: 12 }}
+            contentFit="cover"
+            transition={150}
+          />
+        </Pressable>
+      )}
       <Text className="text-[14px] leading-[21px]">{post.content}</Text>
-      <PostReactions likeCount={post.likeCount} />
+      <PostReactions likeCount={post.likeCount} postId={post.id} liked={post.liked} />
     </View>
   );
 }

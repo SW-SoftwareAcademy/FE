@@ -14,6 +14,8 @@ export interface OpenItem {
   currentQuantity?: number;
   goalQuantity?: number;
   boardingNumber?: number;
+  // 내가 이미 응답한 수요조사인지 (서버 응답)
+  responded?: boolean;
 }
 
 export type StoryBadge = "post" | "coproduction" | null;
@@ -46,9 +48,11 @@ export interface NewsPost {
   linked?: LinkedItem;
   likeCount: number;
   commentCount: number;
+  liked?: boolean;
 }
 
 export interface NewsFeedResponse {
+  followingCount: number;
   stories: FollowingStory[];
   openItems: OpenItem[];
   openItemTotalCount: number;

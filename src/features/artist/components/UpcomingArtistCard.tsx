@@ -1,6 +1,5 @@
 import { router } from "expo-router";
 import { Pressable, View } from "react-native";
-import { getGridWorks } from "@/features/artist/api/artistMock";
 import ArtistName from "@/features/artist/components/ArtistName";
 import WorkThumbnails from "@/features/artist/components/WorkThumbnails";
 import type { Artist } from "@/features/artist/types";
@@ -25,13 +24,13 @@ export default function UpcomingArtistCard({ artist }: { artist: Artist }) {
             <Text className="text-[12px] text-sub">팔로워 {formatCount(artist.followerCount)}</Text>
           </View>
         </View>
-        <FollowButton artistId={artist.id} artistName={artist.name} />
+        <FollowButton artistId={artist.id} artistName={artist.name} following={artist.following} />
       </View>
       <Text className="mt-2.5 font-bold text-[12px] text-navy">
         진행 중인 배 {artist.activeShipCount}척
       </Text>
       <View className="mt-3">
-        <WorkThumbnails works={getGridWorks(artist)} radius={6} gap={4} />
+        <WorkThumbnails works={artist.works} radius={6} gap={4} />
       </View>
     </Pressable>
   );

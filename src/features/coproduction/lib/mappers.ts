@@ -35,7 +35,11 @@ import { formatWon } from "@/shared/lib/currency";
 type ServerProjectStatus = NonNullable<ProjectListItem["status"]>;
 
 // Notion 명세·실제 응답에는 있지만 Swagger(ArtistSummary)에 빠진 필드
-type DetailArtist = ArtistSummary & { verified?: boolean; profileImageUrl?: string };
+type DetailArtist = ArtistSummary & {
+  verified?: boolean;
+  profileImageUrl?: string;
+  following?: boolean;
+};
 
 // Swagger 의 Answer 는 작가 답변 등록 요청 타입이라 Notion 명세의 조회 응답 형태로 따로 둔다
 interface InquiryAnswer {
@@ -197,6 +201,7 @@ export const toCoproductionDetail = (detail: ProjectDetailResponse): Coproductio
     artistName: artist.name ?? "",
     artistAvatar: resolveFileUrl(artist.profileImageUrl),
     artistVerified: artist.verified,
+    artistFollowing: artist.following,
     image: images[0] ?? "",
     imageFit: "cover",
     price: detail.unitPrice ?? 0,

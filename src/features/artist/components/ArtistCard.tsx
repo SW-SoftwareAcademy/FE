@@ -27,7 +27,12 @@ export default function ArtistCard({ artist }: { artist: Artist }) {
             팔로워 {formatCount(artist.followerCount)} · 진행 중인 배 {artist.activeShipCount}척
           </Text>
         </View>
-        <FollowButton artistId={artist.id} artistName={artist.name} variant="check" />
+        <FollowButton
+          artistId={artist.id}
+          artistName={artist.name}
+          following={artist.following}
+          variant="check"
+        />
       </View>
       <View className="mt-3">
         <WorkThumbnails works={artist.works} />

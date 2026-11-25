@@ -3,6 +3,9 @@ import type { ArtistPost, ArtistProfileResponse, ArtistShip } from "@/features/a
 import { getArtistSurveys } from "@/features/survey/api/surveyApi";
 import { delay } from "@/shared/lib/mock";
 
+// 작가 모드 내 작가 페이지(useOwnerProfile)만 쓰는 목 프로필
+// 팬이 보는 작가 프로필은 서버 API 를 쓴다 (useArtistDetailQuery 등)
+
 const hoursAgo = (hours: number) => new Date(Date.now() - hours * 3600 * 1000).toISOString();
 
 const POSTS: ArtistPost[] = [
@@ -73,7 +76,7 @@ const SHIPS: ArtistShip[] = [
   },
   {
     id: "ship-dancheong-postcard",
-    status: "closed",
+    status: "shipped",
     title: "단청 문양 엽서 세트",
     image: artwork.palaceEaves,
     deadlineLabel: "",
@@ -86,7 +89,7 @@ const SHIPS: ArtistShip[] = [
   },
   {
     id: "ship-dancheong-acrylic",
-    status: "closed",
+    status: "shipped",
     title: "단청 문양 아크릴 키링",
     image: goods.dancheongTigerKeyring,
     deadlineLabel: "",
@@ -110,7 +113,7 @@ export const getArtistProfile = async (artistId: string): Promise<ArtistProfileR
     artist,
     coverImage: artwork.moonJarMuseum,
     posts: POSTS,
-    ships: isHarin ? SHIPS : SHIPS.filter((ship) => ship.status === "closed"),
+    ships: isHarin ? SHIPS : SHIPS.filter((ship) => ship.status === "shipped"),
     surveys: getArtistSurveys(artist.id),
     reviewSummary: {
       totalCount: 14,

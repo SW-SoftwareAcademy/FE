@@ -81,7 +81,7 @@ export default function OpenItemRow({ item }: { item: OpenItem }) {
           {describe(item, respondentCount, requestedQuantity)}
         </Text>
       </View>
-      <OpenItemAction item={item} responded={isSurvey && myQuantity > 0} />
+      <OpenItemAction item={item} responded={isSurvey && (item.responded || myQuantity > 0)} />
     </Pressable>
   );
 }

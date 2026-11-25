@@ -8,7 +8,7 @@ import {
 } from "lucide-react-native";
 import type { ComponentType } from "react";
 import { Pressable, View } from "react-native";
-import type { ArtistProfileResponse, ExternalChannel } from "@/features/artistProfile/types";
+import type { ArtistChannels, ExternalChannel } from "@/features/artistProfile/types";
 import BottomSheet from "@/shared/components/ui/BottomSheet";
 import Text from "@/shared/components/ui/Text";
 import { colors } from "@/shared/theme/colors";
@@ -17,7 +17,7 @@ interface ChannelSheetProps {
   visible: boolean;
   onClose: () => void;
   artistName: string;
-  channels: ArtistProfileResponse["channels"];
+  channels: ArtistChannels;
   onSelectExternal: (channel: ExternalChannel) => void;
 }
 
@@ -61,25 +61,31 @@ export default function ChannelSheet({
   channels,
   onSelectExternal,
 }: ChannelSheetProps) {
+  const { discord, openChat } = channels;
+
   return (
     <BottomSheet visible={visible} onClose={onClose}>
       <Text className="font-bold text-[18px]">{artistName} 작가와 소통하기</Text>
       <Text className="mt-1 text-[13px] text-sub">편한 방법을 골라 주세요</Text>
       <View className="mt-4">
-        <ChannelRow
-          Icon={MessageSquare}
-          title="디스코드"
-          description={`${artistName}의 작업실 서버 · 멤버 ${channels.discord.memberCount.toLocaleString("ko-KR")}명`}
-          external
-          onPress={() => onSelectExternal(channels.discord)}
-        />
-        <ChannelRow
-          Icon={MessageCircle}
-          title="카카오톡 오픈채팅"
-          description={`${artistName} 굿즈 오픈채팅 · 참여 ${channels.openChat.memberCount.toLocaleString("ko-KR")}명`}
-          external
-          onPress={() => onSelectExternal(channels.openChat)}
-        />
+        {discord && (
+          <ChannelRow
+            Icon={MessageSquare}
+            title="디스코드"
+            description={`${artistName}의 작업실 서버 · 멤버 ${discord.memberCount.toLocaleString("ko-KR")}명`}
+            external
+            onPress={() => onSelectExternal(discord)}
+          />
+        )}
+        {openChat && (
+          <ChannelRow
+            Icon={MessageCircle}
+            title="카카오톡 오픈채팅"
+            description={`${artistName} 굿즈 오픈채팅 · 참여 ${openChat.memberCount.toLocaleString("ko-KR")}명`}
+            external
+            onPress={() => onSelectExternal(openChat)}
+          />
+        )}
         <ChannelRow
           Icon={MessagesSquare}
           title="앱 안에서 소통하기"

@@ -1,9 +1,4 @@
-import type { ArtistListParams } from "@/features/artist/types";
-
+// 서버 API 가 없는 목 데이터 키 (작가 목록·검색은 생성된 훅의 키를 쓴다)
 export const artistQueryKeys = {
-  all: ["artists"] as const,
-  list: (params: ArtistListParams) => ["artists", "list", params] as const,
-  upcoming: ["artists", "upcoming"] as const,
-  suggested: (limit: number) => ["artists", "suggested", limit] as const,
-  search: (keyword: string) => ["artists", "search", keyword] as const,
+  alert: (keyword: string) => ["artists", "alert", keyword] as const,
 };

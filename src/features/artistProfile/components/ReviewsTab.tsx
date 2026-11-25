@@ -2,12 +2,54 @@ import { ChevronDown, CircleHelp, EllipsisVertical, ThumbsUp } from "lucide-reac
 import { Image } from "expo-image";
 import { Fragment } from "react";
 import { Pressable, ScrollView, View } from "react-native";
-import type { ArtistReview, ReviewScore } from "@/features/artistProfile/types";
+import type { ArtistReview, ReviewSummary } from "@/features/artistProfile/types";
 import useMyArtistReviews from "@/features/review/hooks/useMyArtistReviews";
 import Text from "@/shared/components/ui/Text";
 import { colors } from "@/shared/theme/colors";
 
-function ReviewItem({ review, artistName }: { review: ArtistReview; artistName: string }) {
+function HelpfulButton({
+  review,
+  onToggle,
+}: {
+  review: ArtistReview;
+  onToggle?: (review: ArtistReview) => void;
+}) {
+  const color = review.helpful ? colors.navy : colors.sub;
+  const content = (
+    <>
+      <ThumbsUp size={14} color={color} fill={review.helpful ? colors.navy : "transparent"} />
+      <Text className={`text-[12px] ${review.helpful ? "text-navy" : "text-sub"}`}>
+        도움돼요 {review.helpfulCount}
+      </Text>
+    </>
+  );
+
+  if (!onToggle || review.mine) {
+    return <View className="flex-row items-center gap-1">{content}</View>;
+  }
+
+  return (
+    <Pressable
+      onPress={() => onToggle(review)}
+      className="flex-row items-center gap-1"
+      hitSlop={8}
+      accessibilityRole="button"
+      accessibilityState={{ selected: review.helpful }}
+    >
+      {content}
+    </Pressable>
+  );
+}
+
+function ReviewItem({
+  review,
+  artistName,
+  onToggleHelpful,
+}: {
+  review: ArtistReview;
+  artistName: string;
+  onToggleHelpful?: (review: ArtistReview) => void;
+}) {
   return (
     <View className="py-5">
       <View className="flex-row items-center gap-3">
@@ -66,20 +108,21 @@ function ReviewItem({ review, artistName }: { review: ArtistReview; artistName: 
       </View>
       <View className="mt-3 flex-row items-center justify-between">
         <Text className="text-[12px] text-sub">{review.createdAt}</Text>
-        <View className="flex-row items-center gap-1">
-          <ThumbsUp size={14} color={colors.sub} />
-          <Text className="text-[12px] text-sub">도움돼요 {review.helpfulCount}</Text>
-        </View>
+        <HelpfulButton review={review} onToggle={onToggleHelpful} />
       </View>
     </View>
   );
 }
 
 interface ReviewsTabProps {
-  reviewSummary: { totalCount: number; scores: ReviewScore[] };
+  reviewSummary: ReviewSummary;
   reviews: ArtistReview[];
   artistName: string;
   artistId?: string;
+  // 서버 후기일 때만 넘긴다 (도움돼요·다음 페이지)
+  onToggleHelpful?: (review: ArtistReview) => void;
+  onLoadMore?: () => void;
+  hasMore?: boolean;
 }
 
 export default function ReviewsTab({
@@ -87,6 +130,9 @@ export default function ReviewsTab({
   reviews: baseReviews,
   artistName,
   artistId,
+  onToggleHelpful,
+  onLoadMore,
+  hasMore = true,
 }: ReviewsTabProps) {
   const myReviews = useMyArtistReviews(artistId);
   const reviews = [...myReviews, ...baseReviews];
@@ -122,14 +168,16 @@ export default function ReviewsTab({
       {reviews.map((review, index) => (
         <Fragment key={review.id}>
           {index > 0 && <View className="h-px bg-line" />}
-          <ReviewItem review={review} artistName={artistName} />
+          <ReviewItem review={review} artistName={artistName} onToggleHelpful={onToggleHelpful} />
         </Fragment>
       ))}
-      <Pressable className="items-center py-3">
-        <Text className="font-medium text-[13px] text-navy">
-          후기 {reviewSummary.totalCount}개 모두 보기
-        </Text>
-      </Pressable>
+      {hasMore && reviewSummary.totalCount > 0 && (
+        <Pressable onPress={onLoadMore} className="items-center py-3">
+          <Text className="font-medium text-[13px] text-navy">
+            후기 {reviewSummary.totalCount}개 모두 보기
+          </Text>
+        </Pressable>
+      )}
     </View>
   );
 }
