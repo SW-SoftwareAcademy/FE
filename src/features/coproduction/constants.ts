@@ -3,14 +3,12 @@ import type { CoproductionFilter, CoproductionSort } from "@/features/coproducti
 export const FILTER_LABEL: Record<CoproductionFilter, string> = {
   all: "전체",
   survey: "수요조사 중",
-  recruiting: "모집 중",
   paying: "결제 진행 중",
   closed: "모집 마감",
 };
 
 export const EMPTY_FILTER_LABEL: Record<Exclude<CoproductionFilter, "all">, string> = {
   survey: "수요조사 중인",
-  recruiting: "모집 중인",
   paying: "결제 진행 중인",
   closed: "모집 마감된",
 };

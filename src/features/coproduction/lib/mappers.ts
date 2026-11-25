@@ -51,7 +51,6 @@ interface InquiryAnswer {
 export const FILTER_TO_STATUS: Record<CoproductionFilter, GetProjectsStatus> = {
   all: "ALL",
   survey: "SURVEY",
-  recruiting: "RECRUITING",
   paying: "PAYMENT",
   closed: "CLOSED",
 };
