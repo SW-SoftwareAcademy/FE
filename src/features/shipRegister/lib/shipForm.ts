@@ -9,6 +9,9 @@ import type {
   ShipDraftErrors,
 } from "@/features/shipRegister/types";
 
+// 제목은 100자까지 (서버 검증과 같음)
+const TITLE_MAX = 100;
+
 export const ERROR_ORDER: ShipDraftErrorKey[] = [
   "photos",
   "title",
@@ -18,6 +21,7 @@ export const ERROR_ORDER: ShipDraftErrorKey[] = [
   "deadline",
   "countries",
   "goodsInfo",
+  "kStory",
 ];
 
 export const emptyShipDraft = (): ShipDraft => ({
@@ -39,6 +43,9 @@ export const validateShipDraft = (draft: ShipDraft): ShipDraftErrors => {
   const errors: ShipDraftErrors = {};
   if (draft.photos.length === 0) errors.photos = "사진을 1장 이상 올려 주세요";
   if (!draft.title.trim()) errors.title = "굿즈 이름을 입력해 주세요";
+  else if (draft.title.trim().length > TITLE_MAX) {
+    errors.title = `굿즈 이름은 ${TITLE_MAX}자까지 입력할 수 있어요`;
+  }
   if (!draft.goodsType) errors.goodsType = "굿즈 종류를 골라 주세요";
   if (!Number(draft.price)) errors.price = "단가를 입력해 주세요";
   if (!Number(draft.targetAmount)) errors.targetAmount = "목표 금액을 입력해 주세요";
@@ -50,6 +57,7 @@ export const validateShipDraft = (draft: ShipDraft): ShipDraftErrors => {
   if (!draft.size.trim() || !draft.material.trim() || !draft.composition.trim()) {
     errors.goodsInfo = "크기 · 소재 · 구성을 모두 입력해 주세요";
   }
+  if (!draft.kStory.trim()) errors.kStory = "K-Story를 입력해 주세요";
   return errors;
 };
 
@@ -100,7 +108,8 @@ export const draftFromSurvey = (survey: ArtistSurvey): ShipDraft => {
 
   return {
     ...emptyShipDraft(),
-    photos: [survey.image],
+    // 수요조사 사진은 fileId 를 받을 수 없어 다시 골라야 한다 (백엔드 요청)
+    photos: [],
     title: survey.title,
     goodsType: survey.goodsType,
     price: String(getCurrentPrice(survey.tiers, quantity)),

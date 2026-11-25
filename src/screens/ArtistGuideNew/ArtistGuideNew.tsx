@@ -13,7 +13,8 @@ import GuideLoadingCard from "@/features/shipRegister/components/GuideLoadingCar
 import GuidePlanSheet from "@/features/shipRegister/components/GuidePlanSheet";
 import { ARRIVAL_COUNTRIES, GUIDE_LOADING_MS } from "@/features/shipRegister/constants";
 import type { ArrivalCountry } from "@/features/shipRegister/types";
-import { useReceivedProposals } from "@/features/studio/store/proposalBoxStore";
+import { useReceivedProposal } from "@/features/studio/hooks/useReceivedProposals";
+import type { ReceivedProposal } from "@/features/studio/types";
 import BackHeader, { goBack } from "@/shared/components/layout/BackHeader";
 import Button from "@/shared/components/ui/Button";
 import Chip from "@/shared/components/ui/Chip";
@@ -24,13 +25,27 @@ import { useToastStore } from "@/shared/stores/toastStore";
 import { colors } from "@/shared/theme/colors";
 import type { ImageAsset } from "@/shared/types/image";
 
+type GuideParams = { planId?: string; proposalId?: string; fail?: string };
+
+// 제안에서 시작하면 제안 내용을 받은 뒤 폼을 채운다
 export default function ArtistGuideNew() {
-  const params = useLocalSearchParams<{ planId?: string; proposalId?: string; fail?: string }>();
+  const params = useLocalSearchParams<GuideParams>();
   const existing = useGuideRecord(params.planId);
-  const proposals = useReceivedProposals();
-  const proposal = proposals.find(
-    (item) => item.id === (params.proposalId ?? existing?.proposalId),
-  );
+  const proposalId = params.proposalId ?? existing?.proposalId;
+  const { data, isPending } = useReceivedProposal(proposalId);
+
+  if (proposalId && isPending) return <SafeAreaView className="flex-1 bg-paper" />;
+  return <GuideNewForm params={params} proposal={data?.proposal} />;
+}
+
+function GuideNewForm({
+  params,
+  proposal,
+}: {
+  params: GuideParams;
+  proposal: ReceivedProposal | undefined;
+}) {
+  const existing = useGuideRecord(params.planId);
   const saveDraft = useGuideStore((state) => state.saveDraft);
   const showToast = useToastStore((state) => state.show);
 

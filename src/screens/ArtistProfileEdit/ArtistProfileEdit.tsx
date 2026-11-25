@@ -6,9 +6,11 @@ import { Pressable, ScrollView, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { GENRE_LABEL } from "@/features/artist/constants";
 import type { ArtistGenre } from "@/features/artist/types";
-import useOwnerProfile from "@/features/artistAccount/hooks/useOwnerProfile";
-import { useArtistAccountStore } from "@/features/artistAccount/store/artistAccountStore";
+import useOwnerProfile, {
+  useSaveOwnerProfile,
+} from "@/features/artistAccount/hooks/useOwnerProfile";
 import type { OwnerProfile } from "@/features/artistAccount/types";
+import { getApiErrorMessage } from "@/shared/api/apiError";
 import BackHeader, { goBack } from "@/shared/components/layout/BackHeader";
 import Button from "@/shared/components/ui/Button";
 import Chip from "@/shared/components/ui/Chip";
@@ -19,6 +21,9 @@ import { colors } from "@/shared/theme/colors";
 
 const MAX_CHARACTERS = 5;
 const MAX_GENRES = 2;
+const NAME_MIN = 2;
+const NAME_MAX = 10;
+const ROMANIZED_MAX = 50;
 
 const pickImage = async () => {
   const permission = await ImagePicker.requestMediaLibraryPermissionsAsync();
@@ -33,8 +38,8 @@ const pickImage = async () => {
   return result.canceled ? null : result.assets[0].uri;
 };
 
-function EditForm({ owner }: { owner: OwnerProfile }) {
-  const saveProfile = useArtistAccountStore((state) => state.saveProfile);
+function EditForm({ owner, version }: { owner: OwnerProfile; version: number }) {
+  const saveProfile = useSaveOwnerProfile();
   const showToast = useToastStore((state) => state.show);
   const [draft, setDraft] = useState<OwnerProfile>(owner);
   const [newCharacter, setNewCharacter] = useState({ title: "", description: "" });
@@ -42,7 +47,19 @@ function EditForm({ owner }: { owner: OwnerProfile }) {
 
   const update = (patch: Partial<OwnerProfile>) => setDraft((prev) => ({ ...prev, ...patch }));
   const dirty = JSON.stringify(draft) !== JSON.stringify(owner);
-  const valid = draft.name.trim().length > 0 && draft.introduction.trim().length > 0;
+  // 활동명 2~10자, 발음 표기 50자까지 (서버 검증과 같음)
+  const nameLength = draft.name.trim().length;
+  const nameError =
+    nameLength === 0
+      ? "활동명을 입력해 주세요"
+      : nameLength < NAME_MIN || nameLength > NAME_MAX
+        ? `활동명은 ${NAME_MIN}~${NAME_MAX}자로 입력해 주세요`
+        : undefined;
+  const romanizedError =
+    draft.romanizedName.length > ROMANIZED_MAX
+      ? `발음 표기는 ${ROMANIZED_MAX}자까지 입력할 수 있어요`
+      : undefined;
+  const valid = !nameError && !romanizedError && draft.introduction.trim().length > 0;
 
   const toggleGenre = (genre: ArtistGenre) => {
     if (draft.genres.includes(genre)) {
@@ -93,17 +110,19 @@ function EditForm({ owner }: { owner: OwnerProfile }) {
         </View>
 
         <View className="px-5">
-          <FormSection
-            title="활동명"
-            error={draft.name.trim() ? undefined : "활동명을 입력해 주세요"}
-          >
+          <FormSection title="활동명" error={nameError}>
             <FormInput
               value={draft.name}
               onChangeText={(name) => update({ name })}
               accessibilityLabel="활동명"
             />
           </FormSection>
-          <FormSection title="발음 표기" required={false} note="선택 · 해외 팬이 읽을 수 있게">
+          <FormSection
+            title="발음 표기"
+            required={false}
+            note="선택 · 해외 팬이 읽을 수 있게"
+            error={romanizedError}
+          >
             <FormInput
               value={draft.romanizedName}
               onChangeText={(romanizedName) => update({ romanizedName })}
@@ -220,12 +239,21 @@ function EditForm({ owner }: { owner: OwnerProfile }) {
       </ScrollView>
       <View className="px-5 pb-3 pt-2">
         <Button
-          label="저장"
-          disabled={!dirty || !valid}
-          onPress={() => {
-            saveProfile({ ...draft, name: draft.name.trim() });
-            showToast("프로필을 저장했어요");
-            goBack();
+          label={saveProfile.isPending ? "저장 중…" : "저장"}
+          disabled={!dirty || !valid || saveProfile.isPending}
+          onPress={async () => {
+            if (saveProfile.isPending) return;
+            try {
+              const result = await saveProfile.mutateAsync({ draft, owner, version });
+              showToast(
+                result.pendingChangeRequest?.status === "PENDING"
+                  ? "프로필을 저장했어요 · 활동명은 심사 후 바뀌어요"
+                  : "프로필을 저장했어요",
+              );
+              goBack();
+            } catch (error) {
+              showToast(getApiErrorMessage(error, "프로필을 저장하지 못했어요"));
+            }
           }}
         />
       </View>
@@ -234,12 +262,12 @@ function EditForm({ owner }: { owner: OwnerProfile }) {
 }
 
 export default function ArtistProfileEdit() {
-  const { owner } = useOwnerProfile();
+  const { owner, version } = useOwnerProfile();
 
   return (
     <SafeAreaView edges={["top", "bottom"]} className="flex-1 bg-paper">
       <BackHeader title="프로필 편집" />
-      {owner ? <EditForm owner={owner} /> : null}
+      {owner ? <EditForm owner={owner} version={version} /> : null}
     </SafeAreaView>
   );
 }

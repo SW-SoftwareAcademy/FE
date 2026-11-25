@@ -1,5 +1,4 @@
 import type { ArtistGenre } from "@/features/artist/types";
-import type { ArtistPost } from "@/features/artistProfile/types";
 import type { ImageAsset } from "@/shared/types/image";
 
 export interface OwnerCharacter {
@@ -19,11 +18,6 @@ export interface OwnerProfile {
   cover: ImageAsset;
 }
 
-export interface OwnerPost extends ArtistPost {
-  shipId?: string;
-  notified?: boolean;
-}
-
 export type ArtistNotificationKind = "firstBoarding" | "unpaid" | "deadline" | "paid";
 
 export interface ArtistNotification {
@@ -41,22 +35,32 @@ export type SettlementState = "waiting" | "done" | "notYet";
 
 export interface SettlementItem {
   id: string;
+  settlementId?: string;
   title: string;
   image: ImageAsset;
   summary: string;
   amount?: number;
   state: SettlementState;
   stateLabel: string;
-  cardQuantity: number;
-  cardAmount: number;
-  usdcQuantity: number;
-  usdcAmount: number;
+}
+
+export interface SettlementDetail {
+  title: string;
+  summary: string;
   shippedLabel?: string;
+  cardAmount: number;
+  usdcAmount: number;
+  grossAmount: number;
+  feeRate: number;
+  feeAmount: number;
+  netAmount: number;
+  bankLabel?: string;
   bankPaid?: { date: string; amount: number };
-  usdcPaid?: { date: string; amount: string };
+  usdcPaid?: { date: string; amount: string; address?: string };
 }
 
 export interface PayoutAccounts {
-  bank: { name: string; last4: string; holder: string };
-  wallet: { address: string };
+  bank: { name: string; masked: string; holder: string } | null;
+  wallet: { address: string } | null;
+  version: number;
 }

@@ -3,11 +3,7 @@ import {
   SHIPPING_COUNTRIES,
   SURVEY_COUNTRY_LABEL,
 } from "@/features/artistSurvey/constants";
-import type {
-  ArtistSurvey,
-  SurveyCountryResponse,
-  SurveyRespondent,
-} from "@/features/artistSurvey/types";
+import type { ArtistSurvey, SurveyCountryResponse } from "@/features/artistSurvey/types";
 import { getCurrentPrice } from "@/features/survey/lib/tier";
 import { toDateKey } from "@/shared/components/ui/DatePickerSheet";
 
@@ -23,7 +19,9 @@ export const sumResponses = (responses: SurveyCountryResponse[]) =>
 export type CountryNote = "low" | "noShip" | undefined;
 
 export const countryNote = (item: SurveyCountryResponse): CountryNote => {
-  if (!SHIPPING_COUNTRIES.includes(item.country)) return "noShip";
+  if (item.shippingSupported === false || !SHIPPING_COUNTRIES.includes(item.country)) {
+    return "noShip";
+  }
   if (item.people < LOW_RESPONSE_PEOPLE) return "low";
   return undefined;
 };
@@ -59,39 +57,3 @@ export const daysLeft = (deadline: string, today = toDateKey(new Date())) => {
 
 export const effectiveStatus = (survey: ArtistSurvey) =>
   survey.status === "open" && daysLeft(survey.deadline) < 0 ? "closed" : survey.status;
-
-const NICKNAMES = [
-  "까치발",
-  "Haneul",
-  "민트",
-  "Yuki",
-  "Grace",
-  "솔",
-  "Mina",
-  "Sakura",
-  "Leo",
-  "보름",
-  "Hana",
-  "Ken",
-  "Joy",
-  "달빛",
-  "Rin",
-  "Ami",
-];
-
-export const buildRespondents = (survey: ArtistSurvey): SurveyRespondent[] =>
-  survey.responses.flatMap((item) => {
-    const base = Math.floor(item.quantity / item.people);
-    let extra = item.quantity - base * item.people;
-    return Array.from({ length: item.people }, (_, index) => {
-      const quantity = base + (extra > 0 ? 1 : 0);
-      if (extra > 0) extra -= 1;
-      const name = NICKNAMES[(index + item.country.charCodeAt(0)) % NICKNAMES.length];
-      return {
-        id: `${survey.id}-${item.country}-${index}`,
-        nickname: index < NICKNAMES.length ? name : `${name}${index}`,
-        country: item.country,
-        quantity,
-      };
-    });
-  });

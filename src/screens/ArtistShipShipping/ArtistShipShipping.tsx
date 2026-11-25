@@ -1,13 +1,13 @@
 import { useLocalSearchParams } from "expo-router";
-import { ChevronDown } from "lucide-react-native";
+import { ChevronDown, Copy } from "lucide-react-native";
 import { useState } from "react";
 import { Pressable, ScrollView, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { ShipSummary } from "@/features/shipManage/components/ShipParts";
-import useManagedShip from "@/features/shipManage/hooks/useManagedShip";
-import { splitPaid, sumPassengers } from "@/features/shipManage/lib/shipState";
+import useManagedShip, { useShipCountry } from "@/features/shipManage/hooks/useManagedShip";
 import type { Shipment } from "@/features/shipManage/types";
 import type { ArrivalCountry } from "@/features/shipRegister/types";
+import { getApiErrorMessage } from "@/shared/api/apiError";
 import BackHeader from "@/shared/components/layout/BackHeader";
 import BottomSheet from "@/shared/components/ui/BottomSheet";
 import Button from "@/shared/components/ui/Button";
@@ -15,6 +15,7 @@ import ConfirmDialog from "@/shared/components/ui/ConfirmDialog";
 import { FormInput } from "@/shared/components/ui/FormSection";
 import Text from "@/shared/components/ui/Text";
 import { COUNTRY_LABEL } from "@/shared/constants/country";
+import { copyText } from "@/shared/lib/copyText";
 import { useToastStore } from "@/shared/stores/toastStore";
 import { colors } from "@/shared/theme/colors";
 
@@ -26,13 +27,14 @@ const isFilled = (shipment: Shipment) => Boolean(shipment.carrier && shipment.tr
 
 export default function ArtistShipShipping() {
   const { shipId } = useLocalSearchParams<{ shipId: string }>();
-  const managed = useManagedShip(shipId);
+  const { data: ship } = useManagedShip(shipId);
+  const shipping = useShipCountry(shipId);
   const showToast = useToastStore((state) => state.show);
   const [drafts, setDrafts] = useState<Partial<Record<ArrivalCountry, Shipment>>>({});
   const [carrierFor, setCarrierFor] = useState<ArrivalCountry | null>(null);
   const [confirmFor, setConfirmFor] = useState<ArrivalCountry | null>(null);
 
-  if (!managed) {
+  if (!ship) {
     return (
       <SafeAreaView edges={["top"]} className="flex-1 bg-paper">
         <BackHeader title="발송 처리" />
@@ -40,18 +42,23 @@ export default function ArtistShipShipping() {
     );
   }
 
-  const { ship, title, image, change, update } = managed;
-  const { paid } = splitPaid(ship.passengers);
-  const shipmentOf = (code: ArrivalCountry): Shipment =>
-    change.shipments?.[code] ?? drafts[code] ?? EMPTY;
+  const shipmentOf = (code: ArrivalCountry): Shipment => {
+    const saved = ship.countries.find((country) => country.code === code)?.shipment;
+    return saved?.shipped ? saved : (drafts[code] ?? saved ?? EMPTY);
+  };
   const setDraft = (code: ArrivalCountry, patch: Partial<Shipment>) =>
     setDrafts((prev) => ({ ...prev, [code]: { ...shipmentOf(code), ...patch } }));
 
   const pending = ship.countries.filter((country) => !shipmentOf(country.code).shipped);
   const next = pending.find((country) => isFilled(shipmentOf(country.code))) ?? pending[0];
-  const confirmCountry = confirmFor
-    ? sumPassengers(ship.passengers.filter((item) => item.country === confirmFor && item.paid))
-    : null;
+  const confirmCountry = ship.countries.find((country) => country.code === confirmFor);
+
+  // 물류센터 이름과 주소를 함께 복사한다 (네이티브는 공유 시트로 넘긴다)
+  const copyAddress = async (receiver: string, address: string) => {
+    const outcome = await copyText(`${receiver}\n${address}`);
+    if (outcome === "copied") showToast("주소를 복사했어요");
+    else if (outcome === "failed") showToast("복사하지 못했어요");
+  };
 
   const countriesLabel = ship.countries.map((country) => COUNTRY_LABEL[country.code]).join(" · ");
 
@@ -63,22 +70,19 @@ export default function ArtistShipShipping() {
         keyboardShouldPersistTaps="handled"
       >
         <ShipSummary
-          image={image}
+          image={ship.image}
           status={ship.status}
-          title={title}
-          sub={`₩${ship.price.toLocaleString("ko-KR")} · ${paid.quantity}개 · ${countriesLabel}`}
+          title={ship.title}
+          sub={`₩${ship.price.toLocaleString("ko-KR")} · ${ship.paidQuantity}개 · ${countriesLabel}`}
         />
         {ship.countries.map((country) => {
           const shipment = shipmentOf(country.code);
-          const total = sumPassengers(
-            ship.passengers.filter((item) => item.country === country.code && item.paid),
-          );
           const label = COUNTRY_LABEL[country.code];
           return (
             <View key={country.code} className="mt-8">
               <View className="flex-row items-center justify-between">
                 <Text className="font-bold text-[16px]">
-                  {label} 배 · {total.people}명 · {total.quantity}개
+                  {label} 배 · {country.shipPeople}명 · {country.shipQuantity}개
                 </Text>
                 <Text
                   className={`text-[13px] ${shipment.shipped || isFilled(shipment) ? "font-medium text-navy" : "text-sub"}`}
@@ -87,6 +91,23 @@ export default function ArtistShipShipping() {
                 </Text>
               </View>
               <Text className="mt-1 text-[12px] text-sub">받는 곳 · {country.receiver}</Text>
+              {country.receiverAddress ? (
+                <View className="mt-1.5 flex-row items-start gap-2 rounded-xl bg-tint px-3.5 py-2.5">
+                  <Text className="flex-1 text-[13px] leading-[19px]" selectable>
+                    {country.receiverAddress}
+                  </Text>
+                  <Pressable
+                    onPress={() => copyAddress(country.receiver, country.receiverAddress ?? "")}
+                    hitSlop={8}
+                    className="flex-row items-center gap-1 pt-0.5"
+                    accessibilityRole="button"
+                    accessibilityLabel={`${label} 물류센터 주소 복사`}
+                  >
+                    <Copy size={14} color={colors.navy} />
+                    <Text className="font-medium text-[12px] text-navy">복사</Text>
+                  </Pressable>
+                </View>
+              ) : null}
               {shipment.shipped ? (
                 <View className="mt-3 rounded-xl bg-tint px-4 py-3">
                   <Text className="text-[14px]">
@@ -144,7 +165,7 @@ export default function ArtistShipShipping() {
         <View className="px-5 pb-3 pt-2">
           <Button
             label={`${COUNTRY_LABEL[next.code]} 배 발송 완료 처리`}
-            disabled={!isFilled(shipmentOf(next.code))}
+            disabled={!isFilled(shipmentOf(next.code)) || !ship.canShip || shipping.isPending}
             onPress={() => setConfirmFor(next.code)}
           />
         </View>
@@ -172,22 +193,22 @@ export default function ArtistShipShipping() {
       <ConfirmDialog
         visible={confirmFor !== null}
         title={confirmFor ? `${COUNTRY_LABEL[confirmFor]} 배를 발송 완료로 바꿀까요` : ""}
-        description={`탑승자 ${confirmCountry?.people ?? 0}명에게 발송 알림과 배송 조회 링크가 가요\n바꾼 뒤에는 되돌릴 수 없어요`}
-        confirmLabel="발송 완료"
+        description={`탑승자 ${confirmCountry?.shipPeople ?? 0}명에게 발송 알림과 배송 조회 링크가 가요\n바꾼 뒤에는 되돌릴 수 없어요`}
+        confirmLabel={shipping.isPending ? "처리 중…" : "발송 완료"}
         onCancel={() => setConfirmFor(null)}
-        onConfirm={() => {
-          if (!confirmFor) return;
-          const shipped = { ...shipmentOf(confirmFor), shipped: true };
+        onConfirm={async () => {
+          if (!confirmFor || shipping.isPending) return;
           const allDone = pending.every((country) => country.code === confirmFor);
-          update({
-            shipments: { [confirmFor]: shipped },
-            ...(allDone && { status: "shipped" as const }),
-          });
-          showToast(
-            allDone
-              ? "모든 나라 배를 보냈어요 · 발송 완료로 바뀌었어요"
-              : `${COUNTRY_LABEL[confirmFor]} 배 탑승자에게 발송 알림을 보냈어요`,
-          );
+          try {
+            await shipping.ship(confirmFor, shipmentOf(confirmFor), ship.version);
+            showToast(
+              allDone
+                ? "모든 나라 배를 보냈어요 · 발송 완료로 바뀌었어요"
+                : `${COUNTRY_LABEL[confirmFor]} 배 탑승자에게 발송 알림을 보냈어요`,
+            );
+          } catch (error) {
+            showToast(getApiErrorMessage(error, "발송 처리를 하지 못했어요"));
+          }
           setConfirmFor(null);
         }}
       />

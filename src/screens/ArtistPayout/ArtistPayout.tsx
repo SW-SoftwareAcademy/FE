@@ -2,8 +2,12 @@ import { Check } from "lucide-react-native";
 import { useState } from "react";
 import { ScrollView, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { useArtistAccountStore } from "@/features/artistAccount/store/artistAccountStore";
+import {
+  usePayoutAccount,
+  useSavePayoutAccount,
+} from "@/features/artistAccount/hooks/useSettlements";
 import type { PayoutAccounts } from "@/features/artistAccount/types";
+import { getApiErrorMessage } from "@/shared/api/apiError";
 import BackHeader, { goBack } from "@/shared/components/layout/BackHeader";
 import Button from "@/shared/components/ui/Button";
 import { FormInput } from "@/shared/components/ui/FormSection";
@@ -11,24 +15,53 @@ import Text from "@/shared/components/ui/Text";
 import { useToastStore } from "@/shared/stores/toastStore";
 import { colors } from "@/shared/theme/colors";
 
-export default function ArtistPayout() {
-  const payout = useArtistAccountStore((state) => state.payout);
-  const savePayout = useArtistAccountStore((state) => state.savePayout);
-  const showToast = useToastStore((state) => state.show);
-  const [draft, setDraft] = useState<PayoutAccounts>(payout);
+interface BankDraft {
+  name: string;
+  accountNumber: string;
+  holder: string;
+}
 
-  const setBank = (patch: Partial<PayoutAccounts["bank"]>) =>
-    setDraft((prev) => ({ ...prev, bank: { ...prev.bank, ...patch } }));
-  const dirty = JSON.stringify(draft) !== JSON.stringify(payout);
+// 계좌번호는 숫자 8~20자리 (원문은 암호화 저장, 다시 받을 수 없다)
+const ACCOUNT_NUMBER = /^\d{8,20}$/;
+
+function PayoutForm({ payout }: { payout: PayoutAccounts }) {
+  const save = useSavePayoutAccount();
+  const showToast = useToastStore((state) => state.show);
+  const [draft, setDraft] = useState<BankDraft>({
+    name: payout.bank?.name ?? "",
+    accountNumber: "",
+    holder: payout.bank?.holder ?? "",
+  });
+
+  const setBank = (patch: Partial<BankDraft>) => setDraft((prev) => ({ ...prev, ...patch }));
+  // 은행명·예금주는 30자까지 (서버 검증과 같음)
   const valid =
-    draft.bank.name.trim().length > 0 &&
-    /^\d{4}$/.test(draft.bank.last4) &&
-    draft.bank.holder.trim().length > 0 &&
-    draft.wallet.address.trim().length > 0;
+    draft.name.trim().length > 0 &&
+    draft.name.trim().length <= 30 &&
+    ACCOUNT_NUMBER.test(draft.accountNumber) &&
+    draft.holder.trim().length > 0 &&
+    draft.holder.trim().length <= 30;
+
+  const submit = async () => {
+    if (!valid || save.isPending) return;
+    try {
+      await save.mutateAsync({
+        data: {
+          bankName: draft.name.trim(),
+          accountNumber: draft.accountNumber,
+          holderName: draft.holder.trim(),
+          expectedVersion: payout.version,
+        },
+      });
+      showToast("정산 받을 곳을 저장했어요");
+      goBack();
+    } catch (error) {
+      showToast(getApiErrorMessage(error, "정산 받을 곳을 저장하지 못했어요"));
+    }
+  };
 
   return (
-    <SafeAreaView edges={["top", "bottom"]} className="flex-1 bg-paper">
-      <BackHeader title="정산 받을 곳" />
+    <>
       <ScrollView
         contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: 24 }}
         keyboardShouldPersistTaps="handled"
@@ -36,67 +69,77 @@ export default function ArtistPayout() {
         <View className="mt-3 rounded-2xl bg-tint px-[18px] py-5">
           <View className="flex-row items-center justify-between">
             <Text className="font-bold text-[16px]">은행 계좌</Text>
-            <Check size={18} color={colors.navy} />
+            {payout.bank && <Check size={18} color={colors.navy} />}
           </View>
           <Text className="mt-1 text-[13px] text-sub">
             카드 결제분을 발송 완료 뒤 JOGAKBO가 확인하고 보내요
           </Text>
+          {payout.bank && (
+            <Text className="mt-2 text-[13px]">
+              지금 등록된 계좌 · {payout.bank.name} {payout.bank.masked}
+            </Text>
+          )}
           <View className="mt-3 gap-2">
             <FormInput
-              value={draft.bank.name}
+              value={draft.name}
               onChangeText={(name) => setBank({ name })}
               placeholder="은행"
               accessibilityLabel="은행"
             />
-            <View className="flex-row gap-2">
-              <FormInput
-                value={draft.bank.last4}
-                onChangeText={(value) => setBank({ last4: value.replace(/\D/g, "").slice(0, 4) })}
-                placeholder="계좌 끝 4자리"
-                numeric
-                className="flex-1"
-                accessibilityLabel="계좌 끝 4자리"
-              />
-              <FormInput
-                value={draft.bank.holder}
-                onChangeText={(holder) => setBank({ holder })}
-                placeholder="예금주"
-                className="flex-1"
-                accessibilityLabel="예금주"
-              />
-            </View>
+            <FormInput
+              value={draft.accountNumber}
+              onChangeText={(value) => setBank({ accountNumber: value.replace(/\D/g, "") })}
+              placeholder="계좌번호 (숫자만)"
+              numeric
+              accessibilityLabel="계좌번호"
+            />
+            <FormInput
+              value={draft.holder}
+              onChangeText={(holder) => setBank({ holder })}
+              placeholder="예금주"
+              accessibilityLabel="예금주"
+            />
           </View>
         </View>
 
         <View className="mt-3 rounded-2xl bg-tint px-[18px] py-5">
           <View className="flex-row items-center justify-between">
             <Text className="font-bold text-[16px]">USDC 지갑</Text>
-            <Check size={18} color={colors.navy} />
+            {payout.wallet && <Check size={18} color={colors.navy} />}
           </View>
           <Text className="mt-1 text-[13px] text-sub">
             {"USDC 결제분은 출항할 때 에스크로에서\n자동으로 보내요 · 테스트넷"}
           </Text>
-          <FormInput
-            value={draft.wallet.address}
-            onChangeText={(address) => setDraft((prev) => ({ ...prev, wallet: { address } }))}
-            placeholder="지갑 주소"
-            className="mt-3"
-            accessibilityLabel="지갑 주소"
-          />
+          <Text className="mt-3 text-[14px]" numberOfLines={1}>
+            {payout.wallet?.address ?? "아직 연결된 지갑이 없어요"}
+          </Text>
         </View>
         <Text className="mt-3 text-[12px] text-sub">예금주와 작가 인증 이름이 같아야 해요</Text>
       </ScrollView>
       <View className="px-5 pb-3 pt-2">
         <Button
-          label="저장"
-          disabled={!dirty || !valid}
-          onPress={() => {
-            savePayout(draft);
-            showToast("정산 받을 곳을 저장했어요");
-            goBack();
-          }}
+          label={save.isPending ? "저장 중…" : "저장"}
+          disabled={!valid || save.isPending}
+          onPress={submit}
         />
       </View>
+    </>
+  );
+}
+
+export default function ArtistPayout() {
+  const { data: payout, isError, error } = usePayoutAccount();
+
+  return (
+    <SafeAreaView edges={["top", "bottom"]} className="flex-1 bg-paper">
+      <BackHeader title="정산 받을 곳" />
+      {payout ? (
+        <PayoutForm payout={payout} />
+      ) : isError ? (
+        <Text className="mt-16 text-center text-[14px] text-sub">
+          {getApiErrorMessage(error, "정산 받을 곳을 불러오지 못했어요")}
+        </Text>
+      ) : null}
     </SafeAreaView>
   );
 }

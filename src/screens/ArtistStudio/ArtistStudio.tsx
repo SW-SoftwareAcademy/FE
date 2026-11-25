@@ -1,12 +1,11 @@
 import { router, useLocalSearchParams } from "expo-router";
 import { Plus } from "lucide-react-native";
-import { useMemo, useState } from "react";
+import { useDeferredValue, useState } from "react";
 import { FlatList, Pressable, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import FilterIcon from "@/assets/icons/artist/studio/filter.svg";
 import { GOODS_TYPE_LABEL } from "@/features/artist/constants";
 import { useUnreadNotificationCount } from "@/features/notification/store/notificationListStore";
-import { filterStudioShips, type StudioMock } from "@/features/studio/api/studioApi";
 import CreateShipSheet, { type CreateShipPath } from "@/features/studio/components/CreateShipSheet";
 import ProposalRow from "@/features/studio/components/ProposalRow";
 import ProposalSheet from "@/features/studio/components/ProposalSheet";
@@ -19,15 +18,11 @@ import {
   STUDIO_STATUS_LABEL,
 } from "@/features/studio/constants";
 import useStudioShipsQuery from "@/features/studio/hooks/useStudioShipsQuery";
-import { registeredToShip, surveyToShip } from "@/features/studio/lib/surveyShip";
-import { useShipRegisterStore } from "@/features/shipRegister/store/shipRegisterStore";
-import { applyChangeToStudioShip } from "@/features/shipManage/lib/shipState";
-import { useShipManageStore } from "@/features/shipManage/store/shipManageStore";
-import { useArtistSurveys } from "@/features/artistSurvey/store/artistSurveyStore";
 import {
-  useProposalBoxStore,
-  useReceivedProposals,
-} from "@/features/studio/store/proposalBoxStore";
+  rejectRequest,
+  useReceivedProposalsInfinite,
+  useRejectProposal,
+} from "@/features/studio/hooks/useReceivedProposals";
 import {
   EMPTY_STUDIO_FILTER,
   type ProposalBoxStatus,
@@ -35,6 +30,7 @@ import {
   type StudioFilter,
   type StudioSort,
 } from "@/features/studio/types";
+import { getApiErrorMessage } from "@/shared/api/apiError";
 import MainHeader from "@/shared/components/layout/MainHeader";
 import TopTabs from "@/shared/components/layout/TopTabs";
 import Chip from "@/shared/components/ui/Chip";
@@ -79,7 +75,7 @@ function Separator() {
 }
 
 export default function ArtistStudio() {
-  const params = useLocalSearchParams<{ tab?: StudioTab; mock?: StudioMock }>();
+  const params = useLocalSearchParams<{ tab?: StudioTab }>();
   const [tab, setTab] = useState<StudioTab>(params.tab === "proposals" ? "proposals" : "ships");
   const [query, setQuery] = useState("");
   const [sort, setSort] = useState<StudioSort>("newest");
@@ -92,54 +88,19 @@ export default function ArtistStudio() {
 
   const unreadCount = useUnreadNotificationCount();
   const showToast = useToastStore((state) => state.show);
-  const { data: fixedShips, isPending } = useStudioShipsQuery(params.mock);
-  const surveys = useArtistSurveys();
-  const registered = useShipRegisterStore((state) => state.registered);
-  const shipChanges = useShipManageStore((state) => state.changes);
-  const ships = useMemo(
-    () =>
-      fixedShips && params.mock !== "empty"
-        ? [
-            ...registered
-              .map(registeredToShip)
-              .map((ship) => applyChangeToStudioShip(ship, shipChanges[ship.id])),
-            ...surveys
-              .filter((survey) => survey.status !== "cancelled" && survey.status !== "converted")
-              .map(surveyToShip),
-            ...fixedShips.map((ship) => applyChangeToStudioShip(ship, shipChanges[ship.id])),
-          ]
-        : fixedShips,
-    [fixedShips, surveys, registered, shipChanges, params.mock],
-  );
-  const allProposals = useReceivedProposals();
-  const proposals = useMemo(
-    () => (params.mock === "empty" ? [] : allProposals),
-    [params.mock, allProposals],
-  );
-  const accept = useProposalBoxStore((state) => state.accept);
-  const reject = useProposalBoxStore((state) => state.reject);
+  const keyword = useDeferredValue(query);
+  const shipQuery = useStudioShipsQuery(keyword, filter);
+  const { ships: visibleShips, totalCount, isPending } = shipQuery;
+  const proposalQuery = useReceivedProposalsInfinite(boxStatus);
+  const { proposals: boxProposals, counts: boxCounts } = proposalQuery;
+  const hasProposals = boxCounts.new + boxCounts.accepted + boxCounts.rejected > 0;
+  const rejectMutation = useRejectProposal();
 
   const [paramTab, setParamTab] = useState(params.tab);
   if (paramTab !== params.tab) {
     setParamTab(params.tab);
     if (params.tab === "proposals" || params.tab === "ships") setTab(params.tab);
   }
-
-  const visibleShips = useMemo(
-    () => filterStudioShips(ships ?? [], { query, filter, sort }),
-    [ships, query, filter, sort],
-  );
-  const boxCounts = useMemo(
-    () =>
-      Object.fromEntries(
-        PROPOSAL_STATUSES.map((status) => [
-          status,
-          proposals.filter((proposal) => proposal.status === status).length,
-        ]),
-      ) as Record<ProposalBoxStatus, number>,
-    [proposals],
-  );
-  const boxProposals = proposals.filter((proposal) => proposal.status === boxStatus);
 
   const filterChips = [
     ...filter.statuses.map((status) => ({
@@ -185,7 +146,18 @@ export default function ArtistStudio() {
       );
     }
 
-    if ((ships ?? []).length === 0) {
+    if (shipQuery.isError) {
+      return (
+        <EmptyMessage
+          title="공방을 불러오지 못했어요"
+          description={getApiErrorMessage(shipQuery.error, "잠시 후 다시 시도해 주세요")}
+          actionLabel="다시 시도"
+          onAction={() => shipQuery.refetch()}
+        />
+      );
+    }
+
+    if (totalCount === 0 && !keyword && !filterActive) {
       return (
         <EmptyMessage
           title="아직 띄운 나룻배가 없어요"
@@ -218,7 +190,7 @@ export default function ArtistStudio() {
           </Pressable>
         </View>
         <View className="h-11 flex-row items-center justify-between px-5">
-          <Text className="font-bold text-[13px] text-sub">전체 {visibleShips.length}개</Text>
+          <Text className="font-bold text-[13px] text-sub">전체 {totalCount}개</Text>
           <SortMenu value={sort} labels={STUDIO_SORT_LABEL} onChange={setSort} bold />
         </View>
         {filterActive && (
@@ -247,6 +219,10 @@ export default function ArtistStudio() {
             />
           )}
           ItemSeparatorComponent={Separator}
+          onEndReached={() => {
+            if (shipQuery.hasNextPage && !shipQuery.isFetchingNextPage) shipQuery.fetchNextPage();
+          }}
+          onEndReachedThreshold={0.5}
           contentContainerStyle={{ paddingHorizontal: 18, paddingBottom: TAB_BAR_HEIGHT + 80 }}
           ListEmptyComponent={
             <Text className="mt-16 text-center text-[14px] text-sub">
@@ -270,7 +246,20 @@ export default function ArtistStudio() {
           />
         ))}
       </View>
-      {proposals.length === 0 ? (
+      {proposalQuery.isPending ? (
+        <View className="gap-6 px-5 pt-5">
+          {[0, 1, 2].map((key) => (
+            <Skeleton key={key} height={72} radius={10} />
+          ))}
+        </View>
+      ) : proposalQuery.isError ? (
+        <EmptyMessage
+          title="제안을 불러오지 못했어요"
+          description={getApiErrorMessage(proposalQuery.error, "잠시 후 다시 시도해 주세요")}
+          actionLabel="다시 시도"
+          onAction={() => proposalQuery.refetch()}
+        />
+      ) : !hasProposals ? (
         <EmptyMessage
           title="아직 받은 제안이 없어요"
           description="팬이 내 작가 페이지에서 굿즈를 제안할 수 있어요"
@@ -285,6 +274,12 @@ export default function ArtistStudio() {
             <ProposalRow proposal={item} onPressDetail={() => setOpenedProposal(item)} />
           )}
           ItemSeparatorComponent={Separator}
+          onEndReached={() => {
+            if (proposalQuery.hasNextPage && !proposalQuery.isFetchingNextPage) {
+              proposalQuery.fetchNextPage();
+            }
+          }}
+          onEndReachedThreshold={0.5}
           contentContainerStyle={{
             paddingHorizontal: 18,
             paddingTop: 8,
@@ -336,7 +331,6 @@ export default function ArtistStudio() {
         key={filterOpen ? "open" : "closed"}
         visible={filterOpen}
         value={filter}
-        ships={ships ?? []}
         onClose={() => setFilterOpen(false)}
         onApply={setFilter}
       />
@@ -349,14 +343,14 @@ export default function ArtistStudio() {
         proposal={openedProposal}
         onClose={() => setOpenedProposal(null)}
         onAccept={(proposal) => {
-          accept(proposal.id);
+          // 수락은 이 제안으로 수요조사를 열 때 서버가 함께 처리한다
           setOpenedProposal(null);
-          showToast("제안을 수락했어요");
           openSurveyFrom(proposal.id);
         }}
         onOpenSurvey={(proposal) => {
           setOpenedProposal(null);
-          openSurveyFrom(proposal.id);
+          if (proposal.surveyId) router.push(`/artist/survey/${proposal.surveyId}`);
+          else openSurveyFrom(proposal.id);
         }}
         onPlan={(proposal) => {
           setOpenedProposal(null);
@@ -370,10 +364,15 @@ export default function ArtistStudio() {
       <RejectReasonSheet
         visible={rejecting !== null}
         onClose={() => setRejecting(null)}
-        onConfirm={(reason) => {
-          if (rejecting) reject(rejecting.id, reason);
-          setRejecting(null);
-          showToast("제안을 반려했어요");
+        onConfirm={async (reason) => {
+          if (!rejecting || rejectMutation.isPending) return;
+          try {
+            await rejectMutation.mutateAsync(await rejectRequest(rejecting.id, reason));
+            setRejecting(null);
+            showToast("제안을 반려했어요");
+          } catch (error) {
+            showToast(getApiErrorMessage(error, "제안을 반려하지 못했어요"));
+          }
         }}
       />
     </SafeAreaView>

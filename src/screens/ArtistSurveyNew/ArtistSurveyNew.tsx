@@ -16,9 +16,11 @@ import {
   tierErrors,
   withComma,
 } from "@/features/artistSurvey/lib/surveyForm";
-import { useArtistSurveyStore } from "@/features/artistSurvey/store/artistSurveyStore";
+import { useOpenSurvey } from "@/features/artistSurvey/hooks/useArtistSurvey";
 import { toApproxUsd } from "@/features/coproduction/lib/boardingEstimate";
-import { useReceivedProposals } from "@/features/studio/store/proposalBoxStore";
+import { useReceivedProposal } from "@/features/studio/hooks/useReceivedProposals";
+import type { ReceivedProposal } from "@/features/studio/types";
+import { getApiErrorMessage } from "@/shared/api/apiError";
 import BackHeader, { goBack } from "@/shared/components/layout/BackHeader";
 import Button from "@/shared/components/ui/Button";
 import Chip from "@/shared/components/ui/Chip";
@@ -26,7 +28,6 @@ import { FormInput, FormSection } from "@/shared/components/ui/FormSection";
 import ConfirmDialog from "@/shared/components/ui/ConfirmDialog";
 import DatePickerSheet, {
   formatDateKey,
-  toDateKey,
   tomorrowKey,
 } from "@/shared/components/ui/DatePickerSheet";
 import PhotoPicker from "@/shared/components/ui/PhotoPicker";
@@ -34,11 +35,17 @@ import Text from "@/shared/components/ui/Text";
 import { useToastStore } from "@/shared/stores/toastStore";
 import { colors } from "@/shared/theme/colors";
 
+// 제안에서 시작하면 제안 내용을 받은 뒤 폼을 채운다
 export default function ArtistSurveyNew() {
   const { proposalId } = useLocalSearchParams<{ proposalId?: string }>();
-  const proposals = useReceivedProposals();
-  const proposal = proposals.find((item) => item.id === proposalId);
-  const openSurvey = useArtistSurveyStore((state) => state.open);
+  const { data, isPending } = useReceivedProposal(proposalId);
+
+  if (proposalId && isPending) return <SafeAreaView className="flex-1 bg-paper" />;
+  return <SurveyNewForm proposal={data?.proposal} />;
+}
+
+function SurveyNewForm({ proposal }: { proposal: ReceivedProposal | undefined }) {
+  const openSurvey = useOpenSurvey();
   const showToast = useToastStore((state) => state.show);
 
   const [initial] = useState<SurveyFormDraft>(() => ({
@@ -67,26 +74,15 @@ export default function ArtistSurveyNew() {
 
   const onBack = () => (dirty ? setLeaveOpen(true) : goBack());
 
-  const submit = () => {
-    if (!valid || !draft.goodsType || !draft.deadline) return;
-    openSurvey({
-      id: `survey-${Date.now()}`,
-      title: draft.title.trim(),
-      image: draft.photos[0],
-      goodsType: draft.goodsType,
-      tiers: draft.tiers.map((tier) => ({
-        minQuantity: Number(tier.quantity),
-        price: Number(tier.price),
-      })),
-      targetAmount: Number(draft.targetAmount),
-      maxPerPerson: Number(draft.maxPerPerson),
-      deadline: draft.deadline,
-      createdAt: toDateKey(new Date()),
-      status: "open",
-      responses: [],
-    });
-    showToast("수요조사를 열었어요 · 팔로워에게 알림이 가요");
-    router.dismissTo({ pathname: "/artist/studio", params: { tab: "ships" } });
+  const submit = async () => {
+    if (!valid || !draft.goodsType || !draft.deadline || openSurvey.isPending) return;
+    try {
+      await openSurvey.mutateAsync({ draft, proposalId: proposal?.id });
+      showToast("수요조사를 열었어요 · 팔로워에게 알림이 가요");
+      router.dismissTo({ pathname: "/artist/studio", params: { tab: "ships" } });
+    } catch (error) {
+      showToast(getApiErrorMessage(error, "수요조사를 열지 못했어요"));
+    }
   };
 
   return (
@@ -213,7 +209,12 @@ export default function ArtistSurveyNew() {
           </Pressable>
         </FormSection>
 
-        <Button label="수요조사 열기" className="mt-8" disabled={!valid} onPress={submit} />
+        <Button
+          label={openSurvey.isPending ? "여는 중…" : "수요조사 열기"}
+          className="mt-8"
+          disabled={!valid || openSurvey.isPending}
+          onPress={submit}
+        />
       </ScrollView>
 
       <DatePickerSheet

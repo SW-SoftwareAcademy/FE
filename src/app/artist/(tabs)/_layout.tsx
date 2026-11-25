@@ -3,7 +3,7 @@ import NavAccountIcon from "@/assets/icons/common/nav-artist-account.svg";
 import NavGuideIcon from "@/assets/icons/common/nav-artist-guide.svg";
 import NavHomeIcon from "@/assets/icons/common/nav-artist-home.svg";
 import NavStudioIcon from "@/assets/icons/common/nav-artist-studio.svg";
-import { useNewProposalSummary } from "@/features/studio/store/proposalBoxStore";
+import { useNewProposalSummary } from "@/features/studio/hooks/useReceivedProposals";
 import TabBar, { type TabItems } from "@/shared/components/layout/TabBar";
 
 const ARTIST_TAB_ITEMS: TabItems = {

@@ -1,10 +1,11 @@
 export interface PayingShipTodo {
   id: string;
   title: string;
-  totalPeople: number;
-  paidPeople: number;
-  waitingQuantity: number;
-  remainingLabel: string;
+  pendingPeople: number;
+  pendingQuantity: number;
+  paymentDeadline?: string;
+  canRemind: boolean;
+  nextReminderAvailableAt?: string;
 }
 
 export interface ShippingTodo {
@@ -13,14 +14,9 @@ export interface ShippingTodo {
   countryLabel: string;
 }
 
-export interface ProposalTodo {
-  count: number;
-  breakdown: string;
-}
-
 export interface ArtistHomeData {
   hasShips: boolean;
+  todoCount: number;
   payingShip?: PayingShipTodo;
   shipping?: ShippingTodo;
-  proposals?: ProposalTodo;
 }

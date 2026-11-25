@@ -1,15 +1,14 @@
-import { router, useLocalSearchParams } from "expo-router";
+import { router } from "expo-router";
 import { Pressable, ScrollView, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import TodoProposalIcon from "@/assets/icons/artist/home/todo-proposal.svg";
 import TodoShipIcon from "@/assets/icons/artist/home/todo-ship.svg";
-import type { ArtistHomeMock } from "@/features/artistHome/api/artistHomeApi";
-import { useNewProposalSummary } from "@/features/studio/store/proposalBoxStore";
+import { useNewProposalSummary } from "@/features/studio/hooks/useReceivedProposals";
 import PayingShipScroll from "@/features/artistHome/components/PayingShipScroll";
 import TodoCard from "@/features/artistHome/components/TodoCard";
 import useArtistHomeQuery from "@/features/artistHome/hooks/useArtistHomeQuery";
-import useLiveTodos from "@/features/artistHome/hooks/useLiveTodos";
 import { useUnreadNotificationCount } from "@/features/notification/store/notificationListStore";
+import { getApiErrorMessage } from "@/shared/api/apiError";
 import MainHeader from "@/shared/components/layout/MainHeader";
 import Skeleton from "@/shared/components/ui/Skeleton";
 import Text from "@/shared/components/ui/Text";
@@ -61,9 +60,7 @@ function HomeSkeleton() {
 }
 
 export default function ArtistModeHome() {
-  const { mock } = useLocalSearchParams<{ mock?: ArtistHomeMock }>();
-  const { data: rawData, isPending } = useArtistHomeQuery(mock);
-  const data = useLiveTodos(rawData);
+  const { data, isPending, isError, error, refetch } = useArtistHomeQuery();
   const unreadCount = useUnreadNotificationCount();
   const newProposals = useNewProposalSummary();
 
@@ -71,7 +68,18 @@ export default function ArtistModeHome() {
   const goGuide = () => router.push("/artist/guide");
 
   const renderBody = () => {
-    if (isPending || !data) return <HomeSkeleton />;
+    if (isPending) return <HomeSkeleton />;
+
+    if (isError || !data) {
+      return (
+        <EmptyHome
+          title="할 일을 불러오지 못했어요"
+          description={getApiErrorMessage(error, "잠시 후 다시 시도해 주세요")}
+          actionLabel="다시 시도"
+          onAction={() => refetch()}
+        />
+      );
+    }
 
     if (!data.hasShips) {
       return (
@@ -85,7 +93,7 @@ export default function ArtistModeHome() {
     }
 
     const { payingShip, shipping } = data;
-    const proposals = !mock && newProposals.count > 0 ? newProposals : undefined;
+    const proposals = newProposals.count > 0 ? newProposals : undefined;
     const hasTodo = Boolean(payingShip || shipping || proposals);
 
     if (!hasTodo) {

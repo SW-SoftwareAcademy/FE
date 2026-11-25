@@ -10,13 +10,16 @@ export interface SurveyCountryResponse {
   country: SurveyCountry;
   people: number;
   quantity: number;
+  // 서버 운영 배송비 정책이 있는 나라인지
+  shippingSupported?: boolean;
 }
 
 export interface ArtistSurvey {
   id: string;
   title: string;
   image: ImageAsset;
-  goodsType: GoodsType;
+  // 서버 응답에 없으면 undefined
+  goodsType?: GoodsType;
   tiers: SurveyTier[];
   targetAmount: number;
   maxPerPerson: number;
@@ -24,6 +27,10 @@ export interface ArtistSurvey {
   createdAt: string;
   status: ArtistSurveyStatus;
   responses: SurveyCountryResponse[];
+  version: number;
+  allowedActions: string[];
+  // 나라별 수량 × 예상 단가 참고 금액 (서버 계산)
+  suggestedAmount?: number;
 }
 
 export interface SurveyRespondent {

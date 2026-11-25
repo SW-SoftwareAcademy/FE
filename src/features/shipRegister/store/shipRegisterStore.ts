@@ -1,27 +1,24 @@
 import { create } from "zustand";
 import { createJSONStorage, persist } from "zustand/middleware";
 import { INITIALLY_REGISTERED_PLAN_IDS } from "@/features/shipRegister/constants";
-import type { RegisteredShip, ShipDraft } from "@/features/shipRegister/types";
+import type { ShipDraft } from "@/features/shipRegister/types";
 import { zustandStorage } from "@/shared/lib/storage";
 
 interface ShipRegisterState {
-  registered: RegisteredShip[];
   registeredPlanIds: string[];
-  register: (ship: RegisteredShip, planId?: string) => void;
+  markPlanRegistered: (planId: string) => void;
 }
 
 export const useShipRegisterStore = create<ShipRegisterState>()(
   persist(
     (set) => ({
-      registered: [],
       registeredPlanIds: INITIALLY_REGISTERED_PLAN_IDS,
-      register: (ship, planId) =>
+      // 조각비책 기획으로 등록했는지 표시 (조각비책은 아직 목 데이터)
+      markPlanRegistered: (planId) =>
         set((state) => ({
-          registered: [ship, ...state.registered],
-          registeredPlanIds:
-            planId && !state.registeredPlanIds.includes(planId)
-              ? [...state.registeredPlanIds, planId]
-              : state.registeredPlanIds,
+          registeredPlanIds: state.registeredPlanIds.includes(planId)
+            ? state.registeredPlanIds
+            : [...state.registeredPlanIds, planId],
         })),
     }),
     { name: "jogakbo-ship-register", storage: createJSONStorage(() => zustandStorage) },

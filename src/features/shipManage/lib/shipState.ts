@@ -1,81 +1,135 @@
-import { daysLeft } from "@/features/artistSurvey/lib/surveyResult";
-import { COUNTRY_INFO, MANAGED_SHIPS } from "@/features/shipManage/api/shipManageMock";
-import type { ManagedShip, Passenger, ShipChange } from "@/features/shipManage/types";
-import type { RegisteredShip } from "@/features/shipRegister/types";
-import type { StudioShip } from "@/features/studio/types";
+import {
+  dateKeyOf,
+  monthDayLabel,
+  remainingLabel,
+  toArrivalCountry,
+} from "@/features/artistMode/lib/serverMap";
+import type {
+  ManagedShip,
+  ManagedStatus,
+  Passenger,
+  ShipCountry,
+} from "@/features/shipManage/types";
+import type { Participant } from "@/shared/api/generated/model/participant";
+import type { StudioProjectCountry } from "@/shared/api/generated/model/studioProjectCountry";
+import type { StudioProjectDetail } from "@/shared/api/generated/model/studioProjectDetail";
+import { resolveFileUrl } from "@/shared/api/fileUrl";
+import { parseServerDate } from "@/shared/api/serverDate";
+import { COUNTRY_LABEL } from "@/shared/constants/country";
+import { formatWon } from "@/shared/lib/currency";
 
-export const fromRegistered = (ship: RegisteredShip): ManagedShip => ({
-  id: ship.id,
-  status: "recruiting",
-  price: ship.price,
-  maxPerPerson: 0,
-  targetAmount: ship.targetAmount,
-  tiers: [],
-  countries: ship.countries.map((code) => COUNTRY_INFO[code]),
-  passengers: [],
-  deadline: ship.deadline,
-});
-
-export const resolveShip = (
-  id: string,
-  registered: RegisteredShip[],
-  change: ShipChange | undefined,
-): ManagedShip | undefined => {
-  const fromList = registered.find((ship) => ship.id === id);
-  const base = MANAGED_SHIPS[id] ?? (fromList ? fromRegistered(fromList) : undefined);
-  if (!base) return undefined;
-  if (!change) return base;
-  return {
-    ...base,
-    status: change.status ?? base.status,
-    deadline: change.deadline ?? base.deadline,
-    paymentDueLabel: change.paymentDueLabel ?? base.paymentDueLabel,
-    paymentExpired: change.paymentExpired ?? base.paymentExpired,
-    productionStartedAt: change.productionStartedAt ?? base.productionStartedAt,
-    launchDate: change.launchDate ?? base.launchDate,
-  };
+// Notion 명세(A04)에는 있고 Swagger 타입에는 빠진 값
+type CountryExtra = StudioProjectCountry & {
+  destination?: { hubName?: string; address?: string } | null;
+};
+type TierExtra = { minQuantity?: number; fromQuantity?: number; unitPrice?: number };
+type DetailExtra = {
+  nextReminderAvailableAt?: string | null;
 };
 
-export const sumPassengers = (passengers: Passenger[]) =>
-  passengers.reduce(
-    (total, item) => ({ people: total.people + 1, quantity: total.quantity + item.quantity }),
-    { people: 0, quantity: 0 },
+const toStatus = (detail: StudioProjectDetail): ManagedStatus => {
+  switch (detail.status) {
+    case "RECRUITING":
+      // 마감 후 목표 미달 → 작가가 연장하거나 실패를 확정해야 한다
+      return detail.allowedActions?.includes("CONFIRM_FAILURE") ? "failed" : "recruiting";
+    case "PAYMENT":
+      return "paying";
+    case "PRODUCTION":
+      if (detail.displayState === "PAYMENT_COMPLETE") return "paid";
+      if (detail.displayState === "PRODUCTION_COMPLETE") return "made";
+      return detail.production?.startedAt ? "making" : "paid";
+    case "SHIPPED":
+      return "shipped";
+    default:
+      return "failed";
+  }
+};
+
+const feeLabel = (country: StudioProjectCountry) => {
+  if (!country.feePerUnit) return "";
+  const next = country.nextShippingTier;
+  const base = `개당 ${formatWon(country.feePerUnit)} 구간`;
+  return next?.fromQuantity && next.feePerUnit
+    ? `${base} · ${next.fromQuantity}개부터 ${formatWon(next.feePerUnit)}`
+    : base;
+};
+
+export const toManagedShip = (detail: StudioProjectDetail): ManagedShip => {
+  const extra = detail as StudioProjectDetail & DetailExtra;
+  const status = toStatus(detail);
+  const paymentDeadline = parseServerDate(detail.paymentDeadline);
+
+  const countries = ((detail.countries ?? []) as CountryExtra[]).flatMap(
+    (country): ShipCountry[] => {
+      const code = toArrivalCountry(country.countryCode);
+      if (!code) return [];
+      return [
+        {
+          code,
+          feeLabel: feeLabel(country),
+          receiver: country.destination?.hubName ?? `${COUNTRY_LABEL[code]} 물류센터`,
+          receiverAddress: country.destination?.address?.trim() || undefined,
+          people: country.participantCount ?? 0,
+          quantity: country.quantity ?? 0,
+          shipPeople: country.shipmentParticipantCount ?? country.participantCount ?? 0,
+          shipQuantity: country.shipmentQuantity ?? country.quantity ?? 0,
+          shipment: country.trackingNumber
+            ? {
+                carrier: country.carrier ?? "",
+                tracking: country.trackingNumber,
+                link: country.trackingUrl ?? "",
+                shipped: country.shipmentStatus === "SHIPPED",
+              }
+            : undefined,
+        },
+      ];
+    },
   );
 
-export const splitPaid = (passengers: Passenger[]) => ({
-  paid: sumPassengers(passengers.filter((item) => item.paid)),
-  waiting: sumPassengers(passengers.filter((item) => !item.paid)),
-});
-
-export const todayLabel = () => {
-  const now = new Date();
-  return `${now.getMonth() + 1}월 ${now.getDate()}일`;
-};
-
-const deadlineDetail = (deadline: string) => {
-  const left = daysLeft(deadline);
-  return left <= 0 ? "오늘 마감" : `마감 D-${left}`;
-};
-
-export const applyChangeToStudioShip = (
-  ship: StudioShip,
-  change: ShipChange | undefined,
-): StudioShip => {
-  if (!change) return ship;
-  const status = change.status ?? ship.status;
-  let detail = ship.detail;
-  if (change.failedConfirmed) detail = "실패 처리 완료";
-  else if (change.status === "recruiting" && change.deadline)
-    detail = deadlineDetail(change.deadline);
-  else if (status === "paying" && change.paymentExpired === false) detail = "결제 기한 연장";
-  else if (change.status === "paid") detail = "제작 시작 전";
-  else if (change.status === "making") detail = "샘플 전";
-  else if (change.status === "made") detail = "송장 입력 전";
-  else if (change.status === "shipped") detail = todayLabel();
   return {
-    ...ship,
+    id: String(detail.projectId),
+    version: detail.version ?? 0,
+    title: detail.title ?? "",
+    image: resolveFileUrl(detail.thumbnailUrl) ?? "",
     status,
-    detail,
-    deadlineAt: change.deadline ?? ship.deadlineAt,
+    price: detail.unitPrice ?? 0,
+    maxPerPerson: detail.maxQuantityPerPerson ?? 0,
+    targetAmount: detail.goalAmount ?? 0,
+    fundedAmount: detail.fundedAmount ?? 0,
+    tiers: ((detail.priceTiers ?? []) as TierExtra[])
+      .map((tier) => ({
+        minQuantity: tier.minQuantity ?? tier.fromQuantity ?? 1,
+        price: tier.unitPrice ?? 0,
+      }))
+      .filter((tier) => tier.minQuantity > 1),
+    countries,
+    totalPeople: detail.participantCount ?? 0,
+    totalQuantity: detail.currentQuantity ?? 0,
+    paidPeople: detail.paidCount ?? 0,
+    paidQuantity: detail.paidQuantity ?? 0,
+    pendingPeople: detail.pendingCount ?? 0,
+    deadline: dateKeyOf(detail.fundingEndAt),
+    paymentDueLabel: paymentDeadline ? remainingLabel(detail.paymentDeadline) : undefined,
+    paymentExpired:
+      status === "paying" &&
+      (detail.allowedActions?.includes("EXTEND_PAYMENT") ||
+        (paymentDeadline ? paymentDeadline.getTime() <= Date.now() : false)),
+    failedConfirmed: detail.status === "FAILED" || detail.status === "TAKEN_DOWN",
+    launchDate: monthDayLabel(detail.departedAt) || undefined,
+    expectedShipDate: monthDayLabel(detail.expectedShippingDate) || undefined,
+    productionStartedAt: monthDayLabel(detail.production?.startedAt) || undefined,
+    sampleDoneAt: monthDayLabel(detail.production?.sampleCompletedAt) || undefined,
+    canShip: detail.production?.canShip ?? false,
+    allowedActions: detail.allowedActions ?? [],
+    nextReminderAvailableAt: extra.nextReminderAvailableAt ?? undefined,
   };
 };
+
+export const toPassenger = (item: Participant): Passenger => ({
+  id: String(item.participationId),
+  nickname: item.nickname ?? "",
+  country: toArrivalCountry(item.countryCode) ?? "JP",
+  quantity: item.quantity ?? 0,
+  boardedAt: monthDayLabel(item.boardedAt),
+  paid: item.paymentStatus === "PAID",
+});

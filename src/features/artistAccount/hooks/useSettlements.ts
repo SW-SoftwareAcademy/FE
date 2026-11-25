@@ -1,0 +1,179 @@
+import { useMemo } from "react";
+import { monthDayLabel } from "@/features/artistMode/lib/serverMap";
+import type {
+  PayoutAccounts,
+  SettlementDetail,
+  SettlementItem,
+} from "@/features/artistAccount/types";
+import {
+  useGetMySettlement,
+  useGetMySettlementsInfinite,
+} from "@/shared/api/generated/artist-settlement/artist-settlement";
+import {
+  useGetMyPayoutAccount,
+  useSaveMyPayoutAccount,
+} from "@/shared/api/generated/payout-account/payout-account";
+import { resolveFileUrl } from "@/shared/api/fileUrl";
+import { flattenPages, pageInfiniteOptions } from "@/shared/api/pagination";
+import { invalidateApi, STALE_TIME } from "@/shared/api/queryClient";
+
+// Swagger 응답 스키마가 Map·잘못된 타입이라 Notion 명세(A23·A24·A25) 응답 예시로 확정한 모양으로 읽는다
+interface SettlementRow {
+  projectId?: number;
+  settlementId?: number | null;
+  title?: string;
+  status?: "WAITING" | "COMPLETED" | "ON_HOLD" | null;
+  netAmount?: number | null;
+  departedAt?: string | null;
+  bankPaidAt?: string | null;
+  thumbnailUrl?: string | null;
+  paidQuantity?: number;
+}
+
+interface SettlementPage {
+  content?: SettlementRow[];
+  pageInfo?: { page?: number; totalPages?: number; totalElements?: number };
+  summary?: { waitingAmount?: number; completedAmountForMonth?: number; month?: string };
+  payoutDestination?: { bankAccountMasked?: string | null; walletAddressMasked?: string | null };
+}
+
+interface SettlementResponse {
+  projectTitle?: string;
+  status?: string;
+  grossAmount?: number;
+  feeRate?: number;
+  feeAmount?: number;
+  netAmount?: number;
+  card?: { grossAmount?: number; paidAt?: string | null; netAmount?: number };
+  usdc?: {
+    grossAmount?: number;
+    payoutAmountUsdc?: string;
+    status?: string;
+    paidAt?: string | null;
+  };
+  bankAccount?: { bankName?: string; accountNumberMasked?: string } | null;
+  paidQuantity?: number;
+  departedAt?: string | null;
+  allCountriesShippedAt?: string | null;
+}
+
+interface PayoutResponse {
+  bankAccount?: { bankName?: string; accountNumberMasked?: string; holderName?: string } | null;
+  wallet?: { address?: string } | null;
+  version?: number;
+}
+
+const stateOf = (row: SettlementRow): Pick<SettlementItem, "state" | "stateLabel"> => {
+  if (row.status === "COMPLETED") {
+    const paid = monthDayLabel(row.bankPaidAt);
+    return { state: "done", stateLabel: paid ? `정산 완료 · ${paid}` : "정산 완료" };
+  }
+  if (row.status === "ON_HOLD") return { state: "waiting", stateLabel: "정산 보류" };
+  if (row.status === "WAITING") return { state: "waiting", stateLabel: "정산 대기 · 발송 후" };
+  return { state: "notYet", stateLabel: "출항 후 계산" };
+};
+
+const toSettlementItem = (row: SettlementRow): SettlementItem => {
+  const departed = monthDayLabel(row.departedAt);
+  return {
+    id: String(row.settlementId ?? `project-${row.projectId}`),
+    settlementId: row.settlementId ? String(row.settlementId) : undefined,
+    title: row.title ?? "",
+    image: resolveFileUrl(row.thumbnailUrl) ?? "",
+    summary: departed ? `${row.paidQuantity ?? 0}개 · ${departed} 출항` : "모집 중",
+    // 정산 생성 전에는 금액이 없다 (0원으로 보이지 않게)
+    amount: row.netAmount ?? undefined,
+    ...stateOf(row),
+  };
+};
+
+// 판매·정산 목록 + 합계 (month 생략 시 서버 기준 이번 달)
+export function useSettlements(month?: string) {
+  const query = useGetMySettlementsInfinite(month ? { month } : undefined, {
+    query: {
+      ...pageInfiniteOptions,
+      getNextPageParam: (lastPage) =>
+        pageInfiniteOptions.getNextPageParam(lastPage as SettlementPage),
+      staleTime: STALE_TIME.default,
+    },
+  });
+  const pages = query.data?.pages as SettlementPage[] | undefined;
+  const items = useMemo(() => flattenPages(pages).map(toSettlementItem), [pages]);
+  const first = pages?.[0];
+
+  return {
+    ...query,
+    items,
+    waitingAmount: first?.summary?.waitingAmount ?? 0,
+    completedAmount: first?.summary?.completedAmountForMonth ?? 0,
+    month: first?.summary?.month,
+    destination: first?.payoutDestination,
+  };
+}
+
+const toSettlementDetail = (raw: unknown): SettlementDetail => {
+  const detail = raw as SettlementResponse;
+  const departed = monthDayLabel(detail.departedAt);
+  const shipped = monthDayLabel(detail.allCountriesShippedAt);
+  const bank = detail.bankAccount;
+  const usdcPaid = detail.usdc?.status === "COMPLETED" ? detail.usdc : undefined;
+
+  return {
+    title: detail.projectTitle ?? "",
+    summary: `${detail.paidQuantity ?? 0}개${departed ? ` · ${departed} 출항` : ""}`,
+    shippedLabel: shipped ? `${shipped} 발송 완료` : undefined,
+    cardAmount: detail.card?.grossAmount ?? 0,
+    usdcAmount: detail.usdc?.grossAmount ?? 0,
+    grossAmount: detail.grossAmount ?? 0,
+    feeRate: detail.feeRate ?? 0,
+    feeAmount: detail.feeAmount ?? 0,
+    netAmount: detail.netAmount ?? 0,
+    bankLabel: bank ? `${bank.bankName ?? ""} ${bank.accountNumberMasked ?? ""}`.trim() : undefined,
+    bankPaid: detail.card?.paidAt
+      ? { date: monthDayLabel(detail.card.paidAt), amount: detail.card.netAmount ?? 0 }
+      : undefined,
+    usdcPaid: usdcPaid?.paidAt
+      ? {
+          date: monthDayLabel(usdcPaid.paidAt),
+          amount: `${usdcPaid.payoutAmountUsdc ?? "0"} USDC`,
+        }
+      : undefined,
+  };
+};
+
+export function useSettlementDetail(settlementId?: string) {
+  const id = Number(settlementId);
+  return useGetMySettlement(id, {
+    query: { enabled: Number.isInteger(id) && id > 0, select: toSettlementDetail },
+  });
+}
+
+const toPayout = (raw: unknown): PayoutAccounts => {
+  const payout = raw as PayoutResponse;
+  const bank = payout.bankAccount;
+  return {
+    bank: bank
+      ? {
+          name: bank.bankName ?? "",
+          masked: bank.accountNumberMasked ?? "",
+          holder: bank.holderName ?? "",
+        }
+      : null,
+    wallet: payout.wallet?.address ? { address: payout.wallet.address } : null,
+    version: payout.version ?? 0,
+  };
+};
+
+// 정산 받을 곳 (계좌번호 원문은 받지 않는다)
+export function usePayoutAccount() {
+  return useGetMyPayoutAccount({ query: { select: toPayout, staleTime: STALE_TIME.long } });
+}
+
+export function useSavePayoutAccount() {
+  return useSaveMyPayoutAccount({
+    mutation: {
+      onSuccess: () =>
+        invalidateApi("/api/v1/artists/me/payout-account", "/api/v1/artists/me/settlements"),
+    },
+  });
+}

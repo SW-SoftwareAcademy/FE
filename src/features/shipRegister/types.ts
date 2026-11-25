@@ -45,7 +45,8 @@ export type ShipDraftErrorKey =
   | "targetAmount"
   | "deadline"
   | "countries"
-  | "goodsInfo";
+  | "goodsInfo"
+  | "kStory";
 
 export type ShipDraftErrors = Partial<Record<ShipDraftErrorKey, string>>;
 
@@ -62,16 +63,4 @@ export interface GuidePlan {
   breakEven: number;
   kStory: string;
   intro: Record<IntroLang, string>;
-}
-
-export interface RegisteredShip {
-  id: string;
-  title: string;
-  image: ImageAsset;
-  goodsType: GoodsType;
-  price: number;
-  targetAmount: number;
-  deadline: string;
-  createdAt: string;
-  countries: ArrivalCountry[];
 }

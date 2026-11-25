@@ -1,6 +1,7 @@
 import { Platform } from "react-native";
 import { uploadFile } from "@/shared/api/generated/files/files";
 import type { UploadFilePurpose } from "@/shared/api/generated/model";
+import type { ImageAsset } from "@/shared/types/image";
 
 // expo-image-picker · expo-document-picker 결과를 그대로 넘길 수 있는 모양
 export interface UploadableAsset {
@@ -90,3 +91,19 @@ export const uploadAssets = async (assets: UploadableAsset[], purpose: UploadFil
 
   return fileIds;
 };
+
+// 이미지 한 장 업로드 (작가 모드 화면용 이름)
+export const uploadImage = (asset: UploadableAsset, purpose: UploadFilePurpose) =>
+  uploadAsset(asset, purpose);
+
+// 기기에서 고른 사진인지 (서버 주소면 다시 올리지 않는다)
+export const isLocalUri = (uri: string) => !/^https?:/.test(uri);
+
+// 화면의 사진 목록(문자열 uri)을 표시 순서대로 올린다 (번들 이미지 번호·서버 주소는 건너뜀)
+export const uploadImages = (photos: ImageAsset[], purpose: UploadFilePurpose) =>
+  uploadAssets(
+    photos
+      .filter((photo): photo is string => typeof photo === "string" && isLocalUri(photo))
+      .map((uri) => ({ uri })),
+    purpose,
+  );

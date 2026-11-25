@@ -9,6 +9,7 @@ const SAMPLE_PHOTO_MAX = 5;
 interface SamplePhotoSheetProps {
   visible: boolean;
   passengerCount: number;
+  submitting?: boolean;
   onClose: () => void;
   onConfirm: (photos: string[]) => void;
 }
@@ -16,6 +17,7 @@ interface SamplePhotoSheetProps {
 export default function SamplePhotoSheet({
   visible,
   passengerCount,
+  submitting = false,
   onClose,
   onConfirm,
 }: SamplePhotoSheetProps) {
@@ -31,9 +33,9 @@ export default function SamplePhotoSheet({
       <Text className="mt-0.5 text-[12px] text-sub">최대 {SAMPLE_PHOTO_MAX}장</Text>
       <PhotoPicker max={SAMPLE_PHOTO_MAX} value={photos} onChange={setPhotos} />
       <Button
-        label="샘플 완료 알리기"
+        label={submitting ? "올리는 중…" : "샘플 완료 알리기"}
         className="mt-6"
-        disabled={photos.length === 0}
+        disabled={photos.length === 0 || submitting}
         onPress={() => onConfirm(photos)}
       />
     </BottomSheet>

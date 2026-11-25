@@ -2,7 +2,7 @@ import { router } from "expo-router";
 import { useState } from "react";
 import { ScrollView } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { SETTLEMENTS } from "@/features/artistAccount/api/artistAccountMock";
+import { useSettlements } from "@/features/artistAccount/hooks/useSettlements";
 import { MenuRow, MenuSection } from "@/features/mypage/components/MenuRow";
 import BackHeader from "@/shared/components/layout/BackHeader";
 import ConfirmDialog from "@/shared/components/ui/ConfirmDialog";
@@ -14,10 +14,7 @@ export default function ArtistMenu() {
   const setLoggedIn = useSessionStore((state) => state.setLoggedIn);
   const showToast = useToastStore((state) => state.show);
   const [logoutOpen, setLogoutOpen] = useState(false);
-  const waiting = SETTLEMENTS.filter((item) => item.state === "waiting").reduce(
-    (sum, item) => sum + (item.amount ?? 0),
-    0,
-  );
+  const { waitingAmount: waiting } = useSettlements();
 
   return (
     <SafeAreaView edges={["top"]} className="flex-1 bg-paper">
