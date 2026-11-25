@@ -1,14 +1,35 @@
-import { MY_PROPOSALS, MY_SURVEY_RESPONSES } from "@/features/mypage/api/myActivityMock";
-import { useSurveyResponseStore } from "@/features/survey/store/surveyResponseStore";
+import { toMyProposal, toMySurveyResponse } from "@/features/mypage/lib/toMyActivity";
+import { useGetMyProposalsInfinite } from "@/shared/api/generated/goods-proposal/goods-proposal";
+import { useGetMySurveyResponsesInfinite } from "@/shared/api/generated/member/member";
+import {
+  DEFAULT_PAGE_SIZE,
+  flattenPages,
+  pageInfiniteOptions,
+  totalCountOf,
+} from "@/shared/api/pagination";
 
+const PARAMS = { size: DEFAULT_PAGE_SIZE };
+
+// 내 굿즈 제안·수요조사 응답 (무한 스크롤)
 export default function useMyActivity() {
-  const quantities = useSurveyResponseStore((state) => state.quantities);
-
-  const responses = MY_SURVEY_RESPONSES.flatMap((response) => {
-    if (response.status !== "open") return [response];
-    const quantity = quantities[response.surveyId] ?? 0;
-    return quantity > 0 ? [{ ...response, quantity }] : [];
+  const proposals = useGetMyProposalsInfinite(PARAMS, {
+    query: {
+      ...pageInfiniteOptions,
+      select: (data) => ({
+        items: flattenPages(data.pages).map(toMyProposal),
+        total: totalCountOf(data.pages),
+      }),
+    },
+  });
+  const responses = useGetMySurveyResponsesInfinite(PARAMS, {
+    query: {
+      ...pageInfiniteOptions,
+      select: (data) => ({
+        items: flattenPages(data.pages).map(toMySurveyResponse),
+        total: totalCountOf(data.pages),
+      }),
+    },
   });
 
-  return { proposals: MY_PROPOSALS, responses };
+  return { proposals, responses };
 }

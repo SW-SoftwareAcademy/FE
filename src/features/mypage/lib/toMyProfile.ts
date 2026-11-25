@@ -1,0 +1,56 @@
+import type { ArtistApplyStatus } from "@/features/artistApply/store/artistApplyStore";
+import type { MyProfile } from "@/features/mypage/types";
+import { CURRENCIES, LANGUAGES } from "@/features/settings/constants";
+import type { MemberMeResponse } from "@/shared/api/generated/model";
+import { parseServerDate } from "@/shared/api/serverDate";
+import { COUNTRY_LABEL, type CountryCode } from "@/shared/constants/country";
+
+// REVOKED(승인 취소)는 다시 신청할 수 있는 상태로 본다
+const APPLY_STATUS: Record<string, ArtistApplyStatus> = {
+  NOT_SUBMITTED: "none",
+  PENDING: "pending",
+  APPROVED: "approved",
+  REJECTED: "rejected",
+  REVOKED: "none",
+};
+
+export const toLanguage = (value?: string) =>
+  LANGUAGES.find(({ code }) => code === value)?.code ?? "ko";
+
+export const toCurrency = (value?: string) =>
+  CURRENCIES.find(({ code }) => code === value)?.code ?? "KRW";
+
+export const countryLabel = (code?: string) =>
+  code ? (COUNTRY_LABEL[code as CountryCode] ?? code) : "";
+
+const joinedLabel = (value?: string) => {
+  const date = parseServerDate(value);
+  return date ? `${date.getFullYear()}년 ${date.getMonth() + 1}월 가입` : "";
+};
+
+// 신청 배너는 최근 작가 신청(artistApplication)으로 만든다 · 팬은 artistStatus 가 null 일 수 있다
+// 승인 취소(REVOKED)는 최근 신청이 승인이어도 다시 신청할 수 있는 상태로 본다
+const applyStatus = (me: MemberMeResponse): ArtistApplyStatus => {
+  if (me.artistStatus === "REVOKED") return "none";
+  const status = me.artistApplication?.status ?? me.artistStatus ?? "NOT_SUBMITTED";
+  return APPLY_STATUS[status] ?? "none";
+};
+
+export const toMyProfile = (me: MemberMeResponse): MyProfile => ({
+  nickname: me.nickname ?? "",
+  email: me.email ?? "",
+  joinedLabel: joinedLabel(me.joinedAt),
+  profileImageUrl: me.profileImageUrl,
+  countryCode: me.countryCode,
+  language: toLanguage(me.preferredLanguage),
+  currency: toCurrency(me.displayCurrency),
+  followingCount: me.summary?.followingCount ?? 0,
+  proposalCount: me.summary?.proposalCount ?? 0,
+  surveyResponseCount: me.summary?.surveyResponseCount ?? 0,
+  pastParticipationCount: me.summary?.pastParticipationCount ?? 0,
+  defaultAddressSummary: me.defaultAddress?.summary,
+  artistApply: {
+    status: applyStatus(me),
+    appliedAt: parseServerDate(me.artistApplication?.appliedAt),
+  },
+});

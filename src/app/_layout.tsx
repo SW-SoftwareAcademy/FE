@@ -9,6 +9,7 @@ import { Platform, View } from "react-native";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import LoginGateHost from "@/features/auth/components/LoginGateHost";
 import SplashOverlay from "@/features/auth/components/SplashOverlay";
+import usePushDeviceRegistration from "@/features/notification/hooks/usePushDeviceRegistration";
 import ToastHost from "@/shared/components/ui/ToastHost";
 import { useSessionStore } from "@/shared/stores/sessionStore";
 import { setupForegroundNotification } from "@/shared/lib/notifications";
@@ -35,6 +36,8 @@ export default function RootLayout() {
     [fonts.medium]: require("@/assets/fonts/NotoSansKR-Medium.ttf"),
     [fonts.bold]: require("@/assets/fonts/NotoSansKR-Bold.ttf"),
   });
+
+  usePushDeviceRegistration();
 
   const pathname = usePathname();
   const [showSplash, setShowSplash] = useState(() => pathname === "/");

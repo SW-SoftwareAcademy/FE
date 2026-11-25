@@ -1,14 +1,11 @@
 import { router } from "expo-router";
 import { ChevronRight } from "lucide-react-native";
 import { Pressable, View } from "react-native";
-import { useArtistApplyStore } from "@/features/artistApply/store/artistApplyStore";
+import type { ArtistApplyStatus } from "@/features/artistApply/store/artistApplyStore";
 import Text from "@/shared/components/ui/Text";
 import { colors } from "@/shared/theme/colors";
 
-const formatMonthDay = (date: string) => {
-  const [month, day] = date.split(".").map(Number);
-  return `${month}월 ${day}일`;
-};
+const formatMonthDay = (date: Date) => `${date.getMonth() + 1}월 ${date.getDate()}일`;
 
 const COPY = {
   none: {
@@ -28,9 +25,12 @@ const COPY = {
   },
 } as const;
 
-export default function ArtistApplyBanner() {
-  const { status, appliedAt } = useArtistApplyStore();
+interface ArtistApplyBannerProps {
+  status: ArtistApplyStatus;
+  appliedAt?: Date;
+}
 
+export default function ArtistApplyBanner({ status, appliedAt }: ArtistApplyBannerProps) {
   if (status === "pending") {
     return (
       <View className="rounded-[14px] border border-line bg-card px-3 py-3">

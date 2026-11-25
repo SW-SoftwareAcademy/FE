@@ -1,6 +1,13 @@
 import { router } from "expo-router";
 import { useState } from "react";
-import { KeyboardAvoidingView, Platform, Pressable, ScrollView, View } from "react-native";
+import {
+  ActivityIndicator,
+  KeyboardAvoidingView,
+  Platform,
+  Pressable,
+  ScrollView,
+  View,
+} from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import {
   hasPortfolioSource,
@@ -10,13 +17,17 @@ import {
   StepType,
   TERM_COUNT,
 } from "@/features/artistApply/components/ApplySteps";
+import useSubmitArtistApply from "@/features/artistApply/hooks/useSubmitArtistApply";
 import {
   type ArtistApplyForm,
   useArtistApplyStore,
 } from "@/features/artistApply/store/artistApplyStore";
+import { getApiErrorMessage } from "@/shared/api/apiError";
 import StepHeader from "@/shared/components/layout/StepHeader";
 import Button from "@/shared/components/ui/Button";
 import Text from "@/shared/components/ui/Text";
+import { useToastStore } from "@/shared/stores/toastStore";
+import { colors } from "@/shared/theme/colors";
 
 const TOTAL_STEPS = 4;
 
@@ -47,7 +58,7 @@ function ApplyDone() {
 
 export default function ArtistApply() {
   const previous = useArtistApplyStore((state) => state.form);
-  const submit = useArtistApplyStore((state) => state.submit);
+  const submitApply = useSubmitArtistApply();
   const [step, setStep] = useState(1);
   const [done, setDone] = useState(false);
   const [type, setType] = useState<"fan" | "artist">("artist");
@@ -66,7 +77,7 @@ export default function ArtistApply() {
     type === "artist",
     checkedName !== undefined && checkedName === name.trim(),
     hasPortfolioSource(portfolio),
-    agreed.length === TERM_COUNT,
+    agreed.length === TERM_COUNT && !submitApply.isPending,
   ][step - 1];
 
   const next = () => {
@@ -74,12 +85,20 @@ export default function ArtistApply() {
       setStep(step + 1);
       return;
     }
-    submit({
-      artistName: name.trim(),
-      ...portfolio,
-      files: portfolio.files.filter((file) => !file.error),
-    });
-    setDone(true);
+    submitApply.mutate(
+      {
+        artistName: name.trim(),
+        ...portfolio,
+        files: portfolio.files.filter((file) => !file.error),
+      },
+      {
+        onSuccess: () => setDone(true),
+        onError: (error) =>
+          useToastStore
+            .getState()
+            .show(getApiErrorMessage(error, "신청하지 못했어요. 잠시 후 다시 시도해 주세요")),
+      },
+    );
   };
 
   return (
@@ -128,9 +147,13 @@ export default function ArtistApply() {
               canNext ? "bg-navy" : "bg-tint"
             }`}
           >
-            <Text className={`font-bold text-[16px] ${canNext ? "text-white" : "text-sub"}`}>
-              {step === TOTAL_STEPS ? "신청하기" : "다음"}
-            </Text>
+            {submitApply.isPending ? (
+              <ActivityIndicator color={colors.sub} />
+            ) : (
+              <Text className={`font-bold text-[16px] ${canNext ? "text-white" : "text-sub"}`}>
+                {step === TOTAL_STEPS ? "신청하기" : "다음"}
+              </Text>
+            )}
           </Pressable>
         </View>
       </KeyboardAvoidingView>

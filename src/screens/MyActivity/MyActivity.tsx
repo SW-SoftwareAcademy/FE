@@ -1,18 +1,19 @@
 import { type Href, router, useLocalSearchParams } from "expo-router";
 import { ChevronRight } from "lucide-react-native";
 import { useState } from "react";
-import { Pressable, ScrollView, View } from "react-native";
+import { ActivityIndicator, FlatList, Pressable, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import type {
   MyProposal,
   MySurveyResponse,
   ProposalStatus,
   ResponseStatus,
-} from "@/features/mypage/api/myActivityMock";
+} from "@/features/mypage/types";
 import StatusChip from "@/features/mypage/components/StatusChip";
 import useMyActivity from "@/features/mypage/hooks/useMyActivity";
 import BackHeader from "@/shared/components/layout/BackHeader";
 import TopTabs from "@/shared/components/layout/TopTabs";
+import QueryErrorView from "@/shared/components/ui/QueryErrorView";
 import Text from "@/shared/components/ui/Text";
 import { colors } from "@/shared/theme/colors";
 
@@ -88,7 +89,7 @@ const proposalAction = (proposal: MyProposal) => {
 };
 
 const responseAction = (response: MySurveyResponse) => {
-  if (response.status === "open") {
+  if (response.status === "open" && !response.closed) {
     return { label: "바꾸기", href: surveyHref(response.surveyId) };
   }
   if (response.status === "coproduction" && response.targetId) {
@@ -101,42 +102,70 @@ function EmptyList({ message }: { message: string }) {
   return <Text className="pt-20 text-center text-[13px] text-sub">{message}</Text>;
 }
 
+const LIST_STYLE = { paddingHorizontal: 20, paddingBottom: 32 };
+
+function ListFooter({ loading }: { loading: boolean }) {
+  return loading ? <ActivityIndicator className="py-4" color={colors.sub} /> : null;
+}
+
 export default function MyActivity() {
   const { tab: tabParam } = useLocalSearchParams<{ tab?: string }>();
   const [tab, setTab] = useState<TabKey>(tabParam === "proposals" ? "proposals" : "responses");
   const { proposals, responses } = useMyActivity();
   const tabs = [
-    { key: "responses", label: `응답 ${responses.length}` },
-    { key: "proposals", label: `제안 ${proposals.length}` },
+    { key: "responses", label: `응답 ${responses.data?.total ?? 0}` },
+    { key: "proposals", label: `제안 ${proposals.data?.total ?? 0}` },
   ] as const;
+  const current = tab === "responses" ? responses : proposals;
+
+  const loadMore = () => {
+    if (current.hasNextPage && !current.isFetchingNextPage) current.fetchNextPage();
+  };
+
+  const renderEmpty = (message: string) =>
+    current.isPending ? (
+      <ActivityIndicator className="pt-20" color={colors.sub} />
+    ) : current.isError ? (
+      <QueryErrorView error={current.error} onRetry={() => current.refetch()} />
+    ) : (
+      <EmptyList message={message} />
+    );
 
   return (
     <SafeAreaView edges={["top", "bottom"]} className="flex-1 bg-paper">
       <BackHeader title="내 제안·응답" />
       <TopTabs tabs={tabs} activeKey={tab} onChange={setTab} />
       <View className="h-px bg-line" />
-      <ScrollView contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: 32 }}>
-        {tab === "responses" ? (
-          responses.length === 0 ? (
-            <EmptyList message="아직 응답한 수요조사가 없어요" />
-          ) : (
-            responses.map((response) => (
-              <ActivityItem
-                key={response.id}
-                meta={`${response.artistName} 작가 · ${response.kindLabel}`}
-                date={response.respondedAt}
-                title={`${response.title} · 내 응답 ${response.quantity}개`}
-                status={RESPONSE_STATUS[response.status]}
-                action={responseAction(response)}
-              />
-            ))
-          )
-        ) : proposals.length === 0 ? (
-          <EmptyList message="아직 보낸 굿즈 제안이 없어요" />
-        ) : (
-          proposals.map((proposal) => (
+      {tab === "responses" ? (
+        <FlatList
+          data={responses.data?.items ?? []}
+          keyExtractor={(item) => item.id}
+          contentContainerStyle={LIST_STYLE}
+          onEndReached={loadMore}
+          onEndReachedThreshold={0.5}
+          ListEmptyComponent={renderEmpty("아직 응답한 수요조사가 없어요")}
+          ListFooterComponent={<ListFooter loading={responses.isFetchingNextPage} />}
+          renderItem={({ item: response }) => (
             <ActivityItem
-              key={proposal.id}
+              meta={`${response.artistName} 작가 · ${response.kindLabel}`}
+              date={response.respondedAt}
+              title={`${response.title} · 내 응답 ${response.quantity}개`}
+              status={RESPONSE_STATUS[response.status]}
+              action={responseAction(response)}
+            />
+          )}
+        />
+      ) : (
+        <FlatList
+          data={proposals.data?.items ?? []}
+          keyExtractor={(item) => item.id}
+          contentContainerStyle={LIST_STYLE}
+          onEndReached={loadMore}
+          onEndReachedThreshold={0.5}
+          ListEmptyComponent={renderEmpty("아직 보낸 굿즈 제안이 없어요")}
+          ListFooterComponent={<ListFooter loading={proposals.isFetchingNextPage} />}
+          renderItem={({ item: proposal }) => (
+            <ActivityItem
               meta={`${proposal.artistName} 작가님께 · ${proposal.goodsLabel}`}
               date={proposal.sentAt}
               title={proposal.title}
@@ -144,9 +173,9 @@ export default function MyActivity() {
               action={proposalAction(proposal)}
               note={proposal.reply ? `작가 답변 · ${proposal.reply}` : undefined}
             />
-          ))
-        )}
-      </ScrollView>
+          )}
+        />
+      )}
     </SafeAreaView>
   );
 }

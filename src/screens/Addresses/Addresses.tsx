@@ -1,17 +1,29 @@
 import { router } from "expo-router";
 import { Plus } from "lucide-react-native";
-import { Pressable, ScrollView, View } from "react-native";
+import { ActivityIndicator, Pressable, ScrollView, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { formatAddress, useAddressStore } from "@/features/address/store/addressStore";
+import useAddresses from "@/features/address/hooks/useAddresses";
+import { formatAddress } from "@/features/address/lib/address";
 import BackHeader from "@/shared/components/layout/BackHeader";
+import QueryErrorView from "@/shared/components/ui/QueryErrorView";
 import Text from "@/shared/components/ui/Text";
 import { colors } from "@/shared/theme/colors";
 
 export default function Addresses() {
-  const { addresses, defaultId } = useAddressStore();
-  const sorted = [...addresses].sort(
-    (a, b) => Number(b.id === defaultId) - Number(a.id === defaultId),
-  );
+  const { data: addresses = [], isPending, isError, error, refetch } = useAddresses();
+
+  if (isPending || isError) {
+    return (
+      <SafeAreaView edges={["top", "bottom"]} className="flex-1 bg-paper">
+        <BackHeader title="배송지" />
+        {isError ? (
+          <QueryErrorView error={error} onRetry={() => refetch()} />
+        ) : (
+          <ActivityIndicator className="pt-20" color={colors.sub} />
+        )}
+      </SafeAreaView>
+    );
+  }
 
   return (
     <SafeAreaView edges={["top", "bottom"]} className="flex-1 bg-paper">
@@ -19,17 +31,17 @@ export default function Addresses() {
       <ScrollView
         contentContainerStyle={{ paddingHorizontal: 20, paddingTop: 8, paddingBottom: 32 }}
       >
-        {sorted.length === 0 && (
+        {addresses.length === 0 && (
           <Text className="py-10 text-center text-[13px] text-sub">
             아직 등록한 배송지가 없어요{"\n"}결제 전에 받을 곳을 꼭 등록해 주세요
           </Text>
         )}
-        {sorted.map((item) => (
+        {addresses.map((item) => (
           <View key={item.id} className="border-b border-line py-4">
             <View className="flex-row items-center justify-between">
               <View className="flex-row items-center gap-2">
                 <Text className="font-bold text-[16px]">{item.label}</Text>
-                {item.id === defaultId && (
+                {item.isDefault && (
                   <View className="rounded-md bg-[#EEF0F7] px-1.5 py-0.5">
                     <Text className="font-bold text-[12px] text-navy">기본 배송지</Text>
                   </View>

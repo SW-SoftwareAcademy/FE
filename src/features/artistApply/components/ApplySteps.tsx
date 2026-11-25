@@ -3,10 +3,11 @@ import { Check, Plus, X } from "lucide-react-native";
 import { useState } from "react";
 import { ActivityIndicator, Pressable, TextInput, View } from "react-native";
 import Checkbox from "@/shared/components/ui/Checkbox";
-import {
-  type ArtistApplyForm,
-  TAKEN_ARTIST_NAMES,
-} from "@/features/artistApply/store/artistApplyStore";
+import type { ArtistApplyForm } from "@/features/artistApply/store/artistApplyStore";
+import useMyProfileQuery from "@/features/mypage/hooks/useMyProfileQuery";
+import { getApiErrorMessage } from "@/shared/api/apiError";
+import { checkName } from "@/shared/api/generated/auth/auth";
+import { uploadRuleError } from "@/shared/api/upload";
 import RadioCard from "@/shared/components/ui/RadioCard";
 import Text from "@/shared/components/ui/Text";
 import { useToastStore } from "@/shared/stores/toastStore";
@@ -15,10 +16,18 @@ import { colors, fonts } from "@/shared/theme/colors";
 const PLACEHOLDER = "#A29A83";
 const POSITIVE = "#4F7A5A";
 const FILE_MAX = 3;
-const FILE_MAX_BYTES = 50 * 1024 * 1024;
-const CHECK_DELAY = 500;
+const NAME_MIN = 2;
+const NAME_MAX = 10;
+// 한글·영문·숫자와 단어 사이 공백 하나
+const NAME_PATTERN = /^[가-힣A-Za-z0-9]+( [가-힣A-Za-z0-9]+)*$/;
 
-export const MOCK_EMAIL = "naru@gmail.com";
+export const artistNameError = (name: string) => {
+  if (name.length < NAME_MIN || name.length > NAME_MAX) {
+    return `활동명은 ${NAME_MIN}~${NAME_MAX}자로 써 주세요`;
+  }
+  if (!NAME_PATTERN.test(name)) return "한글·영문·숫자와 단어 사이 공백 하나만 쓸 수 있어요";
+  return undefined;
+};
 
 const inputStyle = { fontFamily: fonts.regular };
 
@@ -67,26 +76,33 @@ export function StepBasic({
   onChangeName: (name: string) => void;
   onChecked: (name: string) => void;
 }) {
+  const email = useMyProfileQuery().data?.email ?? "";
   const [checking, setChecking] = useState(false);
   const [error, setError] = useState<string>();
   const trimmed = name.trim();
   const available = checkedName !== undefined && checkedName === trimmed;
 
-  const check = () => {
-    if (trimmed.length < 2) {
-      setError("활동명은 2자 이상이에요");
+  // 서버 중복 확인(GET /auth/check-name?memberType=ARTIST) 전에 형식부터 본다
+  const check = async () => {
+    const formatError = artistNameError(trimmed);
+    if (formatError) {
+      setError(formatError);
       return;
     }
     setChecking(true);
-    setTimeout(() => {
-      setChecking(false);
-      if (TAKEN_ARTIST_NAMES.includes(trimmed)) {
+    try {
+      const { available: free } = await checkName({ memberType: "ARTIST", name: trimmed });
+      if (!free) {
         setError("이미 쓰고 있는 활동명이에요");
         return;
       }
       setError(undefined);
       onChecked(trimmed);
-    }, CHECK_DELAY);
+    } catch (checkError) {
+      setError(getApiErrorMessage(checkError, "중복 확인을 하지 못했어요. 다시 눌러 주세요"));
+    } finally {
+      setChecking(false);
+    }
   };
 
   return (
@@ -103,7 +119,7 @@ export function StepBasic({
             value={name}
             onChangeText={(text) => {
               setError(undefined);
-              onChangeName(text.slice(0, 20));
+              onChangeName(text.slice(0, NAME_MAX));
             }}
             placeholder="팬들에게 보일 이름"
             placeholderTextColor={PLACEHOLDER}
@@ -142,7 +158,7 @@ export function StepBasic({
       )}
       <Text className="mt-5 text-[13px]">이메일</Text>
       <View className="mt-2 h-[52px] justify-center rounded-xl bg-[#F3F3F3] px-4">
-        <Text className="text-[16px] text-sub">{MOCK_EMAIL}</Text>
+        <Text className="text-[16px] text-sub">{email}</Text>
       </View>
       <View className="mt-2 flex-row items-center gap-1">
         <Check size={14} color={colors.ink} />
@@ -154,14 +170,7 @@ export function StepBasic({
 
 export type PortfolioValue = Omit<ArtistApplyForm, "artistName">;
 
-const ALLOWED_EXTENSIONS = ["jpg", "jpeg", "png", "pdf"];
-
-const fileError = (name: string, size?: number) => {
-  const extension = name.split(".").pop()?.toLowerCase() ?? "";
-  if (!ALLOWED_EXTENSIONS.includes(extension)) return "JPG·PNG·PDF만 올릴 수 있어요";
-  if ((size ?? 0) > FILE_MAX_BYTES) return "50MB 이하만 올릴 수 있어요";
-  return undefined;
-};
+const fileError = (name: string, size?: number) => uploadRuleError("ARTIST_PORTFOLIO", name, size);
 
 export const hasPortfolioSource = (value: PortfolioValue) =>
   value.sns.trim().length > 0 ||
@@ -185,7 +194,8 @@ export function StepPortfolio({
     const result = await DocumentPicker.getDocumentAsync({
       type: "*/*",
       multiple: true,
-      copyToCacheDirectory: false,
+      // 업로드할 때 파일을 읽을 수 있도록 앱 캐시로 복사해 둔다
+      copyToCacheDirectory: true,
     });
     if (result.canceled) return;
 
@@ -193,6 +203,7 @@ export function StepPortfolio({
       uri: asset.uri,
       name: asset.name,
       size: asset.size,
+      mimeType: asset.mimeType,
       error: fileError(asset.name, asset.size),
     }));
     onChange({ ...value, files: [...value.files, ...files].slice(0, FILE_MAX) });

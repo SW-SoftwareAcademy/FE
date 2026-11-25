@@ -1,14 +1,19 @@
 import { Check, ChevronRight } from "lucide-react-native";
-import type { ReactNode } from "react";
-import { Pressable, ScrollView, View } from "react-native";
+import { type ReactNode, useState } from "react";
+import { ActivityIndicator, Pressable, ScrollView, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
+import useMyProfileQuery from "@/features/mypage/hooks/useMyProfileQuery";
+import { countryLabel } from "@/features/mypage/lib/toMyProfile";
+import CountrySheet from "@/features/settings/components/CountrySheet";
 import { CURRENCIES, LANGUAGES } from "@/features/settings/constants";
-import { useSettingsStore } from "@/features/settings/store/settingsStore";
+import useUpdateLocale from "@/features/settings/hooks/useUpdateLocale";
+import type { CurrencyCode, LanguageCode } from "@/features/settings/store/settingsStore";
 import { ACTIVE_STATUS_ORDER } from "@/features/ticket/constants";
 import useMyTickets from "@/features/ticket/hooks/useMyTickets";
+import { getApiErrorMessage } from "@/shared/api/apiError";
 import BackHeader from "@/shared/components/layout/BackHeader";
+import QueryErrorView from "@/shared/components/ui/QueryErrorView";
 import Text from "@/shared/components/ui/Text";
-import { COUNTRY_LABEL, MY_COUNTRY } from "@/shared/constants/country";
 import { useToastStore } from "@/shared/stores/toastStore";
 import { colors } from "@/shared/theme/colors";
 
@@ -43,12 +48,35 @@ function OptionRow({
 }
 
 export default function RegionSettings() {
-  const { language, currency, setLanguage, setCurrency } = useSettingsStore();
+  const { data: profile, isPending, isError, error, refetch } = useMyProfileQuery();
+  const updateLocale = useUpdateLocale();
   const { tickets } = useMyTickets();
   const showToast = useToastStore((state) => state.show);
+  const [countrySheetVisible, setCountrySheetVisible] = useState(false);
   const activeCount = tickets.filter((ticket) =>
     (ACTIVE_STATUS_ORDER as string[]).includes(ticket.status),
   ).length;
+
+  if (isPending || isError) {
+    return (
+      <SafeAreaView edges={["top", "bottom"]} className="flex-1 bg-paper">
+        <BackHeader title="국가 · 언어 · 통화" />
+        {isError ? (
+          <QueryErrorView error={error} onRetry={() => refetch()} />
+        ) : (
+          <ActivityIndicator className="pt-20" color={colors.sub} />
+        )}
+      </SafeAreaView>
+    );
+  }
+
+  const { language, currency } = profile;
+  const onError = (saveError: unknown) =>
+    showToast(getApiErrorMessage(saveError, "설정을 바꾸지 못했어요"));
+  const setLanguage = (preferredLanguage: LanguageCode) =>
+    updateLocale.mutate({ data: { preferredLanguage } }, { onError });
+  const setCurrency = (displayCurrency: CurrencyCode) =>
+    updateLocale.mutate({ data: { displayCurrency } }, { onError });
 
   return (
     <SafeAreaView edges={["top", "bottom"]} className="flex-1 bg-paper">
@@ -58,15 +86,13 @@ export default function RegionSettings() {
           <Text className="font-bold text-[12px] text-sub">현재 내 위치 (필수)</Text>
           <Pressable
             onPress={() =>
-              showToast(
-                activeCount > 0
-                  ? `진행 중인 뱃표 ${activeCount}건이 끝나면 바꿀 수 있어요`
-                  : "나라 변경은 준비 중이에요",
-              )
+              activeCount > 0
+                ? showToast(`진행 중인 뱃표 ${activeCount}건이 끝나면 바꿀 수 있어요`)
+                : setCountrySheetVisible(true)
             }
             className="mt-2.5 h-[52px] flex-row items-center justify-between rounded-xl border border-line bg-card px-4"
           >
-            <Text className="font-medium text-[16px]">{COUNTRY_LABEL[MY_COUNTRY]}</Text>
+            <Text className="font-medium text-[16px]">{countryLabel(profile.countryCode)}</Text>
             <ChevronRight size={18} color={colors.sub} />
           </Pressable>
           <Text className="mt-2 text-[12px] text-sub">
@@ -100,6 +126,11 @@ export default function RegionSettings() {
           </Text>
         </View>
       </ScrollView>
+      <CountrySheet
+        visible={countrySheetVisible}
+        currentCountry={profile.countryCode}
+        onClose={() => setCountrySheetVisible(false)}
+      />
     </SafeAreaView>
   );
 }

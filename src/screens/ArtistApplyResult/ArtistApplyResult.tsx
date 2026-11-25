@@ -1,10 +1,12 @@
 import { router } from "expo-router";
 import { BadgeCheck, ChevronRight } from "lucide-react-native";
-import { Pressable, View } from "react-native";
+import { ActivityIndicator, Pressable, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { useArtistApplyStore } from "@/features/artistApply/store/artistApplyStore";
+import { useGetMyArtistApplication } from "@/shared/api/generated/artist-application/artist-application";
+import type { Rejection } from "@/shared/api/generated/model";
 import BackHeader from "@/shared/components/layout/BackHeader";
 import Button from "@/shared/components/ui/Button";
+import QueryErrorView from "@/shared/components/ui/QueryErrorView";
 import Text from "@/shared/components/ui/Text";
 import { useToastStore } from "@/shared/stores/toastStore";
 import { colors } from "@/shared/theme/colors";
@@ -38,7 +40,7 @@ function Approved() {
   );
 }
 
-function Rejected({ reason }: { reason?: { title: string; body: string } }) {
+function Rejected({ reason }: { reason?: Rejection }) {
   return (
     <SafeAreaView edges={["top", "bottom"]} className="flex-1 bg-paper">
       <BackHeader title="작가 신청 결과" />
@@ -47,10 +49,12 @@ function Rejected({ reason }: { reason?: { title: string; body: string } }) {
         <Text className="mt-1.5 text-[13px] text-sub">
           아래 내용을 고쳐서 다시 신청할 수 있어요
         </Text>
-        {reason && (
+        {(reason?.title || reason?.description) && (
           <View className="mt-6 rounded-2xl bg-[#FBEAE6] px-5 py-4">
-            <Text className="font-bold text-[15px]">{reason.title}</Text>
-            <Text className="mt-2 text-[13px] leading-[20px]">{reason.body}</Text>
+            {reason.title && <Text className="font-bold text-[15px]">{reason.title}</Text>}
+            {reason.description && (
+              <Text className="mt-2 text-[13px] leading-[20px]">{reason.description}</Text>
+            )}
           </View>
         )}
         <Pressable
@@ -69,7 +73,23 @@ function Rejected({ reason }: { reason?: { title: string; body: string } }) {
 }
 
 export default function ArtistApplyResult() {
-  const { status, rejectReason } = useArtistApplyStore();
+  const { data, isPending, isError, error, refetch } = useGetMyArtistApplication();
 
-  return status === "approved" ? <Approved /> : <Rejected reason={rejectReason} />;
+  if (data?.status === "APPROVED") return <Approved />;
+  if (data?.status === "REJECTED") return <Rejected reason={data.rejection} />;
+
+  return (
+    <SafeAreaView edges={["top", "bottom"]} className="flex-1 bg-paper">
+      <BackHeader title="작가 신청 결과" />
+      {isPending ? (
+        <ActivityIndicator className="pt-20" color={colors.sub} />
+      ) : isError ? (
+        <QueryErrorView error={error} onRetry={() => refetch()} />
+      ) : (
+        <Text className="px-5 pt-10 text-center text-[14px] text-sub">
+          작가 신청을 심사하고 있어요{"\n"}결과는 알림으로 알려 드려요
+        </Text>
+      )}
+    </SafeAreaView>
+  );
 }
