@@ -1,0 +1,115 @@
+import type { Href } from "expo-router";
+import { parseServerDate } from "@/shared/api/serverDate";
+
+export type NotificationTargetType =
+  | "PARTICIPATION"
+  | "PROJECT"
+  | "SURVEY"
+  | "ARTIST"
+  | "PROPOSAL"
+  | "ARTIST_APPLICATION"
+  | "SUPPORT_INQUIRY";
+
+export interface NotificationTarget {
+  type: string;
+  id: string;
+}
+
+export interface AppNotification {
+  id: number;
+  section: "today" | "earlier";
+  category: string;
+  title: string;
+  body: string;
+  timeLabel: string;
+  read: boolean;
+  target?: NotificationTarget;
+}
+
+// 서버 명세의 알림 항목 스키마가 뱃표 항목(Item)과 이름이 겹쳐 잘못 연결돼 있어
+// Notion 명세(GET /api/v1/notifications) 응답 예시의 필드로 읽는다
+interface ServerNotification {
+  notificationId?: number;
+  type?: string;
+  title?: string;
+  body?: string | null;
+  isRead?: boolean;
+  target?: { type?: string; id?: number | string } | null;
+  createdAt?: string;
+}
+
+// 유형 라벨 문구는 앱이 만든다 (명세의 type 목록)
+const TYPE_LABEL: Record<string, string> = {
+  PAYMENT_REQUEST: "결제 요청",
+  RECRUIT_RESULT: "모집 결과",
+  ARTIST_UPDATE: "작가 제작 소식",
+  PROPOSAL_RESULT: "제안 결과",
+  NEW_PROJECT: "새 공동제작",
+  ARTIST_APPLICATION_RESULT: "작가 신청 결과",
+  ARTIST_CHANGE_RESULT: "작가 정보 변경 결과",
+  SURVEY: "수요조사",
+  SURVEY_CLOSING: "수요조사 마감",
+  PROJECT_OPENED: "공동제작 열림",
+  SURVEY_RESULT: "수요조사 결과",
+  REPORT_RESULT: "신고 결과",
+  SUPPORT_ANSWER: "고객센터 답변",
+};
+
+const isSameDay = (a: Date, b: Date) =>
+  a.getFullYear() === b.getFullYear() &&
+  a.getMonth() === b.getMonth() &&
+  a.getDate() === b.getDate();
+
+const timeLabel = (date: Date | undefined, now: Date) => {
+  if (!date) return "";
+  const minutes = Math.floor((now.getTime() - date.getTime()) / 60000);
+  if (minutes < 1) return "방금 전";
+  if (minutes < 60) return `${minutes}분 전`;
+  if (isSameDay(date, now)) return `${Math.floor(minutes / 60)}시간 전`;
+
+  return `${date.getMonth() + 1}월 ${date.getDate()}일`;
+};
+
+const toTarget = (target: ServerNotification["target"]): NotificationTarget | undefined =>
+  target?.type && target.id !== undefined && target.id !== null
+    ? { type: target.type, id: String(target.id) }
+    : undefined;
+
+export const toAppNotification = (raw: unknown, now: Date = new Date()): AppNotification => {
+  const item = (raw ?? {}) as ServerNotification;
+  const createdAt = parseServerDate(item.createdAt);
+
+  return {
+    id: item.notificationId ?? 0,
+    section: createdAt && isSameDay(createdAt, now) ? "today" : "earlier",
+    category: (item.type && TYPE_LABEL[item.type]) ?? "알림",
+    title: item.title ?? "",
+    body: item.body ?? "",
+    timeLabel: timeLabel(createdAt, now),
+    read: item.isRead ?? false,
+    target: toTarget(item.target),
+  };
+};
+
+// 알림을 눌렀을 때 갈 화면 · 앱에 화면이 없는 대상(고객 문의 등)은 undefined
+export const notificationHref = (target?: NotificationTarget): Href | undefined => {
+  if (!target) return undefined;
+  const { id } = target;
+
+  switch (target.type as NotificationTargetType) {
+    case "PARTICIPATION":
+      return { pathname: "/tickets/[ticketId]", params: { ticketId: id } };
+    case "PROJECT":
+      return { pathname: "/coproductions/[coproductionId]", params: { coproductionId: id } };
+    case "SURVEY":
+      return { pathname: "/surveys/[surveyId]", params: { surveyId: id } };
+    case "ARTIST":
+      return { pathname: "/artists/[artistId]", params: { artistId: id } };
+    case "PROPOSAL":
+      return { pathname: "/my-activity", params: { tab: "proposals" } };
+    case "ARTIST_APPLICATION":
+      return "/artist-apply/result";
+    default:
+      return undefined;
+  }
+};

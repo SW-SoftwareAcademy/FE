@@ -1,21 +1,20 @@
-import { create } from "zustand";
-import { INITIAL_UNREAD_IDS } from "@/features/notification/api/notificationMock";
+import { useGetNotifications } from "@/shared/api/generated/notification/notification";
+import { STALE_TIME } from "@/shared/api/queryClient";
 import { useSessionStore } from "@/shared/stores/sessionStore";
 
-interface NotificationListState {
-  unreadIds: string[];
-  markRead: (id: string) => void;
-  markAllRead: () => void;
-}
-
-export const useNotificationListStore = create<NotificationListState>()((set) => ({
-  unreadIds: INITIAL_UNREAD_IDS,
-  markRead: (id) => set((state) => ({ unreadIds: state.unreadIds.filter((item) => item !== id) })),
-  markAllRead: () => set({ unreadIds: [] }),
-}));
-
+// 헤더 종 뱃지용 미읽음 수 (서버 unreadCount)
 export const useUnreadNotificationCount = () => {
-  const count = useNotificationListStore((state) => state.unreadIds.length);
   const isLoggedIn = useSessionStore((state) => state.isLoggedIn);
-  return isLoggedIn ? count : 0;
+  const { data } = useGetNotifications(
+    { page: 0, size: 1 },
+    {
+      query: {
+        enabled: isLoggedIn,
+        select: (response) => response.unreadCount ?? 0,
+        staleTime: STALE_TIME.short,
+      },
+    },
+  );
+
+  return isLoggedIn ? (data ?? 0) : 0;
 };

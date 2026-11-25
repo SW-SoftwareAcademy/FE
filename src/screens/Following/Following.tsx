@@ -1,35 +1,83 @@
 import { router } from "expo-router";
 import { Bell, BellOff } from "lucide-react-native";
-import { Pressable, ScrollView, View } from "react-native";
+import { useState } from "react";
+import { ActivityIndicator, FlatList, Pressable, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { ARTIST_BY_ID } from "@/features/artist/api/artistMock";
-import type { Artist } from "@/features/artist/types";
-import { useFollowStore } from "@/features/follow/store/followStore";
+import useMyFollowings, { type FollowingArtist } from "@/features/follow/hooks/useMyFollowings";
+import { getApiErrorMessage } from "@/shared/api/apiError";
+import {
+  useFollowArtist,
+  useUnfollowArtist,
+  useUpdateFollowNotifications,
+} from "@/shared/api/generated/artist/artist";
+import { invalidateApi } from "@/shared/api/queryClient";
 import BackHeader from "@/shared/components/layout/BackHeader";
 import Avatar from "@/shared/components/ui/Avatar";
 import Button from "@/shared/components/ui/Button";
+import QueryErrorView from "@/shared/components/ui/QueryErrorView";
 import Text from "@/shared/components/ui/Text";
 import VerifiedBadge from "@/shared/components/ui/VerifiedBadge";
 import { useToastStore } from "@/shared/stores/toastStore";
 import { colors } from "@/shared/theme/colors";
 
-function FollowingRow({ artist }: { artist: Artist }) {
-  const alertOn = useFollowStore((state) => !state.alertOffIds.includes(artist.id));
-  const { toggleAlert, toggleFollow } = useFollowStore.getState();
+// 팔로잉 수는 내 정보 요약에도 나와서 함께 다시 불러온다
+const refreshFollowings = () => invalidateApi("/api/v1/members/me");
+
+function FollowingRow({ artist }: { artist: FollowingArtist }) {
+  const [alertOn, setAlertOn] = useState(artist.alertOn);
   const showToast = useToastStore((state) => state.show);
+  const updateAlert = useUpdateFollowNotifications();
+  const unfollow = useUnfollowArtist({ mutation: { onSuccess: refreshFollowings } });
+  const follow = useFollowArtist({ mutation: { onSuccess: refreshFollowings } });
+  const { artistId, name } = artist;
+
+  // 작가별 알림은 새 공동제작·제작 소식을 함께 켜고 끈다 (실패하면 되돌림)
+  const toggleAlert = () => {
+    const next = !alertOn;
+    setAlertOn(next);
+    updateAlert.mutate(
+      { artistId, data: { newProject: next, productionUpdate: next } },
+      {
+        onSuccess: () =>
+          showToast(next ? `${name} 작가 소식을 알려드릴게요` : `${name} 작가 알림을 껐어요`),
+        onError: (error) => {
+          setAlertOn(!next);
+          showToast(getApiErrorMessage(error, "알림 설정을 바꾸지 못했어요"));
+        },
+      },
+    );
+  };
+
+  const cancelFollow = () =>
+    unfollow.mutate(
+      { artistId },
+      {
+        onSuccess: () =>
+          showToast(`${name} 작가 팔로우를 취소했어요`, {
+            label: "되돌리기",
+            onPress: () => follow.mutate({ artistId }),
+          }),
+        onError: (error) => showToast(getApiErrorMessage(error, "팔로우를 취소하지 못했어요")),
+      },
+    );
 
   return (
     <Pressable
       onPress={() =>
-        router.push({ pathname: "/artists/[artistId]", params: { artistId: artist.id } })
+        router.push({ pathname: "/artists/[artistId]", params: { artistId: String(artistId) } })
       }
       className="flex-row items-center gap-3 border-b border-line py-3"
     >
-      <Avatar source={artist.avatar} size={44} />
+      {artist.avatarUrl ? (
+        <Avatar source={artist.avatarUrl} size={44} />
+      ) : (
+        <View className="h-11 w-11 rounded-full bg-line" />
+      )}
       <View className="flex-1">
         <View className="flex-row items-center gap-1">
-          <Text className="font-bold text-[16px]">{artist.name}</Text>
+          <Text className="font-bold text-[16px]">{name}</Text>
           {artist.verified && <VerifiedBadge size={15} />}
+          {artist.hasNewPost && <View className="h-1.5 w-1.5 rounded-full bg-coral" />}
         </View>
         <Text className="mt-0.5 text-[12px] text-sub">
           {artist.activeShipCount > 0
@@ -38,14 +86,8 @@ function FollowingRow({ artist }: { artist: Artist }) {
         </Text>
       </View>
       <Pressable
-        onPress={() => {
-          toggleAlert(artist.id);
-          showToast(
-            alertOn
-              ? `${artist.name} 작가 알림을 껐어요`
-              : `${artist.name} 작가 소식을 알려드릴게요`,
-          );
-        }}
+        onPress={toggleAlert}
+        disabled={updateAlert.isPending}
         hitSlop={8}
         accessibilityLabel={alertOn ? "알림 끄기" : "알림 켜기"}
       >
@@ -56,13 +98,8 @@ function FollowingRow({ artist }: { artist: Artist }) {
         )}
       </Pressable>
       <Pressable
-        onPress={() => {
-          toggleFollow(artist.id);
-          showToast(`${artist.name} 작가 팔로우를 취소했어요`, {
-            label: "되돌리기",
-            onPress: () => toggleFollow(artist.id),
-          });
-        }}
+        onPress={cancelFollow}
+        disabled={unfollow.isPending}
         className="h-8 items-center justify-center rounded-full border border-navy px-3.5"
       >
         <Text className="font-bold text-[13px] text-navy">팔로잉</Text>
@@ -71,33 +108,60 @@ function FollowingRow({ artist }: { artist: Artist }) {
   );
 }
 
+function EmptyFollowing() {
+  return (
+    <View className="flex-1 items-center justify-center px-5 pb-20">
+      <Text className="font-bold text-[17px]">아직 팔로우한 작가가 없어요</Text>
+      <Text className="mt-1.5 text-[13px] text-sub">
+        작가를 팔로우하면 새 배 소식을 먼저 알려드려요
+      </Text>
+      <Button
+        label="작가 둘러보기"
+        className="mt-6 w-[200px]"
+        onPress={() => router.navigate("/artists")}
+      />
+    </View>
+  );
+}
+
 export default function Following() {
-  const followingIds = useFollowStore((state) => state.followingIds);
-  const artists = followingIds
-    .map((id) => ARTIST_BY_ID[id])
-    .filter((artist): artist is Artist => artist !== undefined);
+  const {
+    data,
+    isPending,
+    isError,
+    error,
+    refetch,
+    hasNextPage,
+    isFetchingNextPage,
+    fetchNextPage,
+  } = useMyFollowings();
+  const artists = data?.artists ?? [];
 
   return (
     <SafeAreaView edges={["top", "bottom"]} className="flex-1 bg-paper">
-      <BackHeader title={`팔로잉 작가 ${artists.length}`} />
-      {artists.length === 0 ? (
-        <View className="flex-1 items-center justify-center px-5 pb-20">
-          <Text className="font-bold text-[17px]">아직 팔로우한 작가가 없어요</Text>
-          <Text className="mt-1.5 text-[13px] text-sub">
-            작가를 팔로우하면 새 배 소식을 먼저 알려드려요
-          </Text>
-          <Button
-            label="작가 둘러보기"
-            className="mt-6 w-[200px]"
-            onPress={() => router.navigate("/artists")}
-          />
-        </View>
+      <BackHeader title={`팔로잉 작가 ${data?.total ?? 0}`} />
+      {isPending ? (
+        <ActivityIndicator className="pt-20" color={colors.sub} />
+      ) : isError ? (
+        <QueryErrorView error={error} onRetry={() => refetch()} />
+      ) : artists.length === 0 ? (
+        <EmptyFollowing />
       ) : (
-        <ScrollView contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: 32 }}>
-          {artists.map((artist) => (
-            <FollowingRow key={artist.id} artist={artist} />
-          ))}
-        </ScrollView>
+        <FlatList
+          data={artists}
+          keyExtractor={(item) => String(item.artistId)}
+          renderItem={({ item }) => <FollowingRow artist={item} />}
+          contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: 32 }}
+          onEndReached={() => {
+            if (hasNextPage && !isFetchingNextPage) fetchNextPage();
+          }}
+          onEndReachedThreshold={0.5}
+          ListFooterComponent={
+            isFetchingNextPage ? (
+              <ActivityIndicator className="py-4" color={colors.sub} />
+            ) : undefined
+          }
+        />
       )}
     </SafeAreaView>
   );

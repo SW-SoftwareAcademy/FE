@@ -1,11 +1,14 @@
 import { router } from "expo-router";
 import { ChevronRight } from "lucide-react-native";
 import { type ReactNode, useState } from "react";
-import { Pressable, ScrollView, View } from "react-native";
+import { ActivityIndicator, Pressable, ScrollView, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { type AlertKey, useSettingsStore } from "@/features/settings/store/settingsStore";
+import useNotificationSettings from "@/features/notification/hooks/useNotificationSettings";
+import type { AlertKey } from "@/features/settings/store/settingsStore";
+import { getApiErrorMessage } from "@/shared/api/apiError";
 import BackHeader from "@/shared/components/layout/BackHeader";
 import ConfirmDialog from "@/shared/components/ui/ConfirmDialog";
+import QueryErrorView from "@/shared/components/ui/QueryErrorView";
 import Text from "@/shared/components/ui/Text";
 import Toggle from "@/shared/components/ui/Toggle";
 import { useNotificationStore } from "@/shared/stores/notificationStore";
@@ -44,18 +47,40 @@ function ToggleRow({
 }
 
 export default function NotificationSettings() {
-  const { alerts, marketingAgreedAt, setAlert } = useSettingsStore();
+  const { data, isPending, isError, error, refetch, setAlert } = useNotificationSettings();
   const { enabled: deviceEnabled, enable } = useNotificationStore();
   const [confirmPaymentOff, setConfirmPaymentOff] = useState(false);
   const showToast = useToastStore((state) => state.show);
+
+  const save = (key: AlertKey, value: boolean, successMessage?: string) =>
+    setAlert(key, value)
+      .then(() => successMessage && showToast(successMessage))
+      .catch((saveError: unknown) =>
+        showToast(getApiErrorMessage(saveError, "알림 설정을 바꾸지 못했어요")),
+      );
 
   const change = (key: AlertKey) => (value: boolean) => {
     if (key === "payment" && !value) {
       setConfirmPaymentOff(true);
       return;
     }
-    setAlert(key, value);
+    save(key, value);
   };
+
+  if (isPending || isError) {
+    return (
+      <SafeAreaView edges={["top", "bottom"]} className="flex-1 bg-paper">
+        <BackHeader title="알림 설정" />
+        {isError ? (
+          <QueryErrorView error={error} onRetry={() => refetch()} />
+        ) : (
+          <ActivityIndicator className="pt-20" color={colors.sub} />
+        )}
+      </SafeAreaView>
+    );
+  }
+
+  const { alerts, marketingAgreedAt } = data;
 
   return (
     <SafeAreaView edges={["top", "bottom"]} className="flex-1 bg-paper">
@@ -121,15 +146,14 @@ export default function NotificationSettings() {
       <ConfirmDialog
         visible={confirmPaymentOff}
         title="결제 알림을 끌까요?"
-        description={"목표가 달성돼도 알림이 오지 않아\n결제 기한(48시간)을 놓칠 수 있어요"}
+        description={"목표가 달성돼도 알림이 오지 않아\n결제 기한(24시간)을 놓칠 수 있어요"}
         cancelLabel="유지하기"
         confirmLabel="그래도 끄기"
         destructive
         onCancel={() => setConfirmPaymentOff(false)}
         onConfirm={() => {
           setConfirmPaymentOff(false);
-          setAlert("payment", false);
-          showToast("결제 알림을 껐어요 · 내 뱃표에서 결제 기한을 꼭 확인해 주세요");
+          save("payment", false, "결제 알림을 껐어요 · 내 뱃표에서 결제 기한을 꼭 확인해 주세요");
         }}
       />
     </SafeAreaView>

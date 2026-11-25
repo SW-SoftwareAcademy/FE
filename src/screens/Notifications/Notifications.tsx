@@ -1,45 +1,58 @@
-import { router, useLocalSearchParams } from "expo-router";
+import { router } from "expo-router";
 import { Bell } from "lucide-react-native";
-import { Pressable, ScrollView, View } from "react-native";
+import { ActivityIndicator, FlatList, Pressable, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { type AppNotification, NOTIFICATIONS } from "@/features/notification/api/notificationMock";
-import { useNotificationListStore } from "@/features/notification/store/notificationListStore";
 import GuestPrompt from "@/features/auth/components/GuestPrompt";
+import useNotifications, {
+  useMarkNotificationsRead,
+} from "@/features/notification/hooks/useNotifications";
+import {
+  type AppNotification,
+  notificationHref,
+} from "@/features/notification/lib/toAppNotification";
 import BackHeader from "@/shared/components/layout/BackHeader";
-import { useSessionStore } from "@/shared/stores/sessionStore";
+import QueryErrorView from "@/shared/components/ui/QueryErrorView";
 import Text from "@/shared/components/ui/Text";
+import { useSessionStore } from "@/shared/stores/sessionStore";
 import { colors } from "@/shared/theme/colors";
 
-const SECTIONS = [
-  { key: "today", label: "오늘" },
-  { key: "week", label: "이번 주" },
-] as const;
+const SECTION_LABEL: Record<AppNotification["section"], string> = {
+  today: "오늘",
+  earlier: "지난 알림",
+};
 
-function NotificationRow({ item, unread }: { item: AppNotification; unread: boolean }) {
-  const markRead = useNotificationListStore((state) => state.markRead);
+function NotificationRow({
+  item,
+  showSection,
+  onPress,
+}: {
+  item: AppNotification;
+  showSection: boolean;
+  onPress: () => void;
+}) {
+  const unread = !item.read;
 
   return (
-    <Pressable
-      onPress={() => {
-        markRead(item.id);
-        router.push(item.href);
-      }}
-      className="border-b border-line py-3"
-    >
-      <View className="flex-row items-center justify-between">
-        <View className="flex-row items-center gap-1.5">
-          {unread && <View className="h-1.5 w-1.5 rounded-full bg-coral" />}
-          <Text className={`font-bold text-[12px] ${unread ? "text-navy" : "text-sub"}`}>
-            {item.category}
-          </Text>
+    <View>
+      {showSection && (
+        <Text className="pt-4 font-medium text-[13px] text-sub">{SECTION_LABEL[item.section]}</Text>
+      )}
+      <Pressable onPress={onPress} className="border-b border-line py-3">
+        <View className="flex-row items-center justify-between">
+          <View className="flex-row items-center gap-1.5">
+            {unread && <View className="h-1.5 w-1.5 rounded-full bg-coral" />}
+            <Text className={`font-bold text-[12px] ${unread ? "text-navy" : "text-sub"}`}>
+              {item.category}
+            </Text>
+          </View>
+          <Text className="text-[12px] text-sub">{item.timeLabel}</Text>
         </View>
-        <Text className="text-[12px] text-sub">{item.timeLabel}</Text>
-      </View>
-      <Text className={`mt-1 text-[16px] ${unread ? "font-bold" : "font-medium"}`}>
-        {item.title}
-      </Text>
-      <Text className="mt-1 text-[12px] text-sub">{item.body}</Text>
-    </Pressable>
+        <Text className={`mt-1 text-[16px] ${unread ? "font-bold" : "font-medium"}`}>
+          {item.title}
+        </Text>
+        <Text className="mt-1 text-[12px] text-sub">{item.body}</Text>
+      </Pressable>
+    </View>
   );
 }
 
@@ -55,11 +68,76 @@ function EmptyNotifications() {
   );
 }
 
+function NotificationList() {
+  const {
+    data,
+    isPending,
+    isError,
+    error,
+    refetch,
+    hasNextPage,
+    isFetchingNextPage,
+    fetchNextPage,
+  } = useNotifications();
+  const markRead = useMarkNotificationsRead();
+  const items = data?.items ?? [];
+  const unreadCount = data?.unreadCount ?? 0;
+
+  return (
+    <>
+      <BackHeader
+        title="알림"
+        right={
+          unreadCount > 0 && items.length > 0 ? (
+            <Pressable
+              onPress={() => markRead.mutate({ data: { all: true } })}
+              disabled={markRead.isPending}
+              hitSlop={8}
+            >
+              <Text className="font-medium text-[13px] text-sub">모두 읽음</Text>
+            </Pressable>
+          ) : undefined
+        }
+      />
+      {isPending ? (
+        <ActivityIndicator className="pt-20" color={colors.sub} />
+      ) : isError ? (
+        <QueryErrorView error={error} onRetry={() => refetch()} />
+      ) : items.length === 0 ? (
+        <EmptyNotifications />
+      ) : (
+        <FlatList
+          data={items}
+          keyExtractor={(item, index) => `${item.id}-${index}`}
+          contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: 32 }}
+          renderItem={({ item, index }) => (
+            <NotificationRow
+              item={item}
+              showSection={index === 0 || items[index - 1].section !== item.section}
+              onPress={() => {
+                if (!item.read) markRead.mutate({ data: { notificationIds: [item.id] } });
+                const href = notificationHref(item.target);
+                if (href) router.push(href);
+              }}
+            />
+          )}
+          onEndReached={() => {
+            if (hasNextPage && !isFetchingNextPage) fetchNextPage();
+          }}
+          onEndReachedThreshold={0.5}
+          ListFooterComponent={
+            isFetchingNextPage ? (
+              <ActivityIndicator className="py-4" color={colors.sub} />
+            ) : undefined
+          }
+        />
+      )}
+    </>
+  );
+}
+
 export default function Notifications() {
-  const { mockEmpty } = useLocalSearchParams<{ mockEmpty?: string }>();
-  const { unreadIds, markAllRead } = useNotificationListStore();
   const isLoggedIn = useSessionStore((state) => state.isLoggedIn);
-  const items = mockEmpty === "1" ? [] : NOTIFICATIONS;
 
   if (!isLoggedIn) {
     return (
@@ -75,34 +153,7 @@ export default function Notifications() {
 
   return (
     <SafeAreaView edges={["top", "bottom"]} className="flex-1 bg-paper">
-      <BackHeader
-        title="알림"
-        right={
-          unreadIds.length > 0 && items.length > 0 ? (
-            <Pressable onPress={markAllRead} hitSlop={8}>
-              <Text className="font-medium text-[13px] text-sub">모두 읽음</Text>
-            </Pressable>
-          ) : undefined
-        }
-      />
-      {items.length === 0 ? (
-        <EmptyNotifications />
-      ) : (
-        <ScrollView contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: 32 }}>
-          {SECTIONS.map((section) => {
-            const sectionItems = items.filter((item) => item.section === section.key);
-            if (sectionItems.length === 0) return null;
-            return (
-              <View key={section.key} className="pt-4">
-                <Text className="font-medium text-[13px] text-sub">{section.label}</Text>
-                {sectionItems.map((item) => (
-                  <NotificationRow key={item.id} item={item} unread={unreadIds.includes(item.id)} />
-                ))}
-              </View>
-            );
-          })}
-        </ScrollView>
-      )}
+      <NotificationList />
     </SafeAreaView>
   );
 }

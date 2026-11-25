@@ -1,9 +1,9 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import { router, useLocalSearchParams } from "expo-router";
 import { Check } from "lucide-react-native";
-import { useState } from "react";
 import { Controller, useForm } from "react-hook-form";
 import {
+  ActivityIndicator,
   KeyboardAvoidingView,
   Platform,
   Pressable,
@@ -12,16 +12,20 @@ import {
   View,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
+import useAddresses from "@/features/address/hooks/useAddresses";
+import useSaveAddress from "@/features/address/hooks/useSaveAddress";
+import type { Address } from "@/features/address/lib/address";
 import { type AddressFormValues, addressSchema } from "@/features/address/schema";
-import { useAddressStore } from "@/features/address/store/addressStore";
+import useMyProfileQuery from "@/features/mypage/hooks/useMyProfileQuery";
+import { getApiErrorMessage } from "@/shared/api/apiError";
 import BackHeader from "@/shared/components/layout/BackHeader";
 import Chip from "@/shared/components/ui/Chip";
-import ConfirmDialog from "@/shared/components/ui/ConfirmDialog";
 import FormField, { inputClassName } from "@/shared/components/ui/FormField";
+import QueryErrorView from "@/shared/components/ui/QueryErrorView";
 import Text from "@/shared/components/ui/Text";
-import { COUNTRY_LABEL, MY_COUNTRY } from "@/shared/constants/country";
+import { COUNTRY_LABEL } from "@/shared/constants/country";
 import { useToastStore } from "@/shared/stores/toastStore";
-import { fonts } from "@/shared/theme/colors";
+import { colors, fonts } from "@/shared/theme/colors";
 
 const PLACEHOLDER = "#A29A83";
 const COUNTRIES: AddressFormValues["country"][] = ["JP", "US", "PH"];
@@ -35,37 +39,55 @@ const TEXT_FIELDS: { name: TextKey; label: string; placeholder: string }[] = [
   { name: "phone", label: "연락처", placeholder: "+81 90-1234-5678" },
 ];
 
-export default function AddressForm() {
-  const { addressId } = useLocalSearchParams<{ addressId?: string }>();
-  const { addresses, defaultId, save, remove } = useAddressStore();
-  const editing = addresses.find((item) => item.id === addressId);
-  const [confirmDelete, setConfirmDelete] = useState(false);
+const toCountry = (code?: string) => COUNTRIES.find((item) => item === code);
+
+interface AddressFormBodyProps {
+  editing?: Address;
+  isFirst: boolean;
+  myCountry?: string;
+}
+
+function AddressFormBody({ editing, isFirst, myCountry }: AddressFormBodyProps) {
   const showToast = useToastStore((state) => state.show);
+  const { save, isSaving } = useSaveAddress(editing?.id);
   const {
     control,
     handleSubmit,
     formState: { isValid },
   } = useForm<AddressFormValues>({
     resolver: zodResolver(addressSchema),
+    // 지원하지 않는 나라로 저장된 배송지는 나라를 다시 고르게 한다
     defaultValues: editing
-      ? { ...editing, makeDefault: editing.id === defaultId }
+      ? {
+          ...editing,
+          country: toCountry(editing.country) ?? ("" as AddressFormValues["country"]),
+          makeDefault: editing.isDefault,
+        }
       : {
           label: "",
           receiver: "",
           phone: "",
-          country: MY_COUNTRY === "ALL" ? "JP" : MY_COUNTRY,
+          country: toCountry(myCountry) ?? "JP",
           address: "",
           detail: "",
-          makeDefault: addresses.length === 0,
+          makeDefault: isFirst,
         },
     mode: "onTouched",
   });
 
-  const submit = handleSubmit(({ makeDefault, ...values }) => {
-    save(values, makeDefault, editing?.id);
-    showToast(editing ? "배송지를 수정했어요" : "배송지를 추가했어요");
-    router.back();
+  const submit = handleSubmit(async (values) => {
+    try {
+      await save(values);
+      showToast(editing ? "배송지를 수정했어요" : "배송지를 추가했어요");
+      router.back();
+    } catch (error) {
+      showToast(getApiErrorMessage(error, "배송지를 저장하지 못했어요"));
+    }
   });
+  const canSubmit = isValid && !isSaving;
+  // 서버는 첫 배송지를 늘 기본으로 두고, 기본 배송지를 해제하는 수정은 받지 않는다
+  // (다른 배송지를 기본으로 지정해야 바뀐다)
+  const defaultLocked = isFirst || editing?.isDefault === true;
 
   const renderText = (name: TextKey, label: string, placeholder: string) => (
     <Controller
@@ -91,16 +113,7 @@ export default function AddressForm() {
 
   return (
     <SafeAreaView edges={["top", "bottom"]} className="flex-1 bg-paper">
-      <BackHeader
-        title={editing ? "배송지 수정" : "배송지 추가"}
-        right={
-          editing ? (
-            <Pressable onPress={() => setConfirmDelete(true)} hitSlop={8}>
-              <Text className="font-medium text-[13px] text-terra">삭제</Text>
-            </Pressable>
-          ) : undefined
-        }
-      />
+      <BackHeader title={editing ? "배송지 수정" : "배송지 추가"} />
       <KeyboardAvoidingView
         className="flex-1"
         behavior={Platform.OS === "ios" ? "padding" : undefined}
@@ -141,9 +154,10 @@ export default function AddressForm() {
             render={({ field: { value, onChange } }) => (
               <Pressable
                 onPress={() => onChange(!value)}
+                disabled={defaultLocked}
                 className="flex-row items-center gap-2 self-start py-1"
                 accessibilityRole="checkbox"
-                accessibilityState={{ checked: value }}
+                accessibilityState={{ checked: value, disabled: defaultLocked }}
               >
                 <View
                   className={`h-[22px] w-[22px] items-center justify-center rounded-[5px] ${
@@ -160,31 +174,48 @@ export default function AddressForm() {
         <View className="border-t border-line bg-paper px-5 pb-3 pt-3">
           <Pressable
             onPress={() => submit()}
-            disabled={!isValid}
+            disabled={!canSubmit}
             className={`h-[52px] items-center justify-center rounded-xl ${
-              isValid ? "bg-navy" : "bg-[#E5E5E5]"
+              canSubmit ? "bg-navy" : "bg-[#E5E5E5]"
             }`}
           >
-            <Text className={`font-bold text-[16px] ${isValid ? "text-white" : "text-ink"}`}>
-              저장
-            </Text>
+            {isSaving ? (
+              <ActivityIndicator color={colors.sub} />
+            ) : (
+              <Text className={`font-bold text-[16px] ${canSubmit ? "text-white" : "text-ink"}`}>
+                저장
+              </Text>
+            )}
           </Pressable>
         </View>
       </KeyboardAvoidingView>
-      <ConfirmDialog
-        visible={confirmDelete}
-        title="이 배송지를 삭제할까요?"
-        description={editing ? `${editing.label} · ${editing.address}` : undefined}
-        confirmLabel="삭제하기"
-        destructive
-        onCancel={() => setConfirmDelete(false)}
-        onConfirm={() => {
-          if (editing) remove(editing.id);
-          setConfirmDelete(false);
-          showToast("배송지를 삭제했어요");
-          router.back();
-        }}
-      />
     </SafeAreaView>
+  );
+}
+
+export default function AddressForm() {
+  const { addressId } = useLocalSearchParams<{ addressId?: string }>();
+  const { data: addresses, isPending, isError, error, refetch } = useAddresses();
+  const { data: profile } = useMyProfileQuery();
+
+  if (isPending || isError) {
+    return (
+      <SafeAreaView edges={["top", "bottom"]} className="flex-1 bg-paper">
+        <BackHeader title={addressId ? "배송지 수정" : "배송지 추가"} />
+        {isError ? (
+          <QueryErrorView error={error} onRetry={() => refetch()} />
+        ) : (
+          <ActivityIndicator className="pt-20" color={colors.sub} />
+        )}
+      </SafeAreaView>
+    );
+  }
+
+  return (
+    <AddressFormBody
+      editing={addresses.find((item) => item.id === addressId)}
+      isFirst={addresses.length === 0}
+      myCountry={profile?.countryCode}
+    />
   );
 }
