@@ -5,13 +5,13 @@ import type { MemberMeResponse } from "@/shared/api/generated/model";
 import { parseServerDate } from "@/shared/api/serverDate";
 import { COUNTRY_LABEL, type CountryCode } from "@/shared/constants/country";
 
-// REVOKED(승인 취소)는 다시 신청할 수 있는 상태로 본다
+// REVOKED(승인 취소)는 세션(toSessionUser)과 같이 반려로 보고 다시 신청하게 한다
 const APPLY_STATUS: Record<string, ArtistApplyStatus> = {
   NOT_SUBMITTED: "none",
   PENDING: "pending",
   APPROVED: "approved",
   REJECTED: "rejected",
-  REVOKED: "none",
+  REVOKED: "rejected",
 };
 
 export const toLanguage = (value?: string) =>
@@ -29,9 +29,9 @@ const joinedLabel = (value?: string) => {
 };
 
 // 신청 배너는 최근 작가 신청(artistApplication)으로 만든다 · 팬은 artistStatus 가 null 일 수 있다
-// 승인 취소(REVOKED)는 최근 신청이 승인이어도 다시 신청할 수 있는 상태로 본다
+// 승인 취소(REVOKED)는 최근 신청이 승인이어도 반려로 보고 다시 신청하게 한다
 const applyStatus = (me: MemberMeResponse): ArtistApplyStatus => {
-  if (me.artistStatus === "REVOKED") return "none";
+  if (me.artistStatus === "REVOKED") return "rejected";
   const status = me.artistApplication?.status ?? me.artistStatus ?? "NOT_SUBMITTED";
   return APPLY_STATUS[status] ?? "none";
 };
@@ -52,5 +52,6 @@ export const toMyProfile = (me: MemberMeResponse): MyProfile => ({
   artistApply: {
     status: applyStatus(me),
     appliedAt: parseServerDate(me.artistApplication?.appliedAt),
+    revoked: me.artistStatus === "REVOKED",
   },
 });

@@ -1,7 +1,7 @@
 import { router, useLocalSearchParams } from "expo-router";
 import { Pressable, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { sendResetMail } from "@/features/auth/api/authApi";
+import { sendResetMail } from "@/features/auth/api/passwordResetApi";
 import PrimaryAction from "@/features/auth/components/PrimaryAction";
 import { RESEND_SECONDS } from "@/features/auth/constants";
 import useCountdown from "@/features/auth/hooks/useCountdown";
@@ -23,8 +23,20 @@ export default function PasswordSent() {
         </Text>
         <Pressable
           onPress={async () => {
-            await sendResetMail(email);
-            restart();
+            const result = await sendResetMail(email);
+            if (!result.ok) {
+              useToastStore
+                .getState()
+                .show(
+                  result.reason === "limited" && result.retryAfterSeconds
+                    ? `${result.retryAfterSeconds}초 뒤에 다시 보낼 수 있어요`
+                    : (result.reason === "rejected" && result.message) ||
+                        "연결이 불안정해요. 잠시 후 다시 시도해 주세요",
+                );
+              return;
+            }
+            // 서버가 알려준 재발송 대기 시간(60초)으로 카운트다운
+            restart(result.resendAfterSeconds ?? RESEND_SECONDS);
             useToastStore.getState().show("메일을 다시 보냈어요");
           }}
           disabled={seconds > 0}
@@ -33,12 +45,6 @@ export default function PasswordSent() {
           <Text className={`font-medium text-[14px] underline ${seconds > 0 ? "text-sub" : ""}`}>
             메일 다시 보내기{seconds > 0 ? ` (${seconds}초)` : ""}
           </Text>
-        </Pressable>
-        <Pressable
-          onPress={() => router.push({ pathname: "/auth/password/reset", params: { email } })}
-          className="mt-6"
-        >
-          <Text className="text-[12px] text-navy">메일 속 링크 열어보기 (테스트용)</Text>
         </Pressable>
       </View>
       <View className="px-5 pb-3">

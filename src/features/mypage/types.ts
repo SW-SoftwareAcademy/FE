@@ -14,7 +14,8 @@ export interface MyProfile {
   surveyResponseCount: number;
   pastParticipationCount: number;
   defaultAddressSummary?: string;
-  artistApply: { status: ArtistApplyStatus; appliedAt?: Date };
+  // revoked: 승인됐다가 취소됨 (신청 조회 상태에는 REVOKED 가 없어 따로 둔다)
+  artistApply: { status: ArtistApplyStatus; appliedAt?: Date; revoked?: boolean };
 }
 
 export type ProposalStatus = "pending" | "coproduction" | "survey" | "declined";

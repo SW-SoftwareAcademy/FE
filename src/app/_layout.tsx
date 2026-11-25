@@ -9,6 +9,7 @@ import { Platform, View } from "react-native";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import LoginGateHost from "@/features/auth/components/LoginGateHost";
 import SplashOverlay from "@/features/auth/components/SplashOverlay";
+import { clearSession } from "@/features/auth/lib/session";
 import usePushDeviceRegistration from "@/features/notification/hooks/usePushDeviceRegistration";
 import ToastHost from "@/shared/components/ui/ToastHost";
 import { useSessionStore } from "@/shared/stores/sessionStore";
@@ -25,8 +26,7 @@ setupReactQueryNative();
 
 // 토큰 재발급까지 실패하면 로그아웃 처리 후 로그인 화면으로
 setSessionExpiredHandler(() => {
-  queryClient.clear();
-  useSessionStore.getState().setLoggedIn(false);
+  clearSession();
   router.replace("/auth/login");
 });
 

@@ -13,13 +13,12 @@ import CountrySelect from "@/features/auth/components/CountrySelect";
 import EmailVerifyField from "@/features/auth/components/EmailVerifyField";
 import NicknameField from "@/features/auth/components/NicknameField";
 import PrimaryAction from "@/features/auth/components/PrimaryAction";
-import TermsAgreement, {
-  hasRequiredTerms,
-  type TermKey,
-} from "@/features/auth/components/TermsAgreement";
-import { type AgeGroup, PASSWORD_RULE, type SignupCountry } from "@/features/auth/constants";
+import TermsAgreement from "@/features/auth/components/TermsAgreement";
+import { type AgeGroup, PASSWORD_RULE } from "@/features/auth/constants";
 import useCompleteSignup from "@/features/auth/hooks/useCompleteSignup";
-import { isValidPassword } from "@/features/auth/lib/validators";
+import useSignupTerms from "@/features/auth/hooks/useSignupTerms";
+import { isValidPassword, normalizeName } from "@/features/auth/lib/validators";
+import { signUp } from "@/shared/api/generated/auth/auth";
 import StepHeader from "@/shared/components/layout/StepHeader";
 import ConfirmDialog from "@/shared/components/ui/ConfirmDialog";
 import RadioCard from "@/shared/components/ui/RadioCard";
@@ -41,18 +40,23 @@ export default function Signup() {
     portfolioUrl: "",
     files: [],
   });
-  const [country, setCountry] = useState<SignupCountry>(MY_COUNTRY === "ALL" ? "JP" : MY_COUNTRY);
+  const [country, setCountry] = useState<string>(MY_COUNTRY === "ALL" ? "JP" : MY_COUNTRY);
   const [age, setAge] = useState<AgeGroup>();
   const [nickname, setNickname] = useState("");
   const [checkedNickname, setCheckedNickname] = useState<string>();
   const [email, setEmail] = useState("");
-  const [emailVerified, setEmailVerified] = useState(false);
+  const [verificationToken, setVerificationToken] = useState<string>();
   const [password, setPassword] = useState("");
   const [confirm, setConfirm] = useState("");
-  const [agreed, setAgreed] = useState<TermKey[]>([]);
+  const [agreed, setAgreed] = useState<string[]>([]);
   const [leaveVisible, setLeaveVisible] = useState(false);
-  const { complete, loading, emailTaken, clearEmailTaken } = useCompleteSignup();
+  const { complete, loading, emailTaken, clearEmailTaken } = useCompleteSignup("email", () => {
+    setVerificationToken(undefined);
+    setStep(2);
+  });
+  const signupTerms = useSignupTerms(type);
 
+  const emailVerified = verificationToken !== undefined;
   const isArtist = type === "artist";
   const steps = STEPS[type];
   const current = steps[step - 1];
@@ -61,7 +65,7 @@ export default function Signup() {
   const infoReady =
     (isArtist || age !== undefined) &&
     checkedNickname !== undefined &&
-    checkedNickname === nickname.trim() &&
+    checkedNickname === normalizeName(nickname, isArtist) &&
     emailVerified &&
     confirmOk;
   const dirty = Boolean(age || nickname || email || password);
@@ -69,7 +73,7 @@ export default function Signup() {
     type: true,
     info: infoReady,
     portfolio: hasPortfolioSource(portfolio),
-    terms: hasRequiredTerms(agreed, type),
+    terms: signupTerms.hasRequired(agreed),
   }[current];
 
   const next = () => {
@@ -77,7 +81,20 @@ export default function Signup() {
       setStep(step + 1);
       return;
     }
-    complete({ email, password, provider: "email", nickname, role: type }, agreed, portfolio);
+    complete({
+      profile: { role: type, nickname, age, country },
+      terms: signupTerms.terms,
+      agreed,
+      portfolio,
+      send: (body) =>
+        signUp({
+          ...body,
+          email,
+          verificationToken: verificationToken ?? "",
+          password,
+          passwordConfirm: confirm,
+        }),
+    });
   };
 
   const back = () => {
@@ -120,11 +137,9 @@ export default function Signup() {
                   onPress={() => setType("artist")}
                 />
               </View>
-              {!isArtist && (
-                <View className="mt-8">
-                  <CountrySelect value={country} onChange={setCountry} />
-                </View>
-              )}
+              <View className="mt-8">
+                <CountrySelect value={country} onChange={setCountry} />
+              </View>
             </View>
           )}
           {current === "info" && (
@@ -137,7 +152,8 @@ export default function Signup() {
                 checked={checkedNickname}
                 onChange={(value) => {
                   setNickname(value);
-                  if (value.trim() !== checkedNickname) setCheckedNickname(undefined);
+                  if (normalizeName(value, isArtist) !== checkedNickname)
+                    setCheckedNickname(undefined);
                 }}
                 onChecked={setCheckedNickname}
               />
@@ -145,7 +161,7 @@ export default function Signup() {
                 value={email}
                 verified={emailVerified}
                 onChange={setEmail}
-                onVerified={() => setEmailVerified(true)}
+                onVerified={setVerificationToken}
               />
               <AuthInput
                 label="비밀번호"
@@ -175,7 +191,14 @@ export default function Signup() {
           )}
           {current === "portfolio" && <StepPortfolio value={portfolio} onChange={setPortfolio} />}
           {current === "terms" && (
-            <TermsAgreement agreed={agreed} onChange={setAgreed} variant={type} />
+            <TermsAgreement
+              terms={signupTerms.terms}
+              agreed={agreed}
+              onChange={setAgreed}
+              loading={signupTerms.loading}
+              failed={signupTerms.failed}
+              onRetry={signupTerms.retry}
+            />
           )}
         </ScrollView>
         <View className="px-5 pb-3">
@@ -217,7 +240,7 @@ export default function Signup() {
         onConfirm={() => {
           clearEmailTaken();
           setEmail("");
-          setEmailVerified(false);
+          setVerificationToken(undefined);
           setStep(2);
         }}
       />
