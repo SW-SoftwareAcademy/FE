@@ -43,7 +43,8 @@ const RAW_STATUS: Record<ItemStatus, TicketStatus> = {
   WAITING: "waiting",
   PAYMENT_PENDING: "paymentDue",
   DEPARTURE_PENDING: "awaitingLaunch",
-  PRODUCTION: "launched",
+  // 명세: 결제 완료 후 작가가 제작 중이면 출항 대기
+  PRODUCTION: "awaitingLaunch",
   SHIPPED: "launched",
   RECEIVED: "received",
   CANCELLED: "cancelled",

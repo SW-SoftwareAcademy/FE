@@ -98,19 +98,17 @@ export default function CoproductionList() {
                   : `지금 ${EMPTY_FILTER_LABEL[filter]} 배가 없어요`
               }
               description={
-                filter === "recruiting" || filter === "survey"
+                filter === "survey"
                   ? "새로 열리면 알려드릴게요"
                   : "모집 중인 배에 먼저 탑승해 보세요"
               }
               action={
-                filter !== "recruiting" ? (
-                  <Button
-                    label="모집 중인 배 보기"
-                    variant="outline"
-                    className="h-11 w-[180px] rounded-full"
-                    onPress={() => setFilter("recruiting")}
-                  />
-                ) : undefined
+                <Button
+                  label="전체 배 보기"
+                  variant="outline"
+                  className="h-11 w-[180px] rounded-full"
+                  onPress={() => setFilter("all")}
+                />
               }
             />
           </View>
