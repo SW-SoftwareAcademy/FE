@@ -6,6 +6,6 @@ module.exports = defineConfig([
   expoConfig,
   prettierConfig,
   {
-    ignores: ["dist/*", "ios/*", "android/*", ".expo/*"],
+    ignores: ["dist/*", "ios/*", "android/*", ".expo/*", "src/shared/api/generated/*"],
   },
 ]);

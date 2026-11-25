@@ -12,12 +12,22 @@ import SplashOverlay from "@/features/auth/components/SplashOverlay";
 import ToastHost from "@/shared/components/ui/ToastHost";
 import { useSessionStore } from "@/shared/stores/sessionStore";
 import { setupForegroundNotification } from "@/shared/lib/notifications";
-import { queryClient } from "@/shared/lib/queryClient";
+import { setSessionExpiredHandler } from "@/shared/api/client";
+import { queryClient } from "@/shared/api/queryClient";
+import { setupReactQueryNative } from "@/shared/api/reactQueryNative";
 import { WEB_STATUS_BAR_HEIGHT } from "@/shared/constants/layout";
 import { fonts } from "@/shared/theme/colors";
 
 SplashScreen.preventAutoHideAsync();
 setupForegroundNotification();
+setupReactQueryNative();
+
+// 토큰 재발급까지 실패하면 로그아웃 처리 후 로그인 화면으로
+setSessionExpiredHandler(() => {
+  queryClient.clear();
+  useSessionStore.getState().setLoggedIn(false);
+  router.replace("/auth/login");
+});
 
 export default function RootLayout() {
   const [fontsLoaded, fontError] = useFonts({
