@@ -1,4 +1,3 @@
-import type { Artist } from "@/features/artist/types";
 import type { CountryCode } from "@/shared/constants/country";
 import type { ImageAsset } from "@/shared/types/image";
 
@@ -7,10 +6,18 @@ export type CoproductionRankingPeriod = "realtime" | "weekly" | "monthly";
 export type RankChange =
   { type: "up" | "down"; amount: number } | { type: "new" } | { type: "same" };
 
+export interface RankedArtist {
+  id: string;
+  name: string;
+  bio: string;
+  avatar: ImageAsset;
+  verified: boolean;
+}
+
 export interface ArtistRankEntry {
   rank: number;
   change: RankChange;
-  artist: Artist;
+  artist: RankedArtist;
   metricLabel: string;
 }
 
@@ -18,6 +25,7 @@ export interface ArtistRankingResponse {
   requestedCountry: CountryCode;
   appliedCountry: CountryCode;
   periodLabel: string;
+  fallbackToAll: boolean;
   entries: ArtistRankEntry[];
 }
 
@@ -36,5 +44,6 @@ export interface CoproductionRankEntry {
 export interface CoproductionRankingResponse {
   requestedCountry: CountryCode;
   appliedCountry: CountryCode;
+  fallbackToAll: boolean;
   entries: CoproductionRankEntry[];
 }

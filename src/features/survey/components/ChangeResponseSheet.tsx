@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Pressable, View } from "react-native";
 import QuantityStepper from "@/features/survey/components/QuantityStepper";
+import { maxPerPersonLabel, NO_LIMIT } from "@/features/survey/lib/tier";
 import type { Survey } from "@/features/survey/types";
 import BottomSheet from "@/shared/components/ui/BottomSheet";
 import Button from "@/shared/components/ui/Button";
@@ -33,10 +34,14 @@ export default function ChangeResponseSheet({
       <Text className="font-bold text-[18px]">응답 바꾸기</Text>
       <View className="mt-5 flex-row items-center justify-between">
         <Text className="font-medium text-[15px]">수량</Text>
-        <QuantityStepper value={quantity} max={survey.maxPerPerson} onChange={setQuantity} />
+        <QuantityStepper
+          value={quantity}
+          max={survey.maxPerPerson ?? NO_LIMIT}
+          onChange={setQuantity}
+        />
       </View>
       <Text className="mt-2 text-[12px] text-sub">
-        지금 응답 {currentQuantity}개 · 1인 최대 {survey.maxPerPerson}개
+        지금 응답 {currentQuantity}개 · {maxPerPersonLabel(survey)}
       </Text>
       <Button
         label={unchanged ? "바꿀 수량을 골라 주세요" : `${quantity}개로 바꾸기`}

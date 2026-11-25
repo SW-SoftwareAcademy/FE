@@ -34,9 +34,14 @@ export interface Survey {
   tiers: SurveyTier[];
   countryResponses: SurveyCountryResponse[];
   specs: SurveySpec[];
-  maxPerPerson: number;
+  maxPerPerson?: number;
   myCountryLabel: string;
   proposerName?: string;
   openedGoal?: number;
+  openedProjectId?: string;
   artistMessage?: string;
+  // 마감됐지만 결과(공동제작 전환·진행 안 함)가 아직 정해지지 않음
+  closed?: boolean;
+  // 서버에서 받은 내 응답 수량 (있으면 base 합계에 이미 내 응답이 들어 있다)
+  myQuantity?: number;
 }

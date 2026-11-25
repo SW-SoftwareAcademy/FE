@@ -19,20 +19,24 @@ import {
 } from "@/features/coproduction/components/InfoDetails";
 import InfoRow from "@/features/coproduction/components/InfoRow";
 import InquiryList from "@/features/coproduction/components/InquiryList";
+import ProjectInquiries from "@/features/coproduction/components/ProjectInquiries";
 import LoginRequiredSheet from "@/features/auth/components/LoginRequiredSheet";
 import { requireLogin } from "@/features/auth/store/loginGateStore";
 import MoreSheet from "@/features/coproduction/components/MoreSheet";
 import PriceTiers from "@/features/coproduction/components/PriceTiers";
 import useCoproductionQuery from "@/features/coproduction/hooks/useCoproductionQuery";
+import useLikeProject from "@/features/coproduction/hooks/useLikeProject";
 import useMyBoarding from "@/features/coproduction/hooks/useMyBoarding";
 import {
   PRODUCTION_STATUSES,
+  canShipToMe,
   isProductionStatus,
   isRecruitClosed,
 } from "@/features/coproduction/lib/status";
 import { useBoardingStore } from "@/features/coproduction/store/boardingStore";
 import type { CoproductionDetail as Detail } from "@/features/coproduction/types";
 import FollowButton from "@/features/follow/components/FollowButton";
+import { getApiErrorMessage } from "@/shared/api/apiError";
 import BackHeader from "@/shared/components/layout/BackHeader";
 import Avatar from "@/shared/components/ui/Avatar";
 import ConfirmDialog from "@/shared/components/ui/ConfirmDialog";
@@ -63,7 +67,7 @@ interface CtaActions {
 }
 
 function getCta(item: Detail, actions: CtaActions): Cta {
-  if (!item.arrivalCountries.includes(MY_COUNTRY)) {
+  if (!canShipToMe(item)) {
     return {
       label: "굿즈 제안하기",
       active: true,
@@ -105,12 +109,13 @@ function getCta(item: Detail, actions: CtaActions): Cta {
 }
 
 function BottomBar({ item, isGuest }: { item: Detail; isGuest: boolean }) {
-  const [liked, setLiked] = useState(false);
+  const like = useLikeProject(item.id);
+  const liked = item.liked ?? false;
   const [sheet, setSheet] = useState<SheetKind | null>(null);
   const [sheetKey, setSheetKey] = useState(0);
   const isLoggedIn = useSessionStore((state) => state.isLoggedIn) && !isGuest;
   const { board, cancel, joinWaitlist, leaveWaitlist } = useBoardingStore();
-  const blocked = !item.arrivalCountries.includes(MY_COUNTRY);
+  const blocked = !canShipToMe(item);
   const closeSheet = () => setSheet(null);
   const share = () => shareMessage(`JOGAKBO 공동제작 · ${item.title} 같이 타요`);
 
@@ -182,7 +187,10 @@ function BottomBar({ item, isGuest }: { item: Detail; isGuest: boolean }) {
         {showIcons && (
           <>
             <Pressable
-              onPress={() => setLiked((prev) => !prev)}
+              onPress={() => {
+                if (requireLogin("로그인하고 좋아요를 눌러요")) like.mutate(!liked);
+              }}
+              disabled={like.isPending}
               className="w-12 items-center"
               accessibilityLabel="좋아요"
             >
@@ -191,7 +199,7 @@ function BottomBar({ item, isGuest }: { item: Detail; isGuest: boolean }) {
                 color={liked ? colors.terra : colors.ink}
                 fill={liked ? colors.terra : "transparent"}
               />
-              <Text className="mt-1 text-[12px] text-sub">{item.likeCount + (liked ? 1 : 0)}</Text>
+              <Text className="mt-1 text-[12px] text-sub">{item.likeCount}</Text>
             </Pressable>
             <Pressable
               onPress={() => shareMessage(`JOGAKBO 공동제작 · ${item.title}`)}
@@ -199,7 +207,9 @@ function BottomBar({ item, isGuest }: { item: Detail; isGuest: boolean }) {
               accessibilityLabel="공유"
             >
               <Share2 size={24} color={colors.ink} />
-              <Text className="mt-1 text-[12px] text-sub">{item.shareCount}</Text>
+              {item.shareCount !== undefined && (
+                <Text className="mt-1 text-[12px] text-sub">{item.shareCount}</Text>
+              )}
             </Pressable>
           </>
         )}
@@ -288,7 +298,14 @@ export function DetailBody({
   preview?: boolean;
 }) {
   const [tab, setTab] = useState<DetailTab>("story");
-  const artist = ARTIST_BY_ID[item.artistId];
+  // 작가 미리보기(목업 배)는 목업 작가 정보로 채운다
+  const mockArtist = ARTIST_BY_ID[item.artistId];
+  const artist = {
+    id: item.artistId,
+    name: item.artistName,
+    avatar: item.artistAvatar ?? mockArtist?.avatar ?? "",
+    verified: item.artistVerified ?? mockArtist?.verified ?? false,
+  };
 
   return (
     <View className="flex-1">
@@ -314,11 +331,7 @@ export function DetailBody({
           <Text className="mt-1 font-bold text-[18px]">{item.price.toLocaleString("ko-KR")}원</Text>
           {item.tiers.length > 0 && (
             <View className="mt-5">
-              <PriceTiers
-                tiers={item.tiers}
-                quantity={item.currentQuantity}
-                goalQuantity={item.goalQuantity}
-              />
+              <PriceTiers tiers={item.tiers} quantity={item.currentQuantity} />
             </View>
           )}
           <View className="mt-5">
@@ -355,7 +368,12 @@ export function DetailBody({
             artistId={item.artistId}
           />
         )}
-        {tab === "inquiries" && <InquiryList inquiries={item.inquiries} />}
+        {tab === "inquiries" &&
+          (preview ? (
+            <InquiryList inquiries={item.inquiries} />
+          ) : (
+            <ProjectInquiries projectId={item.id} artistName={item.artistName} />
+          ))}
       </ScrollView>
       {preview ? (
         <View className="items-center border-t border-line bg-paper px-5 py-4">
@@ -441,7 +459,10 @@ function DetailSwitch({
 }) {
   const { item, boarding, payment } = useMyBoarding(detail);
 
-  if (item.closed && item.boardingNumber) return <ClosedBody item={item} />;
+  // 내려간 배는 서버가 최소 정보만 주므로 탑승 여부와 상관없이 안내 화면을 보여 준다
+  if (item.closed === "removed" || (item.closed && item.boardingNumber)) {
+    return <ClosedBody item={item} />;
+  }
 
   if (isProductionStatus(item.status) && item.boardingNumber) {
     const stage = PRODUCTION_STATUSES.find((status) => status === stageParam) ?? item.status;
@@ -484,11 +505,11 @@ export default function CoproductionDetail() {
     payment?: string;
     stage?: string;
   }>();
-  const { data, isPending } = useCoproductionQuery(coproductionId);
+  const { data, error, isLoading } = useCoproductionQuery(coproductionId);
 
   return (
     <SafeAreaView edges={["top", "bottom"]} className="flex-1 bg-paper">
-      {isPending ? (
+      {isLoading ? (
         <>
           <BackHeader title="" />
           <DetailSkeleton />
@@ -505,7 +526,11 @@ export default function CoproductionDetail() {
         <>
           <BackHeader title="" />
           <View className="flex-1 items-center justify-center">
-            <Text className="text-[14px] text-sub">공동제작을 찾을 수 없어요</Text>
+            <Text className="text-[14px] text-sub">
+              {error
+                ? getApiErrorMessage(error, "공동제작을 불러오지 못했어요")
+                : "공동제작을 찾을 수 없어요"}
+            </Text>
           </View>
         </>
       )}

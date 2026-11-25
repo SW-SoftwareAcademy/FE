@@ -6,7 +6,6 @@ import { formatWon } from "@/shared/lib/currency";
 interface PriceTiersProps {
   tiers: CoproductionTier[];
   quantity: number;
-  goalQuantity: number;
 }
 
 const getFill = (tiers: CoproductionTier[], index: number, quantity: number) => {
@@ -16,7 +15,7 @@ const getFill = (tiers: CoproductionTier[], index: number, quantity: number) => 
   return Math.max(0, Math.min(1, (quantity - start) / (end - start)));
 };
 
-export default function PriceTiers({ tiers, quantity, goalQuantity }: PriceTiersProps) {
+export default function PriceTiers({ tiers, quantity }: PriceTiersProps) {
   const current = tiers.reduce(
     (acc, tier, index) => (quantity >= tier.minQuantity ? index : acc),
     0,
@@ -48,7 +47,7 @@ export default function PriceTiers({ tiers, quantity, goalQuantity }: PriceTiers
         })}
       </View>
       <Text className="mt-3 text-[12px] leading-[18px] text-sub">
-        {`목표 ${goalQuantity}개를 넘겨도 마감까지 탑승할 수 있어요\n결제는 마감 때 최종 단가로 한 번 해요`}
+        {`목표 금액을 넘겨도 마감까지 탑승할 수 있어요\n결제는 마감 때 최종 단가로 한 번 해요`}
       </Text>
     </View>
   );

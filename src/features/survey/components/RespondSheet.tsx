@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { View } from "react-native";
 import QuantityStepper from "@/features/survey/components/QuantityStepper";
+import { maxPerPersonLabel, NO_LIMIT } from "@/features/survey/lib/tier";
 import type { Survey } from "@/features/survey/types";
 import BottomSheet from "@/shared/components/ui/BottomSheet";
 import Button from "@/shared/components/ui/Button";
@@ -28,9 +29,13 @@ export default function RespondSheet({
       <Text className="font-bold text-[18px]">몇 개 원하세요?</Text>
       <View className="mt-5 flex-row items-center justify-between">
         <Text className="font-medium text-[15px]">수량</Text>
-        <QuantityStepper value={quantity} max={survey.maxPerPerson} onChange={setQuantity} />
+        <QuantityStepper
+          value={quantity}
+          max={survey.maxPerPerson ?? NO_LIMIT}
+          onChange={setQuantity}
+        />
       </View>
-      <Text className="mt-2 text-[12px] text-sub">1인 최대 {survey.maxPerPerson}개</Text>
+      <Text className="mt-2 text-[12px] text-sub">{maxPerPersonLabel(survey)}</Text>
       <View className="mt-6 flex-row items-center justify-between">
         <Text className="font-medium text-[15px]">도착 나라</Text>
         <Text className="text-[14px]">{survey.myCountryLabel}</Text>

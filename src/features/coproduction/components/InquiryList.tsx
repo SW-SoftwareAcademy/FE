@@ -1,5 +1,5 @@
 import { ChevronRight, CornerDownRight, Lock } from "lucide-react-native";
-import { Fragment } from "react";
+import { Fragment, type ReactNode } from "react";
 import { Pressable, View } from "react-native";
 import type { Inquiry } from "@/features/coproduction/types";
 import Text from "@/shared/components/ui/Text";
@@ -33,7 +33,9 @@ function InquiryItem({ inquiry }: { inquiry: Inquiry }) {
               <CornerDownRight size={16} color={colors.navy} />
               <Text className="font-bold text-[13px] text-navy">{inquiry.answer.author}</Text>
             </View>
-            <Text className="text-[12px] text-sub">{inquiry.answer.createdAt}</Text>
+            {inquiry.answer.createdAt.length > 0 && (
+              <Text className="text-[12px] text-sub">{inquiry.answer.createdAt}</Text>
+            )}
           </View>
           <Text className="ml-[22px] mt-1.5 text-[14px] leading-[21px]">{inquiry.answer.text}</Text>
         </View>
@@ -42,13 +44,19 @@ function InquiryItem({ inquiry }: { inquiry: Inquiry }) {
   );
 }
 
-export default function InquiryList({ inquiries }: { inquiries: Inquiry[] }) {
+interface InquiryListProps {
+  inquiries: Inquiry[];
+  totalCount?: number;
+  footer?: ReactNode;
+}
+
+export default function InquiryList({ inquiries, totalCount, footer }: InquiryListProps) {
   return (
     <View className="px-5 pt-6">
       <View className="flex-row items-center justify-between">
         <View className="flex-row items-center gap-2">
           <Text className="font-bold text-[18px]">작가에게 문의</Text>
-          <Text className="font-bold text-[18px] text-coral">{inquiries.length}</Text>
+          <Text className="font-bold text-[18px] text-coral">{totalCount ?? inquiries.length}</Text>
         </View>
         <Pressable className="h-8 justify-center rounded-full border border-navy px-3">
           <Text className="font-medium text-[13px] text-navy">문의하기</Text>
@@ -71,6 +79,7 @@ export default function InquiryList({ inquiries }: { inquiries: Inquiry[] }) {
           </Fragment>
         ))}
       </View>
+      {footer}
       <Text className="text-[12px] text-sub">작가 답변은 보통 1~2일 걸려요</Text>
     </View>
   );

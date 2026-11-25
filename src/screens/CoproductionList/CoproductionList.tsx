@@ -1,5 +1,5 @@
 import { FlashList } from "@shopify/flash-list";
-import { router, useLocalSearchParams } from "expo-router";
+import { router } from "expo-router";
 import { useState } from "react";
 import { ScrollView, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
@@ -16,16 +16,17 @@ import Chip from "@/shared/components/ui/Chip";
 import EmptyState from "@/shared/components/ui/EmptyState";
 import SortMenu from "@/shared/components/ui/SortMenu";
 import Text from "@/shared/components/ui/Text";
+import { getApiErrorMessage } from "@/shared/api/apiError";
 import { TAB_BAR_HEIGHT } from "@/shared/constants/layout";
 
 const emptyMagpieBoat = require("@/assets/images/made/list/empty-magpie-boat.webp");
 
-function ErrorState({ onRetry }: { onRetry: () => void }) {
+function ErrorState({ message, onRetry }: { message: string; onRetry: () => void }) {
   return (
     <View className="items-center px-5 pt-14">
       <View className="h-[120px] w-[120px] rounded-full bg-[#E8E2D6]" />
       <Text className="mt-6 font-bold text-[17px]">목록을 불러오지 못했어요</Text>
-      <Text className="mt-1.5 text-[13px] text-sub">인터넷 연결을 확인하고 다시 시도해 주세요</Text>
+      <Text className="mt-1.5 text-center text-[13px] text-sub">{message}</Text>
       <Button
         label="다시 시도"
         variant="outline"
@@ -37,11 +38,18 @@ function ErrorState({ onRetry }: { onRetry: () => void }) {
 }
 
 export default function CoproductionList() {
-  const { mockError } = useLocalSearchParams<{ mockError?: string }>();
   const [filter, setFilter] = useState<CoproductionFilter>("all");
   const [sort, setSort] = useState<CoproductionSort>("deadline");
-  const [simulateError, setSimulateError] = useState(mockError === "1");
-  const { data, isPending, isError } = useNaruterListQuery(filter, sort, simulateError);
+  const {
+    data,
+    error,
+    isPending,
+    isError,
+    refetch,
+    hasNextPage,
+    isFetchingNextPage,
+    fetchNextPage,
+  } = useNaruterListQuery(filter);
   const unreadCount = useUnreadNotificationCount();
 
   return (
@@ -72,7 +80,10 @@ export default function CoproductionList() {
       </View>
       <View className="flex-1">
         {isError ? (
-          <ErrorState onRetry={() => setSimulateError(false)} />
+          <ErrorState
+            message={getApiErrorMessage(error, "인터넷 연결을 확인하고 다시 시도해 주세요")}
+            onRetry={() => refetch()}
+          />
         ) : isPending ? (
           <CoproductionGridSkeleton />
         ) : data && data.length === 0 && filter !== "all" ? (
@@ -117,6 +128,10 @@ export default function CoproductionList() {
                 )}
               </View>
             )}
+            onEndReached={() => {
+              if (hasNextPage && !isFetchingNextPage) fetchNextPage();
+            }}
+            onEndReachedThreshold={0.5}
             contentContainerStyle={{ paddingBottom: TAB_BAR_HEIGHT }}
             showsVerticalScrollIndicator={false}
           />

@@ -2,9 +2,10 @@ import { Sailboat } from "lucide-react-native";
 import { View } from "react-native";
 import BoatScene from "@/features/coproduction/components/BoatScene";
 import { BOAT_SEAT_COUNT } from "@/features/coproduction/constants";
-import { isRecruitClosed } from "@/features/coproduction/lib/status";
+import { amountProgress, isRecruitClosed } from "@/features/coproduction/lib/status";
 import type { CoproductionDetail } from "@/features/coproduction/types";
 import Text from "@/shared/components/ui/Text";
+import { formatWon } from "@/shared/lib/currency";
 import { colors } from "@/shared/theme/colors";
 
 const getHeroText = (item: CoproductionDetail) => {
@@ -18,13 +19,18 @@ const getHeroText = (item: CoproductionDetail) => {
   }
 
   if (item.status === "recruiting") {
-    const left = Math.max(0, item.goalQuantity - item.currentQuantity);
+    // 목표는 금액 기준이고 개수는 참고로만 보여 준다
+    const { rate, left } = amountProgress(item);
+    const gathered = `${item.participantCount}명이 ${item.currentQuantity}개를 모았어요`;
 
     return {
       label: "모집 중",
       time: `마감까지 ${item.remainingLabel}`,
-      title: left > 0 ? `${left}개 남았어요` : "목표를 넘겼어요",
-      description: `${item.participantCount}명이 ${item.currentQuantity}개를 모았어요 · ${item.goalQuantity}개가 모이면 결제가 시작돼요`,
+      title: left > 0 ? `목표 금액의 ${rate}%가 모였어요` : "목표를 넘겼어요",
+      description:
+        left > 0
+          ? `${gathered} · ${formatWon(left)} 더 모이면 결제가 시작돼요`
+          : `${gathered} · 마감 때 결제가 시작돼요`,
     };
   }
 
@@ -40,7 +46,7 @@ export default function BoatHero({ item }: { item: CoproductionDetail }) {
   const text = getHeroText(item);
   const filledSeats =
     item.status === "recruiting"
-      ? Math.ceil(Math.min(1, item.currentQuantity / item.goalQuantity) * BOAT_SEAT_COUNT)
+      ? Math.ceil(Math.min(1, amountProgress(item).rate / 100) * BOAT_SEAT_COUNT)
       : BOAT_SEAT_COUNT;
 
   return (

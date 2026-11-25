@@ -1,7 +1,7 @@
 import { Image } from "expo-image";
 import { router } from "expo-router";
 import { Pressable, View } from "react-native";
-import { publicStatusLabel } from "@/features/coproduction/lib/status";
+import { amountProgress, publicStatusLabel } from "@/features/coproduction/lib/status";
 import type { CoproductionSummary } from "@/features/coproduction/types";
 import Text from "@/shared/components/ui/Text";
 import { formatWon } from "@/shared/lib/currency";
@@ -20,20 +20,20 @@ function ProgressLine({ ratio, color }: { ratio: number; color: string }) {
 
 function CardProgress({ item }: { item: CoproductionSummary }) {
   if (item.status === "recruiting" && !item.closed) {
-    const ratio = item.currentQuantity / item.goalQuantity;
-    const amount = (item.price * item.currentQuantity).toLocaleString("ko-KR");
+    // 목표 판정은 금액 기준이라 달성률로 막대를 채운다 (100% 넘으면 막대는 가득)
+    const { funded, goal, rate } = amountProgress(item);
 
     return (
       <View className="mt-1">
         <View className="flex-row items-end justify-between">
-          <View className="flex-row items-end gap-1">
-            <Text className="font-bold text-[15px] text-coral">{Math.round(ratio * 100)}%</Text>
-            <Text className="mb-px text-[12px] text-sub">{amount}원</Text>
-          </View>
+          <Text className="font-bold text-[15px] text-coral">{rate}%</Text>
           <Text className="mb-px font-bold text-[12px]">{item.daysLeft}일 남음</Text>
         </View>
+        <Text className="text-[12px] text-sub" numberOfLines={1}>
+          {formatWon(funded)} / {formatWon(goal)}
+        </Text>
         <View className="mt-2">
-          <ProgressLine ratio={ratio} color={colors.coral} />
+          <ProgressLine ratio={rate / 100} color={colors.coral} />
         </View>
       </View>
     );

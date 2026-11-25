@@ -17,8 +17,6 @@ export const EMPTY_FILTER_LABEL: Record<Exclude<CoproductionFilter, "all">, stri
 
 export const SORT_LABEL: Record<CoproductionSort, string> = {
   deadline: "마감 임박순",
-  newest: "최신순",
-  mostBoarded: "탑승 많은순",
 };
 
 export const BOAT_SEAT_COUNT = 12;

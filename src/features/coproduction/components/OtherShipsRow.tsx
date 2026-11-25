@@ -2,6 +2,7 @@ import { Image } from "expo-image";
 import { router } from "expo-router";
 import { Pressable, ScrollView, View } from "react-native";
 import useCoproductionsQuery from "@/features/coproduction/hooks/useCoproductionsQuery";
+import { amountProgress } from "@/features/coproduction/lib/status";
 import type { CoproductionSummary } from "@/features/coproduction/types";
 import Text from "@/shared/components/ui/Text";
 import { colors } from "@/shared/theme/colors";
@@ -27,7 +28,7 @@ function OtherShipCard({ item }: { item: CoproductionSummary }) {
           {item.title}
         </Text>
         <Text className="mt-1.5 font-medium text-[12px] text-navy">
-          {item.currentQuantity}/{item.goalQuantity}개 · 마감 D-{item.daysLeft}
+          {amountProgress(item).rate}% · 마감 D-{item.daysLeft}
         </Text>
       </View>
     </Pressable>
@@ -40,10 +41,14 @@ interface OtherShipsRowProps {
   excludeId: string;
 }
 
+// 지금 목록 응답에는 작가 ID 가 없어 그때는 작가 이름으로 고른다
+const isSameArtist = (other: CoproductionSummary, artistId: string, artistName: string) =>
+  other.artistId ? other.artistId === artistId : other.artistName === artistName;
+
 export default function OtherShipsRow({ artistId, artistName, excludeId }: OtherShipsRowProps) {
-  const { data } = useCoproductionsQuery("recruiting", "deadline");
+  const { data } = useCoproductionsQuery();
   const others = (data ?? []).filter(
-    (other) => other.artistId === artistId && other.id !== excludeId,
+    (other) => isSameArtist(other, artistId, artistName) && other.id !== excludeId,
   );
 
   if (others.length === 0) return null;
