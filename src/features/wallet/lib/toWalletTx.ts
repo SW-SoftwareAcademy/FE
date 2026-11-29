@@ -17,6 +17,10 @@ export const toWalletTx = (activity: WalletActivity, index: number): WalletTx | 
   const ticketId = activity.participationId ? String(activity.participationId) : undefined;
   const id = activity.txHash ?? `pending-${index}`;
   const status = TX_STATUS[activity.status];
+  const chain = {
+    txHash: activity.txHash ?? undefined,
+    explorerUrl: activity.explorerUrl ?? undefined,
+  };
 
   if (activity.kind === "DEPOSIT") {
     return {
@@ -28,6 +32,7 @@ export const toWalletTx = (activity: WalletActivity, index: number): WalletTx | 
       createdAt: activity.createdAt,
       ticketId,
       status,
+      ...chain,
     };
   }
   if (activity.kind === "REFUND") {
@@ -40,6 +45,7 @@ export const toWalletTx = (activity: WalletActivity, index: number): WalletTx | 
       createdAt: activity.createdAt,
       ticketId,
       status,
+      ...chain,
     };
   }
   return {
@@ -50,5 +56,6 @@ export const toWalletTx = (activity: WalletActivity, index: number): WalletTx | 
     amount: signed,
     createdAt: activity.createdAt,
     status,
+    ...chain,
   };
 };
