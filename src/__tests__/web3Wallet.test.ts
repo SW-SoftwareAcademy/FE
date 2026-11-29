@@ -1,3 +1,4 @@
+import { txDetailRows, txGuide, txStatusLabel } from "@/features/wallet/lib/txDetail";
 import { toWalletTx } from "@/features/wallet/lib/toWalletTx";
 import { describeEscrow } from "@/features/web3/lib/escrowText";
 import type { WalletActivity } from "@/features/web3/api/walletApi";
@@ -48,6 +49,8 @@ describe("지갑 거래 기록 변환", () => {
       createdAt: "2026-11-29T05:00:00Z",
       ticketId: "42",
       status: undefined,
+      txHash: "0xabc",
+      explorerUrl: "https://sepolia.basescan.org/tx/0xabc",
     });
   });
 
@@ -106,5 +109,43 @@ describe("안전결제 안내 문구", () => {
         pending: { kind: "DEPOSIT", challengeId: "c1", txHash: null },
       })?.[0],
     ).toBe("결제를 블록체인에서 확인하고 있어요");
+  });
+});
+
+describe("지갑 거래 상세", () => {
+  const refund = {
+    id: "tx-talchum",
+    kind: "refund" as const,
+    title: "탈춤 캐릭터 배지",
+    caption: "모집 실패 · 결제 미달",
+    amount: 12,
+    createdAt: "2026-11-10T18:00:00",
+  };
+
+  it("환불은 이유 · 받은 곳 · 안내를 보여 준다", () => {
+    expect(txDetailRows(refund)).toEqual([
+      { label: "내용", value: "탈춤 캐릭터 배지 환불" },
+      { label: "이유", value: "모집 실패 · 결제 미달" },
+      { label: "일시", value: "2026.11.10 18:00" },
+      { label: "받은 곳", value: "내 지갑" },
+      { label: "거래 번호", value: "TX-TALCHUM" },
+    ]);
+    expect(txGuide(refund)).toBe("따로 신청하지 않아도 결제한 금액 그대로 돌려드렸어요");
+    expect(txStatusLabel(refund)).toBe("환불 완료");
+  });
+
+  it("실제 거래는 해시를 줄여 보여 주고 처리 중이면 안내를 숨긴다", () => {
+    const pending = {
+      ...refund,
+      kind: "payment" as const,
+      amount: -9,
+      status: "pending" as const,
+      txHash: "0x8c41aaaaaaaaaaaaaaaae2f7",
+    };
+    const rows = txDetailRows(pending);
+    expect(rows.find((row) => row.label === "보낸 곳")?.value).toBe("내 지갑");
+    expect(rows.at(-1)?.value).toBe("0x8c41…e2f7");
+    expect(txGuide(pending)).toBeUndefined();
+    expect(txStatusLabel(pending)).toBe("처리 중");
   });
 });

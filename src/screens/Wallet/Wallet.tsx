@@ -5,7 +5,6 @@ import { Pressable, ScrollView, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { usdcToWon } from "@/features/coproduction/lib/boardingEstimate";
 import WalletCreateSheet from "@/features/paymentMethod/components/WalletCreateSheet";
-import useMyTickets from "@/features/ticket/hooks/useMyTickets";
 import ChargeSheet from "@/features/wallet/components/ChargeSheet";
 import WalletTxRow from "@/features/wallet/components/WalletTxRow";
 import useWalletView from "@/features/wallet/hooks/useWalletView";
@@ -72,19 +71,15 @@ function NoWallet() {
 export default function Wallet() {
   const { mockEmpty } = useLocalSearchParams<{ mockEmpty?: string }>();
   const view = useWalletView();
-  const { tickets } = useMyTickets();
   const [filter, setFilter] = useState<TxFilter>("all");
   const [chargeKey, setChargeKey] = useState(0);
   const [chargeOpen, setChargeOpen] = useState(false);
   const allTxs = mockEmpty === "1" ? [] : view.txs;
   const visible = filter === "all" ? allTxs : allTxs.filter((tx) => tx.kind === filter);
   const balance = view.balance;
-  const ticketIds = new Set(tickets.map((ticket) => ticket.id));
 
-  const openTx = (tx: WalletTx) =>
-    tx.ticketId && ticketIds.has(tx.ticketId)
-      ? () => router.push({ pathname: "/tickets/[ticketId]", params: { ticketId: tx.ticketId! } })
-      : undefined;
+  const openTx = (tx: WalletTx) => () =>
+    router.push({ pathname: "/wallet/[txId]", params: { txId: tx.id } });
 
   return (
     <SafeAreaView edges={["top", "bottom"]} className="flex-1 bg-paper">
