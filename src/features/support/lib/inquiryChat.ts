@@ -1,0 +1,87 @@
+// 1:1 문의를 대화 모양(카카오톡처럼)으로 보여 주기 위한 변환. 실시간 채팅은 아니다
+import type { SupportInquiryResponsesDetail } from "@/shared/api/generated/model";
+import { parseServerDate } from "@/shared/api/serverDate";
+
+export type InquiryCategory = "SHIPPING" | "PAYMENT" | "SETTLEMENT";
+
+export const INQUIRY_CATEGORY_LABEL: Record<InquiryCategory, string> = {
+  SHIPPING: "배송",
+  PAYMENT: "결제",
+  SETTLEMENT: "정산",
+};
+
+// 서버 제한 (Swagger): 제목 100자 · 내용 2000자
+export const INQUIRY_TITLE_MAX = 100;
+export const INQUIRY_CONTENT_MAX = 2000;
+const TITLE_PREVIEW = 30;
+
+export type ChatEntry =
+  | { type: "date"; key: string; label: string }
+  | {
+      type: "mine";
+      key: string;
+      category: string;
+      text: string;
+      time: string;
+      waiting: boolean;
+    }
+  | { type: "answer"; key: string; name: string; text: string; time: string };
+
+const pad = (value: number) => String(value).padStart(2, "0");
+
+// '오후 3:05'
+export const chatTime = (date?: Date) => {
+  if (!date) return "";
+  const hours = date.getHours();
+  return `${hours < 12 ? "오전" : "오후"} ${hours % 12 || 12}:${pad(date.getMinutes())}`;
+};
+
+// '2026년 11월 30일'
+const dateLabel = (date: Date) =>
+  `${date.getFullYear()}년 ${date.getMonth() + 1}월 ${date.getDate()}일`;
+
+const dayKey = (date: Date) => `${date.getFullYear()}-${date.getMonth()}-${date.getDate()}`;
+
+// 제목은 따로 받지 않고 내용 첫 줄로 만든다
+export const inquiryTitle = (content: string) => {
+  const firstLine = content.trim().split("\n")[0].trim();
+  const title =
+    firstLine.length > TITLE_PREVIEW ? `${firstLine.slice(0, TITLE_PREVIEW)}…` : firstLine;
+  return title.slice(0, INQUIRY_TITLE_MAX);
+};
+
+// 오래된 문의부터 위에서 아래로: 날짜 구분선 → 내 문의 → 답변
+export const toChatEntries = (details: SupportInquiryResponsesDetail[]): ChatEntry[] => {
+  const sorted = details
+    .map((detail) => ({ detail, at: parseServerDate(detail.createdAt) }))
+    .sort((a, b) => (a.at?.getTime() ?? 0) - (b.at?.getTime() ?? 0));
+
+  const entries: ChatEntry[] = [];
+  let lastDay: string | undefined;
+  for (const { detail, at } of sorted) {
+    const id = String(detail.inquiryId ?? entries.length);
+    if (at && dayKey(at) !== lastDay) {
+      lastDay = dayKey(at);
+      entries.push({ type: "date", key: `date-${lastDay}`, label: dateLabel(at) });
+    }
+    const answer = detail.answer?.content?.trim() ? detail.answer : undefined;
+    entries.push({
+      type: "mine",
+      key: `mine-${id}`,
+      category: INQUIRY_CATEGORY_LABEL[detail.category as InquiryCategory] ?? "",
+      text: detail.content ?? detail.title ?? "",
+      time: chatTime(at),
+      waiting: !answer,
+    });
+    if (answer) {
+      entries.push({
+        type: "answer",
+        key: `answer-${id}`,
+        name: "조각보 고객센터",
+        text: answer.content ?? "",
+        time: chatTime(parseServerDate(answer.answeredAt)),
+      });
+    }
+  }
+  return entries;
+};
