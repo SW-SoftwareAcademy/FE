@@ -6,6 +6,9 @@ export const env = {
   web3ApiBaseUrl: (process.env.EXPO_PUBLIC_WEB3_API_BASE_URL ?? "").replace(/\/$/, ""),
   // Circle 사용자 제어형 지갑 App ID (공개값)
   circleAppId: process.env.EXPO_PUBLIC_CIRCLE_APP_ID ?? "",
+  // Google 로그인 OAuth 클라이언트 ID (공개 식별자). Web = 서버가 ID 토큰을 검증하는 audience
+  googleWebClientId: process.env.EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID ?? "",
+  googleIosClientId: process.env.EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID ?? "",
 };
 
 // 실제 지갑(Circle · Base Sepolia 테스트넷)을 쓸 수 있는지

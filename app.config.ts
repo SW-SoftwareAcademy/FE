@@ -9,6 +9,13 @@ const hasFile = (filePath: string) => fs.existsSync(path.resolve(__dirname, file
 
 const hasFirebaseFiles = hasFile(GOOGLE_SERVICES_JSON) && hasFile(GOOGLE_SERVICE_INFO_PLIST);
 
+// Google 로그인: iOS 는 iOS 클라이언트 ID 를 뒤집은 주소 체계(com.googleusercontent.apps.…)가 필요하다
+// 클라이언트 ID 가 없으면(설정 전) 플러그인을 빼서 빌드는 그대로 된다
+const GOOGLE_IOS_CLIENT_ID = process.env.EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID?.trim() ?? "";
+const googleIosUrlScheme = GOOGLE_IOS_CLIENT_ID
+  ? `com.googleusercontent.apps.${GOOGLE_IOS_CLIENT_ID.replace(/\.apps\.googleusercontent\.com$/, "")}`
+  : "";
+
 export default ({ config }: ConfigContext): ExpoConfig => ({
   ...config,
   name: "JOGAKBO",
@@ -56,6 +63,14 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
     // Circle 지갑 SDK: iOS Podfile 저장소(연결 방식은 dynamic 유지), Android GitHub Packages 저장소(인증은 PWSDK_MAVEN_* 환경변수)
     "./plugins/withCirclePwPodSource",
     "./plugins/withCirclePwMaven",
+    ...(googleIosUrlScheme
+      ? [
+          ["@react-native-google-signin/google-signin", { iosUrlScheme: googleIosUrlScheme }] as [
+            string,
+            { iosUrlScheme: string },
+          ],
+        ]
+      : []),
     [
       "expo-splash-screen",
       {
