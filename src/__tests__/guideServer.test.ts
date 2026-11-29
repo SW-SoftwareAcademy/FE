@@ -8,6 +8,13 @@ import {
   toGuideListEntry,
   toGuideRequest,
 } from "@/features/guide/lib/guideServer";
+import {
+  barRatio,
+  evidenceLine,
+  inferredTargetNote,
+  introTabs,
+  pricingView,
+} from "@/features/guide/lib/guideResultView";
 import type { GoodsAnalysisDetail } from "@/shared/api/generated/model";
 
 // 서버는 null 을 보내지만 생성 타입에는 null 이 빠진 필드가 있어 그대로 넣어 본다
@@ -222,5 +229,53 @@ describe("조각비책 실패 안내", () => {
       }),
     ).toMatchObject({ retry: false, body: "다른 내용이 섞였어요" });
     expect(guideFailureCopy({ kind: "system", code: "AI_TIMEOUT", message: "" }).retry).toBe(true);
+  });
+});
+
+describe("조각비책 결과 문구", () => {
+  const pricing = {
+    productionCost: 8000,
+    salePrice: 20000,
+    fixedCost: 300000,
+    minProductionQuantity: 100,
+    breakEvenQuantity: 25,
+    verdict: "ENOUGH" as const,
+  };
+
+  it("손익분기는 Notion 안내 문구로, 판 제작비가 없으면 계산하지 않는다", () => {
+    const view = pricingView(pricing);
+    expect(view.rows.at(-1)).toEqual({ label: "손익분기 수량", value: "25개", bold: true });
+    expect(view.note).toContain(
+      "25개 판매 시 고정비를 회수할 수 있어요. 최소 제작 수량은 100개예요",
+    );
+    const noFixed = pricingView({
+      ...pricing,
+      fixedCost: null,
+      breakEvenQuantity: null,
+      verdict: null,
+    });
+    expect(noFixed.note).toBe("판 제작비를 넣으면 손익분기 수량을 계산해요");
+    expect(noFixed.rows.find((row) => row.label.startsWith("판 제작비"))?.value).toBe("입력 안 함");
+    expect(pricingView({ ...pricing, fixedCost: 0, breakEvenQuantity: 0 }).rows[2].value).toBe(
+      "₩0",
+    );
+    expect(pricingView({ ...pricing, verdict: "LOSS" }).warn).toBe(true);
+  });
+
+  it("근거 한 줄 · 막대 · 판매 문구 탭", () => {
+    const result = analyze(detail).result!;
+    expect(evidenceLine(result.evidence[0], result.sources)).toBe(
+      "한국 캐릭터 경험률 32.2% · 일본 전체 25.4% · 2026 해외한류실태조사(2025년 기준) 78쪽",
+    );
+    expect(barRatio(null, "%", 0)).toBe(0);
+    expect(barRatio(32.2, "%", 0)).toBeCloseTo(0.322);
+    expect(introTabs(result)).toEqual(["ja"]);
+    expect(inferredTargetNote(result)).toBeUndefined();
+    expect(
+      inferredTargetNote({
+        ...result,
+        appliedTarget: { ageGroups: ["AGE_10S", "AGE_20S"], inferred: true },
+      }),
+    ).toBe("타깃을 따로 고르지 않아 10·20대 대상으로 봤어요");
   });
 });
