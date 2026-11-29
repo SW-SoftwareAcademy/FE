@@ -11,6 +11,7 @@ import LoginGateHost from "@/features/auth/components/LoginGateHost";
 import SplashOverlay from "@/features/auth/components/SplashOverlay";
 import { clearSession } from "@/features/auth/lib/session";
 import usePushDeviceRegistration from "@/features/notification/hooks/usePushDeviceRegistration";
+import usePushNavigation from "@/features/notification/hooks/usePushNavigation";
 import ToastHost from "@/shared/components/ui/ToastHost";
 import { useSessionStore } from "@/shared/stores/sessionStore";
 import { setupForegroundNotification } from "@/shared/lib/notifications";
@@ -38,6 +39,7 @@ export default function RootLayout() {
   });
 
   usePushDeviceRegistration();
+  usePushNavigation();
 
   const pathname = usePathname();
   const [showSplash, setShowSplash] = useState(() => pathname === "/");

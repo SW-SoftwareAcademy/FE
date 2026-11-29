@@ -53,7 +53,7 @@ function Expired() {
 }
 
 export default function PasswordReset() {
-  // 메일 링크(jogakbo://auth/password/reset?token=...)로 들어온다
+  // 메일 링크(https://api.timeto.asia/auth/password/reset?token=… · Android 앱 링크)로 들어온다
   const { token } = useLocalSearchParams<{ token?: string }>();
   const [password, setPassword] = useState("");
   const [confirm, setConfirm] = useState("");

@@ -8,7 +8,9 @@ export type NotificationTargetType =
   | "ARTIST"
   | "PROPOSAL"
   | "ARTIST_APPLICATION"
-  | "SUPPORT_INQUIRY";
+  | "SUPPORT_INQUIRY"
+  | "SETTLEMENT"
+  | "PAYOUT_ACCOUNT";
 
 export interface NotificationTarget {
   type: string;
@@ -53,6 +55,10 @@ const TYPE_LABEL: Record<string, string> = {
   SURVEY_RESULT: "수요조사 결과",
   REPORT_RESULT: "신고 결과",
   SUPPORT_ANSWER: "고객센터 답변",
+  REFUND_NOTICE: "환불 안내",
+  SETTLEMENT_NOTICE: "정산 안내",
+  ACCOUNT_NOTICE: "계정 안내",
+  OPERATION_NOTICE: "운영 안내",
 };
 
 const isSameDay = (a: Date, b: Date) =>
@@ -109,7 +115,21 @@ export const notificationHref = (target?: NotificationTarget): Href | undefined 
       return { pathname: "/my-activity", params: { tab: "proposals" } };
     case "ARTIST_APPLICATION":
       return "/artist-apply/result";
+    case "SETTLEMENT":
+      return { pathname: "/artist/settlement/[settlementId]", params: { settlementId: id } };
+    case "PAYOUT_ACCOUNT":
+      return "/artist/settlement/payout";
     default:
       return undefined;
   }
+};
+
+// 푸시 data(targetType · targetId)로 갈 화면. 대상이 없거나 화면이 없으면 알림 목록
+export const pushHref = (data: Record<string, unknown>): Href => {
+  const type = typeof data.targetType === "string" ? data.targetType : undefined;
+  const id =
+    typeof data.targetId === "string" || typeof data.targetId === "number"
+      ? String(data.targetId)
+      : undefined;
+  return (type && id ? notificationHref({ type, id }) : undefined) ?? "/notifications";
 };

@@ -23,6 +23,31 @@ export const getFcmToken = async () => {
   }
 };
 
+// 푸시 data (서버: notificationId · type · targetType · targetId)
+export type PushData = Record<string, string | object | undefined>;
+
+// 푸시를 눌러 앱이 열리면 알려 준다 (꺼져 있다가 열린 경우 · 백그라운드에서 열린 경우)
+export const subscribeNotificationOpened = (listener: (data: PushData) => void) => {
+  if (!canUseMessaging) return () => {};
+
+  let unsubscribe: (() => void) | undefined;
+  let stopped = false;
+  loadMessaging()
+    .then(async ({ getMessaging, getInitialNotification, onNotificationOpenedApp }) => {
+      if (stopped) return;
+      const messaging = getMessaging();
+      unsubscribe = onNotificationOpenedApp(messaging, (message) => listener(message.data ?? {}));
+      const initial = await getInitialNotification(messaging);
+      if (!stopped && initial) listener(initial.data ?? {});
+    })
+    .catch(() => {});
+
+  return () => {
+    stopped = true;
+    unsubscribe?.();
+  };
+};
+
 // FCM 토큰이 바뀌면 알려 준다 · 반환값으로 구독을 끊는다
 export const subscribeFcmTokenRefresh = (listener: (token: string) => void) => {
   if (!canUseMessaging) return () => {};
