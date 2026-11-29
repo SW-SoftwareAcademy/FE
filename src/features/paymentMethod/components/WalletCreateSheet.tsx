@@ -4,8 +4,7 @@ import { ActivityIndicator, Pressable, View } from "react-native";
 import { usePaymentMethodStore } from "@/features/coproduction/store/paymentMethodStore";
 import { useWalletStore } from "@/features/wallet/store/walletStore";
 import { useConnectCircleWallet } from "@/features/web3/hooks/useCircleWallet";
-import { CircleSdkError } from "@/features/web3/lib/circleSdk";
-import { toApiError } from "@/shared/api/apiError";
+import { isCanceled, web3ErrorMessage } from "@/features/web3/lib/web3ErrorMessage";
 import BottomSheet from "@/shared/components/ui/BottomSheet";
 import Text from "@/shared/components/ui/Text";
 import { isWeb3Enabled } from "@/shared/lib/env";
@@ -26,14 +25,6 @@ const CIRCLE_STEPS = [
   { title: "시드 문구가 없어요", description: "따로 적어 두거나 외울 필요가 없어요" },
   { title: "테스트 네트워크 지갑이에요", description: "Base Sepolia 테스트 USDC · 실제 청구 없음" },
 ];
-
-const errorMessage = (error: unknown) => {
-  if (error instanceof CircleSdkError) return error.message;
-  const apiError = toApiError(error);
-  return apiError.isNetworkError
-    ? "네트워크 연결을 확인해 주세요"
-    : apiError.message || "지갑을 만들지 못했어요";
-};
 
 interface WalletCreateSheetProps {
   visible: boolean;
@@ -61,8 +52,8 @@ export default function WalletCreateSheet({ visible, onClose, onCreated }: Walle
         onSuccess: finish,
         onError: (error) => {
           setCreating(false);
-          if (error instanceof CircleSdkError && error.kind === "canceled") return;
-          useToastStore.getState().show(errorMessage(error));
+          if (isCanceled(error)) return;
+          useToastStore.getState().show(web3ErrorMessage(error, "지갑을 만들지 못했어요"));
         },
       });
       return;

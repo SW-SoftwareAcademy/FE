@@ -1,0 +1,166 @@
+// 뱃표 상세의 '안전결제' 영역: 체인 기준 상태 · 거래 링크 · 환불받기 / 구매확정 / 문제 신고
+// 기존 뱃표 상세의 안내 상자 · 버튼 · 시트 모양을 그대로 쓴다 (새 디자인 없음)
+import { useState } from "react";
+import { Linking, Pressable, TextInput, View } from "react-native";
+import type { EscrowStatus } from "@/features/web3/api/escrowApi";
+import {
+  useEscrowAction,
+  useEscrowStatusQuery,
+  useOpenDispute,
+} from "@/features/web3/hooks/useEscrow";
+import { describeEscrow } from "@/features/web3/lib/escrowText";
+import { isCanceled, web3ErrorMessage } from "@/features/web3/lib/web3ErrorMessage";
+import BottomSheet from "@/shared/components/ui/BottomSheet";
+import Button from "@/shared/components/ui/Button";
+import ConfirmDialog from "@/shared/components/ui/ConfirmDialog";
+import FormField, { inputClassName } from "@/shared/components/ui/FormField";
+import PhotoPicker from "@/shared/components/ui/PhotoPicker";
+import Text from "@/shared/components/ui/Text";
+import { useToastStore } from "@/shared/stores/toastStore";
+
+const EXPLORER = "https://sepolia.basescan.org/tx/";
+const MAX_PHOTOS = 5;
+const MAX_DESCRIPTION = 1000;
+
+function DisputeSheet({
+  visible,
+  pending,
+  onClose,
+  onSubmit,
+}: {
+  visible: boolean;
+  pending: boolean;
+  onClose: () => void;
+  onSubmit: (input: { description: string; photos: { uri: string }[] }) => void;
+}) {
+  const [description, setDescription] = useState("");
+  const [photos, setPhotos] = useState<string[]>([]);
+  const trimmed = description.trim();
+
+  return (
+    <BottomSheet visible={visible} onClose={onClose}>
+      <Text className="font-bold text-[18px]">문제 신고</Text>
+      <Text className="mt-1.5 text-[13px] text-sub">
+        사진과 설명은 비공개로 보관하고 블록체인에는 올리지 않아요
+      </Text>
+      <FormField label="어떤 문제인가요" className="mt-5">
+        <TextInput
+          value={description}
+          onChangeText={setDescription}
+          maxLength={MAX_DESCRIPTION}
+          multiline
+          placeholder="예) 상자가 비어 있었어요"
+          className={`${inputClassName()} h-28 py-3`}
+          textAlignVertical="top"
+        />
+      </FormField>
+      <FormField label={`사진 (최대 ${MAX_PHOTOS}장)`} className="mt-4">
+        <PhotoPicker max={MAX_PHOTOS} value={photos} onChange={setPhotos} />
+      </FormField>
+      <Button
+        label={pending ? "신고를 보내고 있어요" : "신고하기"}
+        className="mt-6"
+        disabled={!trimmed || pending}
+        onPress={() => onSubmit({ description: trimmed, photos: photos.map((uri) => ({ uri })) })}
+      />
+    </BottomSheet>
+  );
+}
+
+export default function EscrowSection({ participationId }: { participationId: number }) {
+  const { data: status } = useEscrowStatusQuery(participationId);
+  const action = useEscrowAction(participationId);
+  const dispute = useOpenDispute(participationId);
+  const [sheet, setSheet] = useState<"refund" | "receipt" | "dispute" | null>(null);
+
+  if (!status || status.state === "NONE") return null;
+  const text = describeEscrow(status);
+  if (!text) return null;
+
+  const busy = action.isPending || dispute.isPending || Boolean(status.pending);
+  const lastTx = status.transactions.at(-1);
+  const can = (next: EscrowStatus["nextActions"][number]) =>
+    !busy && status.nextActions.includes(next);
+
+  const onError = (error: unknown) => {
+    if (isCanceled(error)) return;
+    useToastStore.getState().show(web3ErrorMessage(error));
+  };
+
+  const run = (kind: "refund" | "receipt") => {
+    setSheet(null);
+    action.mutate(kind, {
+      onSuccess: () => useToastStore.getState().show("보냈어요 · 블록체인에서 확인되면 반영돼요"),
+      onError,
+    });
+  };
+
+  return (
+    <View className="mt-4">
+      <View className="rounded-xl border border-line bg-card px-4 py-3.5">
+        <Text className="font-bold text-[16px]">{text[0]}</Text>
+        <Text className="mt-1.5 text-[13px] leading-[20px]">{text[1]}</Text>
+        <Text className="mt-1.5 text-[12px] text-sub">
+          안전결제 · Base Sepolia 테스트 USDC · 실제 청구 없음
+        </Text>
+      </View>
+      {lastTx && (
+        <Pressable
+          onPress={() => Linking.openURL(`${EXPLORER}${lastTx.txHash}`)}
+          className="mt-3 self-start"
+          hitSlop={6}
+        >
+          <Text className="text-[13px] text-sub underline">블록체인 거래 보기</Text>
+        </Pressable>
+      )}
+      {(can("CLAIM_REFUND") || can("CONFIRM_RECEIPT") || can("DISPUTE")) && (
+        <View className="mt-3 flex-row gap-2">
+          {can("DISPUTE") && (
+            <Button
+              label="문제 신고"
+              variant="outline"
+              className="flex-1"
+              onPress={() => setSheet("dispute")}
+            />
+          )}
+          {can("CONFIRM_RECEIPT") && (
+            <Button label="구매확정" className="flex-1" onPress={() => setSheet("receipt")} />
+          )}
+          {can("CLAIM_REFUND") && (
+            <Button label="환불받기" className="flex-1" onPress={() => setSheet("refund")} />
+          )}
+        </View>
+      )}
+      <ConfirmDialog
+        visible={sheet === "refund"}
+        title="환불받을까요?"
+        description={"작가가 발송 기한까지 보내지 않았어요\n보관된 USDC가 내 지갑으로 돌아와요"}
+        confirmLabel="환불받기"
+        onCancel={() => setSheet(null)}
+        onConfirm={() => run("refund")}
+      />
+      <ConfirmDialog
+        visible={sheet === "receipt"}
+        title="구매확정할까요?"
+        description={"확정하면 보관된 USDC가 작가에게 정산되고\n되돌릴 수 없어요"}
+        confirmLabel="구매확정"
+        onCancel={() => setSheet(null)}
+        onConfirm={() => run("receipt")}
+      />
+      <DisputeSheet
+        visible={sheet === "dispute"}
+        pending={dispute.isPending}
+        onClose={() => setSheet(null)}
+        onSubmit={(input) =>
+          dispute.mutate(input, {
+            onSuccess: () => {
+              setSheet(null);
+              useToastStore.getState().show("신고를 보냈어요 · 확인될 때까지 정산이 멈춰요");
+            },
+            onError,
+          })
+        }
+      />
+    </View>
+  );
+}
