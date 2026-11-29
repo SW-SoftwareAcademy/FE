@@ -3,6 +3,7 @@ import { router } from "expo-router";
 import { Hammer, Sailboat } from "lucide-react-native";
 import { Pressable, View } from "react-native";
 import type { ArtistShip } from "@/features/artistProfile/types";
+import { amountProgress } from "@/features/coproduction/lib/status";
 import Text from "@/shared/components/ui/Text";
 import { formatWon } from "@/shared/lib/currency";
 import { colors } from "@/shared/theme/colors";
@@ -15,7 +16,9 @@ const STATUS_LABEL: Partial<Record<ArtistShip["status"], string>> = {
 
 export default function ShipCard({ ship }: { ship: ArtistShip }) {
   const isRecruiting = ship.status === "recruiting";
-  const progress = Math.min(1, ship.currentQuantity / ship.goalQuantity);
+  // 목표 판정은 금액 기준이라 달성률로 막대를 채운다 (100% 넘으면 막대는 가득)
+  const { funded, goal, rate } = amountProgress(ship);
+  const progress = Math.min(1, rate / 100);
   const accent = isRecruiting ? colors.coral : colors.navy;
   const Icon = isRecruiting ? Sailboat : Hammer;
   const openDetail = () =>
@@ -45,10 +48,10 @@ export default function ShipCard({ ship }: { ship: ArtistShip }) {
       </Pressable>
       <Text className="mt-3 font-bold text-[17px]">{ship.title}</Text>
       <Text className="mt-1 text-[14px]">
-        {formatWon(ship.price)} · {ship.goalQuantity}개가 모이면 출항해요
+        {formatWon(ship.price)} · 목표 금액의 {rate}%가 모였어요
       </Text>
       <Text className="mt-1 font-medium text-[14px]">
-        {ship.currentQuantity} / {ship.goalQuantity}개 · {ship.countryLabel} 배 {ship.shipCount}척
+        {formatWon(funded)} / {formatWon(goal)} · {ship.countryLabel} 배 {ship.shipCount}척
       </Text>
       <View className="mt-2 h-1.5 overflow-hidden rounded-full bg-line">
         <View
