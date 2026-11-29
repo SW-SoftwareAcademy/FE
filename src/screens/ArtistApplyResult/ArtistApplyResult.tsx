@@ -9,7 +9,6 @@ import BackHeader from "@/shared/components/layout/BackHeader";
 import Button from "@/shared/components/ui/Button";
 import QueryErrorView from "@/shared/components/ui/QueryErrorView";
 import Text from "@/shared/components/ui/Text";
-import { useToastStore } from "@/shared/stores/toastStore";
 import { colors } from "@/shared/theme/colors";
 
 function Approved() {
@@ -63,7 +62,7 @@ function Rejected({ reason, revoked = false }: { reason?: Rejection; revoked?: b
           </View>
         )}
         <Pressable
-          onPress={() => useToastStore.getState().show("고객센터는 준비 중이에요")}
+          onPress={() => router.push("/support")}
           className="mt-6 flex-row items-center gap-0.5 self-start"
         >
           <Text className="font-bold text-[13px] text-navy">고객센터에 문의하기</Text>
