@@ -4,7 +4,7 @@ import type {
   CoproductionSummary,
   ProductionStatus,
 } from "@/features/coproduction/types";
-import { MY_COUNTRY } from "@/shared/constants/country";
+import { type CountryCode, MY_COUNTRY } from "@/shared/constants/country";
 
 export const PRODUCTION_STATUSES: ProductionStatus[] = ["paid", "producing", "made", "shipped"];
 
@@ -31,8 +31,10 @@ export const publicStatusLabel = (item: ClosableItem) => {
 export const productionStep = (status: ProductionStatus) => PRODUCTION_STATUSES.indexOf(status);
 
 // 서버가 알려 준 내 나라 배송 가능 여부 (없으면 도착 나라 목록으로 판단)
-export const canShipToMe = (item: Pick<CoproductionDetail, "shippableToMe" | "arrivalCountries">) =>
-  item.shippableToMe ?? item.arrivalCountries.includes(MY_COUNTRY);
+export const canShipToMe = (
+  item: Pick<CoproductionDetail, "shippableToMe" | "arrivalCountries">,
+  myCountry: CountryCode = MY_COUNTRY,
+) => item.shippableToMe ?? item.arrivalCountries.includes(myCountry);
 
 type AmountItem = Pick<
   CoproductionSummary,

@@ -3,8 +3,9 @@ import { Bell, MapPin, Search } from "lucide-react-native";
 import { Pressable, View } from "react-native";
 import LogoIcon from "@/assets/icons/common/logo.svg";
 import Text from "@/shared/components/ui/Text";
-import { COUNTRY_LABEL, MY_COUNTRY } from "@/shared/constants/country";
+import { COUNTRY_LABEL } from "@/shared/constants/country";
 import { colors } from "@/shared/theme/colors";
+import useMyCountry from "@/shared/hooks/useMyCountry";
 
 interface MainHeaderProps {
   notificationCount?: number;
@@ -23,6 +24,7 @@ export default function MainHeader({
   onPressSearch,
   onPressNotification = () => router.push("/notifications"),
 }: MainHeaderProps) {
+  const myCountry = useMyCountry();
   return (
     <View className="h-14 flex-row items-center justify-between bg-paper px-5">
       <Pressable onPress={onPressLogo} accessibilityLabel="JOGAKBO">
@@ -36,7 +38,7 @@ export default function MainHeader({
             accessibilityLabel="배송 나라 설정"
           >
             <MapPin size={22} color={colors.ink} />
-            <Text className="font-medium text-[15px]">{COUNTRY_LABEL[MY_COUNTRY]}</Text>
+            <Text className="font-medium text-[15px]">{COUNTRY_LABEL[myCountry]}</Text>
           </Pressable>
         )}
         <Pressable onPress={onPressSearch} hitSlop={6} accessibilityLabel="검색">

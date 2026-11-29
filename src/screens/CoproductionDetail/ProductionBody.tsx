@@ -9,8 +9,9 @@ import UpdateTimeline from "@/features/coproduction/components/UpdateTimeline";
 import { PRODUCTION_LABEL, productionStep } from "@/features/coproduction/lib/status";
 import type { CoproductionDetail, ProductionStatus } from "@/features/coproduction/types";
 import Text from "@/shared/components/ui/Text";
-import { COUNTRY_LABEL, MY_COUNTRY } from "@/shared/constants/country";
+import { COUNTRY_LABEL } from "@/shared/constants/country";
 import { colors } from "@/shared/theme/colors";
+import useMyCountry from "@/shared/hooks/useMyCountry";
 
 const STAGE_ICON: Record<ProductionStatus, LucideIcon> = {
   paid: CreditCard,
@@ -27,6 +28,7 @@ export default function ProductionBody({
   stage: ProductionStatus;
 }) {
   const shipped = stage === "shipped";
+  const myCountry = useMyCountry();
   const StageIcon = STAGE_ICON[stage];
   const updates = [...(shipped && item.shipment ? [item.shipment] : []), ...(item.updates ?? [])];
   const payment = item.myPayment;
@@ -42,7 +44,7 @@ export default function ProductionBody({
               <StageIcon size={14} color={colors.ink} />
               <Text className="font-bold text-[12px]">
                 {shipped
-                  ? `${PRODUCTION_LABEL.shipped} · ${COUNTRY_LABEL[MY_COUNTRY]} 배`
+                  ? `${PRODUCTION_LABEL.shipped} · ${COUNTRY_LABEL[myCountry]} 배`
                   : PRODUCTION_LABEL[stage]}
               </Text>
             </View>

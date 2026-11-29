@@ -22,6 +22,7 @@ import useTicketQuery, {
   toServerId,
   useTicketPayment,
 } from "@/features/ticket/hooks/useTicketQuery";
+import { ticketCountryLabel } from "@/features/ticket/lib/toTicket";
 import type { Ticket } from "@/features/ticket/types";
 import type { TicketPaymentDetailsCheckoutState } from "@/shared/api/generated/model";
 import BackHeader from "@/shared/components/layout/BackHeader";
@@ -31,13 +32,10 @@ import { isWeb3Enabled } from "@/shared/lib/env";
 import ConfirmDialog from "@/shared/components/ui/ConfirmDialog";
 import Skeleton from "@/shared/components/ui/Skeleton";
 import Text from "@/shared/components/ui/Text";
-import { COUNTRY_LABEL, MY_COUNTRY } from "@/shared/constants/country";
 import { formatWon } from "@/shared/lib/currency";
 import { shareMessage } from "@/shared/lib/share";
 import { useToastStore } from "@/shared/stores/toastStore";
 import { colors } from "@/shared/theme/colors";
-
-const COUNTRY = COUNTRY_LABEL[MY_COUNTRY];
 
 // 내 결제의 환불이 실제로 끝났는지 (결제 조회 paymentStatus=REFUNDED 일 때만)
 interface EndContext {
@@ -175,6 +173,7 @@ function PaymentProgress({ ticket }: { ticket: Ticket }) {
 
 function PaymentBreakdown({ ticket }: { ticket: Ticket }) {
   const estimate = ticket.amounts;
+  const COUNTRY = ticketCountryLabel(ticket);
   if (!estimate) return null;
 
   const tier = estimate.tierQuantity ? ` (${COUNTRY} 배 ${estimate.tierQuantity}개 구간)` : "";
@@ -210,6 +209,7 @@ function PaymentBreakdown({ ticket }: { ticket: Ticket }) {
 
 function ShipmentBox({ ticket }: { ticket: Ticket }) {
   const { meta } = ticket;
+  const COUNTRY = ticketCountryLabel(ticket);
   if (!meta.carrier) return null;
 
   return (
@@ -222,6 +222,7 @@ function ShipmentBox({ ticket }: { ticket: Ticket }) {
 
 function TicketBody({ ticket }: { ticket: Ticket }) {
   const { item, status, meta } = ticket;
+  const COUNTRY = ticketCountryLabel(ticket);
   const [sheet, setSheet] = useState<"pay" | "cancel" | null>(null);
   const [sheetKey, setSheetKey] = useState(0);
   const { methods, defaultCardId } = usePaymentMethodStore();
@@ -373,7 +374,12 @@ function TicketBody({ ticket }: { ticket: Ticket }) {
           <>
             <Text className="mt-8 font-bold text-[17px]">진행 상황</Text>
             <View className="mt-3">
-              <TicketProgress status={status} itemStatus={item.status} meta={meta} />
+              <TicketProgress
+                status={status}
+                itemStatus={item.status}
+                meta={meta}
+                country={ticketCountryLabel(ticket)}
+              />
             </View>
             {status === "launched" || status === "received" ? (
               <View className="mt-5">

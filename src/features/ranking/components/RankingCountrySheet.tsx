@@ -2,8 +2,9 @@ import { Check } from "lucide-react-native";
 import { Pressable, View } from "react-native";
 import BottomSheet from "@/shared/components/ui/BottomSheet";
 import Text from "@/shared/components/ui/Text";
-import { COUNTRY_LABEL, MY_COUNTRY, type CountryCode } from "@/shared/constants/country";
+import { COUNTRY_LABEL, type CountryCode } from "@/shared/constants/country";
 import { colors } from "@/shared/theme/colors";
+import useMyCountry from "@/shared/hooks/useMyCountry";
 
 interface RankingCountrySheetProps {
   visible: boolean;
@@ -20,6 +21,7 @@ export default function RankingCountrySheet({
   onClose,
   onSelect,
 }: RankingCountrySheetProps) {
+  const myCountry = useMyCountry();
   return (
     <BottomSheet visible={visible} onClose={onClose}>
       <Text className="mb-3 font-bold text-[18px]">어느 나라 랭킹을 볼까요?</Text>
@@ -39,7 +41,7 @@ export default function RankingCountrySheet({
               <Text className={`text-[15px] ${selected ? "font-bold" : ""}`}>
                 {COUNTRY_LABEL[country]}
               </Text>
-              {country === MY_COUNTRY && (
+              {country === myCountry && (
                 <Text className="font-medium text-[12px] text-navy">현재 내 위치</Text>
               )}
             </View>

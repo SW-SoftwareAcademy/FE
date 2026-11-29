@@ -26,7 +26,7 @@ import type { Ticket } from "@/features/ticket/types";
 import BackHeader from "@/shared/components/layout/BackHeader";
 import Skeleton from "@/shared/components/ui/Skeleton";
 import Text from "@/shared/components/ui/Text";
-import { COUNTRY_LABEL, MY_COUNTRY } from "@/shared/constants/country";
+import { ticketCountryLabel } from "@/features/ticket/lib/toTicket";
 import { useToastStore } from "@/shared/stores/toastStore";
 import { colors } from "@/shared/theme/colors";
 
@@ -84,7 +84,7 @@ function ReviewForm({ ticket }: { ticket: Ticket }) {
               {item.title}
             </Text>
             <Text className="mt-0.5 text-[12px] text-sub">
-              {item.artistName} 작가 · {COUNTRY_LABEL[MY_COUNTRY]} ·{" "}
+              {item.artistName} 작가 · {ticketCountryLabel(ticket)} ·{" "}
               {meta.option ? `${meta.option} ` : ""}
               {item.myQuantity ?? 0}개
             </Text>

@@ -44,7 +44,7 @@ import Avatar from "@/shared/components/ui/Avatar";
 import ConfirmDialog from "@/shared/components/ui/ConfirmDialog";
 import Skeleton from "@/shared/components/ui/Skeleton";
 import Text from "@/shared/components/ui/Text";
-import { COUNTRY_LABEL, MY_COUNTRY } from "@/shared/constants/country";
+import { COUNTRY_LABEL, type CountryCode } from "@/shared/constants/country";
 import { shareMessage } from "@/shared/lib/share";
 import { useSessionStore } from "@/shared/stores/sessionStore";
 import { useToastStore } from "@/shared/stores/toastStore";
@@ -53,6 +53,7 @@ import ClosedBody from "@/screens/CoproductionDetail/ClosedBody";
 import PaymentExpiredBody from "@/screens/CoproductionDetail/PaymentExpiredBody";
 import PaymentPendingBody from "@/screens/CoproductionDetail/PaymentPendingBody";
 import ProductionBody from "@/screens/CoproductionDetail/ProductionBody";
+import useMyCountry from "@/shared/hooks/useMyCountry";
 
 type SheetKind = "boarding" | "waitlist" | "login" | "cancelBoarding" | "cancelWaitlist";
 
@@ -69,8 +70,8 @@ interface CtaActions {
   share: () => void;
 }
 
-function getCta(item: Detail, actions: CtaActions): Cta {
-  if (!canShipToMe(item)) {
+function getCta(item: Detail, actions: CtaActions, myCountry: CountryCode): Cta {
+  if (!canShipToMe(item, myCountry)) {
     return {
       label: "굿즈 제안하기",
       active: true,
@@ -118,21 +119,26 @@ function BottomBar({ item, isGuest }: { item: Detail; isGuest: boolean }) {
   const [sheetKey, setSheetKey] = useState(0);
   const isLoggedIn = useSessionStore((state) => state.isLoggedIn) && !isGuest;
   const cancel = useCancelTicket();
-  const blocked = !canShipToMe(item);
+  const myCountry = useMyCountry();
+  const blocked = !canShipToMe(item, myCountry);
   const closeSheet = () => setSheet(null);
   const share = () => shareMessage(`JOGAKBO 공동제작 · ${item.title} 같이 타요`);
 
-  const cta = getCta(item, {
-    open: (next) => {
-      if (!isLoggedIn) {
-        setSheet("login");
-        return;
-      }
-      setSheetKey((prev) => prev + 1);
-      setSheet(next);
+  const cta = getCta(
+    item,
+    {
+      open: (next) => {
+        if (!isLoggedIn) {
+          setSheet("login");
+          return;
+        }
+        setSheetKey((prev) => prev + 1);
+        setSheet(next);
+      },
+      share,
     },
-    share,
-  });
+    myCountry,
+  );
   const showIcons = !blocked && !cta.cancel && !cta.withShare;
 
   const showResult = (result: BoardingResponse) => {
@@ -180,7 +186,7 @@ function BottomBar({ item, isGuest }: { item: Detail; isGuest: boolean }) {
     >
       {blocked && (
         <Text className="pt-3 text-center text-[13px]">
-          우리 나라({COUNTRY_LABEL[MY_COUNTRY]})는 아직 갈 수 없어요 · 도착 가능:{" "}
+          우리 나라({COUNTRY_LABEL[myCountry]})는 아직 갈 수 없어요 · 도착 가능:{" "}
           {item.arrivalCountries.map((code) => COUNTRY_LABEL[code]).join(" · ")}
         </Text>
       )}

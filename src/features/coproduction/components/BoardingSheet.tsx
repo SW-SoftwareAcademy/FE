@@ -13,10 +13,11 @@ import type {
 } from "@/features/coproduction/types";
 import BottomSheet from "@/shared/components/ui/BottomSheet";
 import Text from "@/shared/components/ui/Text";
-import { COUNTRY_LABEL, MY_COUNTRY } from "@/shared/constants/country";
+import { COUNTRY_LABEL } from "@/shared/constants/country";
 import { formatWon } from "@/shared/lib/currency";
 import { useNotificationStore } from "@/shared/stores/notificationStore";
 import { colors } from "@/shared/theme/colors";
+import useMyCountry from "@/shared/hooks/useMyCountry";
 
 export interface BoardingInput {
   quantity: number;
@@ -148,7 +149,8 @@ export default function BoardingSheet({
   const { methods, defaultCardId } = usePaymentMethodStore();
   const [chosenId, setChosenId] = useState<PaymentMethodId>();
   const notificationEnabled = useNotificationStore((state) => state.enabled);
-  const myCountry = item.shippingCountries.find((country) => country.isMine)?.code ?? MY_COUNTRY;
+  const memberCountry = useMyCountry();
+  const myCountry = item.shippingCountries.find((country) => country.isMine)?.code ?? memberCountry;
   const estimate = estimateBoarding(item, myCountry, quantity, !isWaitlist);
   // 서버 견적이 오면 그 금액을, 오기 전·실패 시에는 화면 계산값을 보여 준다
   const { data: quote } = useBoardingQuote(item.id, quantity, visible);

@@ -27,11 +27,11 @@ import BackHeader from "@/shared/components/layout/BackHeader";
 import ConfirmDialog from "@/shared/components/ui/ConfirmDialog";
 import Skeleton from "@/shared/components/ui/Skeleton";
 import Text from "@/shared/components/ui/Text";
-import { MY_COUNTRY } from "@/shared/constants/country";
 import { formatWon } from "@/shared/lib/currency";
 import { isWeb3Enabled } from "@/shared/lib/env";
 import { useToastStore } from "@/shared/stores/toastStore";
 import { colors } from "@/shared/theme/colors";
+import useMyCountry from "@/shared/hooks/useMyCountry";
 
 function Row({ label, value, bold }: { label: string; value: string; bold?: boolean }) {
   return (
@@ -60,6 +60,7 @@ const FAUCET_GUIDE = "테스트 USDC는 faucet.circle.com 에서 Base Sepolia로
 
 function PayBody({ detail, ticketId }: { detail: CoproductionDetail; ticketId?: string }) {
   const item = detail;
+  const myCountry = useMyCountry();
   const mockWallet = usePaymentMethodStore((state) =>
     state.methods.find((method) => method.kind === "usdc"),
   );
@@ -110,7 +111,7 @@ function PayBody({ detail, ticketId }: { detail: CoproductionDetail; ticketId?: 
     setSheet("passkey");
   };
   const quantity = item.myQuantity ?? 0;
-  const estimate = estimateBoarding(item, MY_COUNTRY, quantity, false);
+  const estimate = estimateBoarding(item, myCountry, quantity, false);
 
   if (!estimate || !item.boardingNumber || !wallet) {
     return (

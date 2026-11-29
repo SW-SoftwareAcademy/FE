@@ -40,7 +40,7 @@ export default function Signup() {
     portfolioUrl: "",
     files: [],
   });
-  const [country, setCountry] = useState<string>(MY_COUNTRY === "ALL" ? "JP" : MY_COUNTRY);
+  const [country, setCountry] = useState<string>(MY_COUNTRY);
   const [age, setAge] = useState<AgeGroup>();
   const [nickname, setNickname] = useState("");
   const [checkedNickname, setCheckedNickname] = useState<string>();

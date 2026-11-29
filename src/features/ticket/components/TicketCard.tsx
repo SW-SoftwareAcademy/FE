@@ -5,7 +5,7 @@ import { toApproxUsd } from "@/features/coproduction/lib/boardingEstimate";
 import TicketStamp from "@/features/ticket/components/TicketStamp";
 import type { Ticket, TicketStatus } from "@/features/ticket/types";
 import Text from "@/shared/components/ui/Text";
-import { COUNTRY_LABEL, MY_COUNTRY } from "@/shared/constants/country";
+import { ticketCountryLabel } from "@/features/ticket/lib/toTicket";
 import { formatWon } from "@/shared/lib/currency";
 import { colors } from "@/shared/theme/colors";
 
@@ -19,8 +19,9 @@ const formatMonthDay = (date?: string) => {
   return `${month}월 ${day}일`;
 };
 
-const getInfo = ({ status, item, meta, paymentAmount }: Ticket) => {
-  const country = COUNTRY_LABEL[MY_COUNTRY];
+const getInfo = (ticket: Ticket) => {
+  const { status, item, meta, paymentAmount } = ticket;
+  const country = ticketCountryLabel(ticket);
   const quantity = item.myQuantity ?? 0;
 
   if (status === "paymentDue") {
