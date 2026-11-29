@@ -134,4 +134,22 @@ describe("toAppNotification", () => {
     expect(notificationHref({ type: "SUPPORT_INQUIRY", id: "1" })).toBeUndefined();
     expect(notificationHref(undefined)).toBeUndefined();
   });
+
+  it("출항 알림은 내 뱃표로 간다", () => {
+    const item = toAppNotification(
+      {
+        notificationId: 9004,
+        type: "PROJECT_DEPARTED",
+        target: { type: "PARTICIPATION", id: 1020 },
+        createdAt: "2026-11-26T20:00:00",
+      },
+      now,
+    );
+
+    expect(item.category).toBe("출항");
+    expect(notificationHref(item.target)).toEqual({
+      pathname: "/tickets/[ticketId]",
+      params: { ticketId: "1020" },
+    });
+  });
 });
