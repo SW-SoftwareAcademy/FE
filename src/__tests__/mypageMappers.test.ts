@@ -1,6 +1,14 @@
 import { toMyProposal, toMySurveyResponse } from "@/features/mypage/lib/toMyActivity";
-import { toMyProfile } from "@/features/mypage/lib/toMyProfile";
+import { countryLabel, toMyProfile } from "@/features/mypage/lib/toMyProfile";
 import { notificationHref, toAppNotification } from "@/features/notification/lib/toAppNotification";
+
+describe("회원 나라 표시", () => {
+  it("배송 국가 외에 한국(KR)도 이름으로 보여 준다", () => {
+    expect(countryLabel("JP")).toBe("일본");
+    expect(countryLabel("KR")).toBe("한국");
+    expect(countryLabel("FR")).toBe("FR");
+  });
+});
 
 describe("toMyProfile", () => {
   it("내 정보 응답을 화면 값으로 바꾼다", () => {

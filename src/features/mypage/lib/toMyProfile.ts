@@ -20,8 +20,11 @@ export const toLanguage = (value?: string) =>
 export const toCurrency = (value?: string) =>
   CURRENCIES.find(({ code }) => code === value)?.code ?? "KRW";
 
+// 회원 나라에는 배송 국가 외에 한국(KR)도 올 수 있다 (지원 국가 목록에 추가됨, 배송은 안 됨)
+const MEMBER_ONLY_LABEL: Record<string, string> = { KR: "한국" };
+
 export const countryLabel = (code?: string) =>
-  code ? (COUNTRY_LABEL[code as CountryCode] ?? code) : "";
+  code ? (COUNTRY_LABEL[code as CountryCode] ?? MEMBER_ONLY_LABEL[code] ?? code) : "";
 
 const joinedLabel = (value?: string) => {
   const date = parseServerDate(value);

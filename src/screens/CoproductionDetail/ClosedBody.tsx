@@ -73,6 +73,8 @@ function FailedBody({ item }: { item: CoproductionDetail }) {
   const toggleFollow = useFollowStore((state) => state.toggleFollow);
   const unpaid = item.closed === "unpaid";
   const refundAmount = item.myRefundAmount ?? item.myPayment?.amount ?? 0;
+  // 환불 상태가 없으면(예전 응답) 기존처럼 완료로 본다
+  const refunded = !item.refundStatus || item.refundStatus === "COMPLETED";
   // 목표 미달은 금액 기준으로 판정한다
   const amount = amountProgress(item);
   const hasAmount = item.goalAmount !== undefined;
@@ -111,12 +113,19 @@ function FailedBody({ item }: { item: CoproductionDetail }) {
               <Text className="font-bold text-[15px] leading-[22px]">
                 결제한 금액 {formatWon(refundAmount)}({toApproxUsd(refundAmount)}
                 )은
-                {"\n"}자동으로 돌려드렸어요
+                {/* 실제 환불이 끝나기 전에는 '돌려드렸어요'라고 하지 않는다 */}
+                {"\n"}
+                {refunded ? "자동으로 돌려드렸어요" : "돌려드리고 있어요 · 끝나면 알려드려요"}
               </Text>
-              <Pressable onPress={showWalletToast} className="mt-1 flex-row items-center self-end">
-                <Text className="text-[13px] text-navy">지갑에서 확인</Text>
-                <ChevronRight size={14} color="#3F4A7C" />
-              </Pressable>
+              {refunded && (
+                <Pressable
+                  onPress={showWalletToast}
+                  className="mt-1 flex-row items-center self-end"
+                >
+                  <Text className="text-[13px] text-navy">지갑에서 확인</Text>
+                  <ChevronRight size={14} color="#3F4A7C" />
+                </Pressable>
+              )}
             </View>
           </View>
         )}
