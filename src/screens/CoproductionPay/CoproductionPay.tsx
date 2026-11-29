@@ -12,17 +12,24 @@ import {
 } from "@/features/coproduction/lib/boardingEstimate";
 import { usePaymentMethodStore } from "@/features/coproduction/store/paymentMethodStore";
 import type { CoproductionDetail } from "@/features/coproduction/types";
+import WalletCreateSheet from "@/features/paymentMethod/components/WalletCreateSheet";
 import { useCancelTicket } from "@/features/ticket/hooks/useTicketMutations";
 import { toServerId } from "@/features/ticket/hooks/useTicketQuery";
 import ChargeSheet from "@/features/wallet/components/ChargeSheet";
 import { CHARGE_MIN } from "@/features/wallet/constants";
 import { useWalletStore } from "@/features/wallet/store/walletStore";
+import { useCircleBalanceQuery, useCircleWalletQuery } from "@/features/web3/hooks/useCircleWallet";
+import { usePayWithEscrow } from "@/features/web3/hooks/useEscrow";
+import { unitsToDisplayNumber } from "@/features/web3/lib/usdcUnits";
+import { isCanceled, web3ErrorMessage } from "@/features/web3/lib/web3ErrorMessage";
+import { useCircleSessionStore } from "@/features/web3/store/circleSessionStore";
 import BackHeader from "@/shared/components/layout/BackHeader";
 import ConfirmDialog from "@/shared/components/ui/ConfirmDialog";
 import Skeleton from "@/shared/components/ui/Skeleton";
 import Text from "@/shared/components/ui/Text";
 import { MY_COUNTRY } from "@/shared/constants/country";
 import { formatWon } from "@/shared/lib/currency";
+import { isWeb3Enabled } from "@/shared/lib/env";
 import { useToastStore } from "@/shared/stores/toastStore";
 import { colors } from "@/shared/theme/colors";
 
@@ -49,14 +56,59 @@ const payWithUsdcMock = (item: CoproductionDetail, amount: number, ticketId?: st
   router.back();
 };
 
+const FAUCET_GUIDE = "테스트 USDC는 faucet.circle.com 에서 Base Sepolia로 받을 수 있어요";
+
 function PayBody({ detail, ticketId }: { detail: CoproductionDetail; ticketId?: string }) {
   const item = detail;
-  const wallet = usePaymentMethodStore((state) =>
+  const mockWallet = usePaymentMethodStore((state) =>
     state.methods.find((method) => method.kind === "usdc"),
   );
-  const [sheet, setSheet] = useState<"passkey" | "cancel" | "charge" | null>(null);
+  const [sheet, setSheet] = useState<"passkey" | "cancel" | "charge" | "connect" | null>(null);
   const cancel = useCancelTicket();
   const participationId = toServerId(ticketId ?? item.participationId);
+  // 실제 지갑(Circle) 안전결제: 지갑 로그인 후 서버 금액으로 예치, 완료는 체인 이벤트로 확인
+  const connected = useCircleSessionStore((state) => Boolean(state.userToken));
+  const circleWallet = useCircleWalletQuery().data;
+  const circleBalance = useCircleBalanceQuery().data;
+  const payEscrow = usePayWithEscrow(participationId ?? 0);
+  const live = isWeb3Enabled;
+  const liveBalance = circleBalance ? unitsToDisplayNumber(circleBalance.amount) : 0;
+  const wallet = live
+    ? {
+        label: "USDC 지갑",
+        balance: liveBalance,
+        balanceLabel: connected ? `${liveBalance.toFixed(2)} USDC` : "지갑 연결 필요",
+      }
+    : mockWallet;
+  const gasEmpty = live && circleBalance?.gasAmount === "0";
+
+  const payLive = () => {
+    if (participationId === undefined || payEscrow.isPending) return;
+    payEscrow.mutate(undefined, {
+      onSuccess: () => {
+        useToastStore.getState().show("결제를 보냈어요 · 블록체인에서 확인되면 뱃표에 반영돼요");
+        router.back();
+      },
+      onError: (error) => {
+        if (isCanceled(error)) return;
+        useToastStore.getState().show(web3ErrorMessage(error, "결제하지 못했어요"));
+      },
+    });
+  };
+
+  const onPrimary = () => {
+    if (live && (!connected || !circleWallet)) return setSheet("connect");
+    if (shortfall > 0) {
+      if (live) return useToastStore.getState().show(FAUCET_GUIDE);
+      return setSheet("charge");
+    }
+    if (gasEmpty) {
+      return useToastStore
+        .getState()
+        .show("가스비용 테스트 ETH가 없어요 · Base Sepolia 테스트 ETH를 받은 뒤 결제해 주세요");
+    }
+    setSheet("passkey");
+  };
   const quantity = item.myQuantity ?? 0;
   const estimate = estimateBoarding(item, MY_COUNTRY, quantity, false);
 
@@ -145,13 +197,18 @@ function PayBody({ detail, ticketId }: { detail: CoproductionDetail; ticketId?: 
         }}
       >
         <Pressable
-          onPress={() => setSheet(shortfall > 0 ? "charge" : "passkey")}
+          onPress={onPrimary}
+          disabled={payEscrow.isPending}
           className="h-[52px] items-center justify-center rounded-[10px] bg-navy"
         >
           <Text className="font-bold text-[16px] text-white">
-            {shortfall > 0
-              ? `USDC 충전하기 · ${shortfall.toFixed(2)} USDC 부족`
-              : `USDC로 결제하기 · ${formatWon(estimate.total)}`}
+            {payEscrow.isPending
+              ? "결제를 보내고 있어요"
+              : live && !connected
+                ? "지갑 연결하고 결제하기"
+                : shortfall > 0
+                  ? `${live ? "테스트 USDC 받기" : "USDC 충전하기"} · ${shortfall.toFixed(2)} USDC 부족`
+                  : `USDC로 결제하기 · ${formatWon(estimate.total)}`}
           </Text>
         </Pressable>
         <Pressable
@@ -166,12 +223,15 @@ function PayBody({ detail, ticketId }: { detail: CoproductionDetail; ticketId?: 
         visible={sheet === "passkey"}
         title={item.title}
         amount={estimate.total}
+        mode={live ? "circle" : "passkey"}
         onClose={() => setSheet(null)}
         onApprove={() => {
           setSheet(null);
-          payWithUsdcMock(item, estimate.total, participationId?.toString());
+          if (live) payLive();
+          else payWithUsdcMock(item, estimate.total, participationId?.toString());
         }}
       />
+      {live && <WalletCreateSheet visible={sheet === "connect"} onClose={() => setSheet(null)} />}
       {sheet === "charge" && (
         <ChargeSheet visible suggestedAmount={suggestedCharge} onClose={() => setSheet(null)} />
       )}

@@ -25,7 +25,9 @@ import useTicketQuery, {
 import type { Ticket } from "@/features/ticket/types";
 import type { TicketPaymentDetailsCheckoutState } from "@/shared/api/generated/model";
 import BackHeader from "@/shared/components/layout/BackHeader";
+import EscrowSection from "@/features/web3/components/EscrowSection";
 import Button from "@/shared/components/ui/Button";
+import { isWeb3Enabled } from "@/shared/lib/env";
 import ConfirmDialog from "@/shared/components/ui/ConfirmDialog";
 import Skeleton from "@/shared/components/ui/Skeleton";
 import Text from "@/shared/components/ui/Text";
@@ -366,6 +368,7 @@ function TicketBody({ ticket }: { ticket: Ticket }) {
             <InfoBox title={ended[0]} body={ended[1]} />
           </View>
         )}
+        {isWeb3Enabled && <EscrowSection participationId={Number(ticket.id)} />}
         {showProgress && (
           <>
             <Text className="mt-8 font-bold text-[17px]">진행 상황</Text>

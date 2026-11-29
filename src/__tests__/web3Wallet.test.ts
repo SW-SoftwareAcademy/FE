@@ -1,4 +1,5 @@
 import { toWalletTx } from "@/features/wallet/lib/toWalletTx";
+import { describeEscrow } from "@/features/web3/lib/escrowText";
 import type { WalletActivity } from "@/features/web3/api/walletApi";
 import { formatUnits, parseUnits, unitsToDisplayNumber } from "@/features/web3/lib/usdcUnits";
 
@@ -73,5 +74,37 @@ describe("지갑 거래 기록 변환", () => {
   it("구매확정 · 신고처럼 잔액이 안 바뀌는 거래는 지갑 기록에서 뺀다", () => {
     expect(toWalletTx(activity({ kind: "RELEASE", direction: "NONE" }), 0)).toBeNull();
     expect(toWalletTx(activity({ kind: "DISPUTE", direction: "NONE" }), 0)).toBeNull();
+  });
+});
+
+describe("안전결제 안내 문구", () => {
+  const base = {
+    orderId: "0x1",
+    amount: "12500000",
+    shipDeadline: "2026-12-31T14:59:59.000Z",
+    pending: null,
+    transactions: [],
+    nextActions: [],
+  };
+
+  it("상태별 문구와 금액 · 발송 기한", () => {
+    expect(describeEscrow({ ...base, state: "FUNDED" })).toEqual([
+      "안전결제로 보관 중이에요",
+      "12.5 USDC · 작가가 12월 31일까지 발송하지 않으면 환불받을 수 있어요",
+    ]);
+    expect(describeEscrow({ ...base, state: "REFUNDED" })?.[1]).toBe(
+      "12.5 USDC가 내 지갑으로 돌아왔어요",
+    );
+    expect(describeEscrow({ ...base, state: "NONE" })).toBeNull();
+  });
+
+  it("체인 확인 전이면 처리 중 문구가 먼저", () => {
+    expect(
+      describeEscrow({
+        ...base,
+        state: "CREATED",
+        pending: { kind: "DEPOSIT", challengeId: "c1", txHash: null },
+      })?.[0],
+    ).toBe("결제를 블록체인에서 확인하고 있어요");
   });
 });
