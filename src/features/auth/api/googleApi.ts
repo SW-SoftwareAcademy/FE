@@ -1,6 +1,14 @@
+import {
+  GoogleSignin,
+  isErrorWithCode,
+  isSuccessResponse,
+  statusCodes,
+} from "@react-native-google-signin/google-signin";
+import { Platform } from "react-native";
 import { saveSession } from "@/features/auth/lib/session";
 import { toApiError } from "@/shared/api/apiError";
 import { cancelGoogleSignup, googleLogin } from "@/shared/api/generated/auth/auth";
+import { env } from "@/shared/lib/env";
 import type { SessionUser } from "@/shared/stores/sessionStore";
 
 // googleLogin 응답 status (Notion 명세: LOGIN_SUCCESS 면 session, SIGNUP_REQUIRED 면 email·signupToken)
@@ -11,19 +19,49 @@ const EMAIL_ACCOUNT_EXISTS = "AUTH409_03";
 // 정지·탈퇴 계정
 const ACCOUNT_UNAVAILABLE = "AUTH403_01";
 
-// TODO: Google 로그인 SDK 연동 전이라 ID 토큰(credential)을 받을 수 없다.
-// SDK·클라이언트 ID 가 정해지면 여기서 Google ID 토큰을 돌려준다 (취소하면 undefined)
-export const getGoogleCredential = async (): Promise<string | undefined> => undefined;
+let configured = false;
+
+// Google 로그인 SDK 로 ID 토큰(credential)을 받는다 (취소하면 undefined)
+// webClientId(=서버가 검증하는 audience) 를 넣어야 서버로 보낼 ID 토큰이 나온다
+export const getGoogleCredential = async (): Promise<string | undefined> => {
+  if (!env.googleWebClientId) throw new Error("Google 로그인 설정(클라이언트 ID)이 없어요");
+  if (!configured) {
+    GoogleSignin.configure({
+      webClientId: env.googleWebClientId,
+      iosClientId: env.googleIosClientId || undefined,
+    });
+    configured = true;
+  }
+
+  try {
+    if (Platform.OS === "android") {
+      await GoogleSignin.hasPlayServices({ showPlayServicesUpdateDialog: true });
+    }
+    const response = await GoogleSignin.signIn();
+    if (!isSuccessResponse(response)) return undefined; // 사용자가 닫음
+    return response.data.idToken ?? undefined;
+  } catch (error) {
+    if (isErrorWithCode(error) && error.code === statusCodes.IN_PROGRESS) return undefined;
+    throw error;
+  }
+};
 
 export type GoogleResult =
   | { ok: true; user: SessionUser }
   | { ok: false; reason: "signup"; signupToken: string; email: string }
   | { ok: false; reason: "emailAccount" }
+  | { ok: false; reason: "cancelled" }
   | { ok: false; reason: "failed"; message?: string };
 
 export const signInWithGoogle = async (): Promise<GoogleResult> => {
-  const credential = await getGoogleCredential();
-  if (!credential) return { ok: false, reason: "failed" };
+  let credential: string | undefined;
+  try {
+    credential = await getGoogleCredential();
+  } catch {
+    // Play 서비스 없음 · 설정 오류 · 네트워크 → G05 공통 문구
+    return { ok: false, reason: "failed" };
+  }
+  if (!credential) return { ok: false, reason: "cancelled" };
 
   try {
     const result = await googleLogin({ credential });

@@ -9,6 +9,7 @@
     "@portone/react-native-sdk": "^0.8.0",
     "@react-native-firebase/app": "^27.1.1",
     "@react-native-firebase/messaging": "^27.1.1",
+    "@react-native-google-signin/google-signin": "14.0.1",
     "@shopify/flash-list": "2.3.2",
     "@tanstack/react-query": "^5.107.1",
     "axios": "^1.21.1",

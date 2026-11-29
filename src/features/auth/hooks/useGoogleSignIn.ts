@@ -25,6 +25,8 @@ export default function useGoogleSignIn() {
       });
       return;
     }
+    // 사용자가 Google 창을 닫았으면 아무 안내도 하지 않는다
+    if (result.reason === "cancelled") return;
     if (result.reason === "emailAccount") {
       useToastStore.getState().show("이메일로 가입한 계정이에요.\n이메일로 로그인해 주세요");
       return;
