@@ -1,3 +1,4 @@
+import { toPolicyTerms } from "@/features/settings/lib/policyTerms";
 import { toProfileRequest } from "@/features/mypage/lib/profileRequest";
 import { toMyProposal, toMySurveyResponse } from "@/features/mypage/lib/toMyActivity";
 import { countryLabel, toMyProfile } from "@/features/mypage/lib/toMyProfile";
@@ -172,5 +173,22 @@ describe("프로필 편집 저장 요청", () => {
     await expect(
       toProfileRequest({ ...saved, photo: "file:///new.jpg" }, saved, upload),
     ).resolves.toEqual({ profileImageFileId: 77 });
+  });
+});
+
+describe("약관 및 정책 목록", () => {
+  it("본문이 있는 볼 수 있는 약관만 보여 준다", () => {
+    expect(
+      toPolicyTerms([
+        { termsId: "SERVICE_TERMS", title: "서비스 이용약관", canView: true, content: "본문" },
+        {
+          termsId: "AGE_OVER14",
+          title: "만 14세 이상입니다",
+          canView: false,
+          content: null as never,
+        },
+        { termsId: "EMPTY", title: "빈 약관", canView: true, content: " " },
+      ]),
+    ).toEqual([{ id: "SERVICE_TERMS", title: "서비스 이용약관", body: "본문" }]);
   });
 });
