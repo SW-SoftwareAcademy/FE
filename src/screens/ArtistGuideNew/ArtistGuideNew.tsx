@@ -6,15 +6,34 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { GOODS_TYPE_LABEL } from "@/features/artist/constants";
 import type { GoodsType } from "@/features/artist/types";
 import { onlyDigits, withComma } from "@/features/artistSurvey/lib/surveyForm";
-import { emptyGuideInput, isGuideInputReady } from "@/features/guide/lib/guideResult";
-import { useGuideRecord, useGuideStore } from "@/features/guide/store/guideStore";
-import type { GuideInput, GuideRecord } from "@/features/guide/types";
+import GuideLoadSheet from "@/features/guide/components/GuideLoadSheet";
+import {
+  AGE_GROUP_LABEL,
+  AGE_GROUPS,
+  CONCEPT_MAX,
+  CONTENT_GENRES,
+  GENDER_LABEL,
+  GENRE_LABEL,
+  GENRE_MAX,
+  type GuideAgeGroup,
+  type TargetGender,
+  WORK_DESCRIPTION_MAX,
+  WORK_TITLE_MAX,
+} from "@/features/guide/constants";
+import {
+  fetchGuideAnalysis,
+  useGuideAnalysis,
+  useRunGuide,
+  useSaveGuide,
+} from "@/features/guide/hooks/useGuideApi";
+import { emptyGuideDraft, isGuideDraftReady, pricingError } from "@/features/guide/lib/guideServer";
+import type { GuideAnalysis, GuideDraft, GuideListEntry } from "@/features/guide/types";
 import GuideLoadingCard from "@/features/shipRegister/components/GuideLoadingCard";
-import GuidePlanSheet from "@/features/shipRegister/components/GuidePlanSheet";
-import { ARRIVAL_COUNTRIES, GUIDE_LOADING_MS } from "@/features/shipRegister/constants";
+import { ARRIVAL_COUNTRIES } from "@/features/shipRegister/constants";
 import type { ArrivalCountry } from "@/features/shipRegister/types";
 import { useReceivedProposal } from "@/features/studio/hooks/useReceivedProposals";
 import type { ReceivedProposal } from "@/features/studio/types";
+import { getApiErrorMessage, toApiError } from "@/shared/api/apiError";
 import BackHeader, { goBack } from "@/shared/components/layout/BackHeader";
 import Button from "@/shared/components/ui/Button";
 import Chip from "@/shared/components/ui/Chip";
@@ -23,96 +42,178 @@ import Text from "@/shared/components/ui/Text";
 import { COUNTRY_LABEL } from "@/shared/constants/country";
 import { useToastStore } from "@/shared/stores/toastStore";
 import { colors } from "@/shared/theme/colors";
-import type { ImageAsset } from "@/shared/types/image";
 
-type GuideParams = { planId?: string; proposalId?: string; fail?: string };
+type GuideParams = { planId?: string; proposalId?: string; copyFrom?: string };
 
-// 제안에서 시작하면 제안 내용을 받은 뒤 폼을 채운다
+const toast = (message: string) => useToastStore.getState().show(message);
+
+// 이어 쓰기(planId) · 다시 분석(copyFrom, 입력만 복사해 새 기획) · 제안에서 시작(proposalId)
 export default function ArtistGuideNew() {
   const params = useLocalSearchParams<GuideParams>();
-  const existing = useGuideRecord(params.planId);
-  const proposalId = params.proposalId ?? existing?.proposalId;
-  const { data, isPending } = useReceivedProposal(proposalId);
+  const existing = useGuideAnalysis(params.planId);
+  const copied = useGuideAnalysis(params.copyFrom);
+  const proposalQuery = useReceivedProposal(params.proposalId);
 
-  if (proposalId && isPending) return <SafeAreaView className="flex-1 bg-paper" />;
-  return <GuideNewForm params={params} proposal={data?.proposal} />;
+  const waiting =
+    (params.planId && existing.isPending) ||
+    (params.copyFrom && copied.isPending) ||
+    (params.proposalId && proposalQuery.isPending);
+  if (waiting) return <SafeAreaView className="flex-1 bg-paper" />;
+
+  return (
+    <GuideNewForm
+      existing={existing.data}
+      copied={copied.data}
+      proposal={proposalQuery.data?.proposal}
+    />
+  );
 }
 
+const initialDraft = (
+  existing?: GuideAnalysis,
+  copied?: GuideAnalysis,
+  proposal?: ReceivedProposal,
+): GuideDraft => {
+  if (existing) return existing.draft;
+  if (copied) return copied.draft;
+  if (proposal) {
+    return {
+      ...emptyGuideDraft(),
+      artworkTitle: proposal.artworkTitle,
+      description: proposal.message,
+      goodsType: proposal.goodsType,
+      proposalId: Number(proposal.id) || undefined,
+    };
+  }
+  return emptyGuideDraft();
+};
+
+const hasPricing = (draft: GuideDraft) =>
+  Boolean(draft.cost || draft.price || draft.minQuantity || draft.fixedCost);
+
 function GuideNewForm({
-  params,
+  existing,
+  copied,
   proposal,
 }: {
-  params: GuideParams;
-  proposal: ReceivedProposal | undefined;
+  existing?: GuideAnalysis;
+  copied?: GuideAnalysis;
+  proposal?: ReceivedProposal;
 }) {
-  const existing = useGuideRecord(params.planId);
-  const saveDraft = useGuideStore((state) => state.saveDraft);
-  const showToast = useToastStore((state) => state.show);
-
-  const [planId] = useState(() => params.planId ?? `plan-${Date.now()}`);
-  const [initial] = useState<GuideInput>(() => {
-    if (existing) return existing.input;
-    if (proposal) {
-      return {
-        ...emptyGuideInput(),
-        artworkTitle: proposal.artworkTitle,
-        description: proposal.message,
-        goodsType: proposal.goodsType,
-      };
-    }
-    return emptyGuideInput();
-  });
-  const [input, setInput] = useState<GuideInput>(initial);
-  const [priceOpen, setPriceOpen] = useState(
-    Boolean(initial.cost || initial.price || initial.minQuantity),
+  const save = useSaveGuide();
+  const run = useRunGuide();
+  // 서버 기획 id · version (처음 저장하면 생긴다)
+  const [planId, setPlanId] = useState(existing?.id);
+  const [version, setVersion] = useState(existing?.version ?? 0);
+  const [initial, setInitial] = useState<GuideDraft>(() =>
+    initialDraft(existing, copied, proposal),
   );
+  const [draft, setDraft] = useState<GuideDraft>(initial);
+  const [priceOpen, setPriceOpen] = useState(hasPricing(initial));
+  const [showErrors, setShowErrors] = useState(false);
   const [loadOpen, setLoadOpen] = useState(false);
-  const [loadedImage, setLoadedImage] = useState<ImageAsset | undefined>();
   const [loading, setLoading] = useState(false);
 
-  const update = (patch: Partial<GuideInput>) => setInput((prev) => ({ ...prev, ...patch }));
-  const dirty = JSON.stringify(input) !== JSON.stringify(initial);
-  const ready = isGuideInputReady(input);
+  const update = (patch: Partial<GuideDraft>) => setDraft((prev) => ({ ...prev, ...patch }));
+  const dirty = JSON.stringify(draft) !== JSON.stringify(initial);
+  const ready = isGuideDraftReady(draft);
+  const priceError = pricingError(draft);
+  const busy = save.isPending || run.isPending;
   const proposalBadge = proposal ? "제안에서 가져옴" : undefined;
+
+  const toggle = <T,>(list: T[], value: T, max?: number): T[] | null => {
+    if (list.includes(value)) return list.filter((item) => item !== value);
+    if (max !== undefined && list.length >= max) return null;
+    return [...list, value];
+  };
 
   const toggleCountry = (code: ArrivalCountry) =>
     update({
-      countries: input.countries.includes(code)
-        ? input.countries.filter((item) => item !== code)
-        : ARRIVAL_COUNTRIES.filter((item) => item === code || input.countries.includes(item)),
+      countries: draft.countries.includes(code)
+        ? draft.countries.filter((item) => item !== code)
+        : ARRIVAL_COUNTRIES.filter((item) => item === code || draft.countries.includes(item)),
     });
 
-  const onBack = () => {
-    if (dirty) {
-      saveDraft(planId, input, { proposalId: proposal?.id, image: loadedImage ?? proposal?.image });
-      showToast("작성 중으로 저장했어요 · 조각비책에서 이어 쓸 수 있어요");
+  const toggleGenre = (genre: GuideDraft["genres"][number]) => {
+    const next = toggle(draft.genres, genre, GENRE_MAX);
+    if (next) update({ genres: next });
+    else toast(`장르는 ${GENRE_MAX}개까지 고를 수 있어요`);
+  };
+
+  const toggleAge = (age: GuideAgeGroup) => {
+    const next = toggle(draft.ageGroups, age);
+    if (next) update({ ageGroups: AGE_GROUPS.filter((item) => next.includes(item)) });
+  };
+
+  // 저장 (A15 · A16). 버전이 바뀌었으면(409) 최신 버전을 읽어 두고 입력은 그대로 둔다
+  const persist = async () => {
+    try {
+      const saved = await save.mutateAsync({ id: planId, version, draft });
+      setPlanId(saved.id);
+      setVersion(saved.version);
+      setInitial(draft);
+      return saved;
+    } catch (error) {
+      const apiError = toApiError(error);
+      if (apiError.status === 409 && planId) {
+        const latest = await fetchGuideAnalysis(planId).catch(() => undefined);
+        if (latest) setVersion(latest.version);
+        toast("다른 곳에서 먼저 고친 내용이 있어요 · 지금 입력은 그대로 두었으니 다시 눌러 주세요");
+        return undefined;
+      }
+      toast(getApiErrorMessage(error, "기획을 저장하지 못했어요"));
+      return undefined;
+    }
+  };
+
+  const onBack = async () => {
+    if (dirty && !busy) {
+      const saved = await persist();
+      if (saved) toast("작성 중으로 저장했어요 · 조각비책에서 이어 쓸 수 있어요");
     }
     goBack();
   };
 
-  const onLoad = (record: GuideRecord) => {
+  const onLoad = async (entry: GuideListEntry) => {
     setLoadOpen(false);
     setLoading(true);
-    setTimeout(() => {
-      setInput(record.input);
-      setLoadedImage(record.image);
-      setPriceOpen(Boolean(record.input.cost || record.input.price || record.input.minQuantity));
+    try {
+      const loaded = await fetchGuideAnalysis(entry.id);
+      // 불러온 입력은 지금 기획에 채운다 (불러온 기획 자체는 바꾸지 않는다)
+      setDraft({ ...loaded.draft, proposalId: draft.proposalId ?? loaded.draft.proposalId });
+      setPriceOpen(hasPricing(loaded.draft));
+    } catch (error) {
+      toast(getApiErrorMessage(error, "기획을 불러오지 못했어요"));
+    } finally {
       setLoading(false);
-    }, GUIDE_LOADING_MS);
+    }
   };
 
-  const onSubmit = () => {
-    saveDraft(planId, input, { proposalId: proposal?.id, image: loadedImage ?? proposal?.image });
-    router.replace({
-      pathname: "/artist/plan/[planId]/analyzing",
-      params: params.fail ? { planId, fail: params.fail } : { planId },
-    });
+  const onSubmit = async () => {
+    if (!ready || priceError) {
+      setShowErrors(true);
+      if (priceError) setPriceOpen(true);
+      return;
+    }
+    const saved = await persist();
+    if (!saved) return;
+    try {
+      const started = await run.mutateAsync({ id: saved.id, version: saved.version });
+      router.replace({
+        pathname: "/artist/plan/[planId]/analyzing",
+        params: { planId: saved.id, poll: String(started.pollSeconds) },
+      });
+    } catch (error) {
+      toast(getApiErrorMessage(error, "분석을 시작하지 못했어요"));
+    }
   };
+
+  const required = (filled: boolean) => (showErrors && !filled ? "입력해 주세요" : undefined);
 
   return (
     <SafeAreaView edges={["top", "bottom"]} className="flex-1 bg-paper">
       <BackHeader
-        title="새 기획"
+        title={existing ? "기획 이어 쓰기" : "새 기획"}
         onBack={onBack}
         right={
           <Pressable
@@ -141,56 +242,128 @@ function GuideNewForm({
             </Text>
           </View>
         )}
+        {existing?.status === "failed" && (
+          <View className="mt-4 rounded-xl bg-[#FBEAE6] px-4 py-3">
+            <Text className="text-[13px] leading-[19px]">
+              {existing.failure?.message || "지난 분석을 완료하지 못했어요"}
+            </Text>
+          </View>
+        )}
 
-        <FormSection title="작품명" badge={proposalBadge}>
+        <FormSection
+          title="작품명"
+          badge={proposalBadge}
+          error={required(Boolean(draft.artworkTitle.trim()))}
+        >
           <FormInput
-            value={input.artworkTitle}
-            onChangeText={(artworkTitle) => update({ artworkTitle })}
+            value={draft.artworkTitle}
+            onChangeText={(value) => update({ artworkTitle: value.slice(0, WORK_TITLE_MAX) })}
             placeholder="예: 달토끼"
             accessibilityLabel="작품명"
           />
         </FormSection>
 
-        <FormSection title="작품 설명" badge={proposalBadge}>
+        <FormSection
+          title="작품 설명"
+          badge={proposalBadge}
+          error={required(Boolean(draft.description.trim()))}
+        >
           <FormInput
-            value={input.description}
-            onChangeText={(description) => update({ description })}
+            value={draft.description}
+            onChangeText={(value) => update({ description: value.slice(0, WORK_DESCRIPTION_MAX) })}
             placeholder="어떤 작품인지 한두 문장으로"
             multiline
             accessibilityLabel="작품 설명"
           />
         </FormSection>
 
-        <FormSection title="만들 굿즈" badge={proposalBadge}>
+        <FormSection
+          title="만들 굿즈"
+          badge={proposalBadge}
+          error={required(Boolean(draft.goodsType))}
+        >
           <View className="flex-row flex-wrap gap-2">
             {(Object.keys(GOODS_TYPE_LABEL) as GoodsType[]).map((type) => (
               <Chip
                 key={type}
                 label={GOODS_TYPE_LABEL[type]}
-                selected={input.goodsType === type}
+                selected={draft.goodsType === type}
                 onPress={() => update({ goodsType: type })}
               />
             ))}
           </View>
         </FormSection>
 
-        <FormSection title="콘셉트">
+        <FormSection
+          title="작품 장르"
+          note={`최대 ${GENRE_MAX}개`}
+          error={required(draft.genres.length > 0)}
+        >
+          <View className="flex-row flex-wrap gap-2">
+            {CONTENT_GENRES.map((genre) => (
+              <Chip
+                key={genre}
+                label={GENRE_LABEL[genre]}
+                selected={draft.genres.includes(genre)}
+                onPress={() => toggleGenre(genre)}
+              />
+            ))}
+          </View>
+        </FormSection>
+
+        <FormSection title="콘셉트" error={required(Boolean(draft.concept.trim()))}>
           <FormInput
-            value={input.concept}
-            onChangeText={(concept) => update({ concept })}
+            value={draft.concept}
+            onChangeText={(value) => update({ concept: value.slice(0, CONCEPT_MAX) })}
             placeholder="예: 귀엽고 전통적인 분위기"
             accessibilityLabel="콘셉트"
           />
         </FormSection>
 
-        <FormSection title="판매 희망 나라">
+        <FormSection title="판매 희망 나라" error={required(draft.countries.length > 0)}>
           <View className="flex-row flex-wrap gap-2">
             {ARRIVAL_COUNTRIES.map((code) => (
               <Chip
                 key={code}
                 label={COUNTRY_LABEL[code]}
-                selected={input.countries.includes(code)}
+                selected={draft.countries.includes(code)}
                 onPress={() => toggleCountry(code)}
+              />
+            ))}
+          </View>
+        </FormSection>
+
+        <FormSection
+          title="타깃 나이대"
+          required={false}
+          note="선택"
+          hint="비워 두면 작품 설명을 보고 짐작해서 분석해요"
+        >
+          <View className="flex-row flex-wrap gap-2">
+            {AGE_GROUPS.map((age) => (
+              <Chip
+                key={age}
+                label={AGE_GROUP_LABEL[age]}
+                selected={draft.ageGroups.includes(age)}
+                onPress={() => toggleAge(age)}
+              />
+            ))}
+          </View>
+        </FormSection>
+
+        <FormSection title="타깃 성별" required={false} note="선택">
+          <View className="flex-row flex-wrap gap-2">
+            <Chip
+              label="무관"
+              selected={!draft.gender}
+              onPress={() => update({ gender: undefined })}
+            />
+            {(Object.keys(GENDER_LABEL) as TargetGender[]).map((gender) => (
+              <Chip
+                key={gender}
+                label={GENDER_LABEL[gender]}
+                selected={draft.gender === gender}
+                onPress={() => update({ gender })}
               />
             ))}
           </View>
@@ -219,7 +392,7 @@ function GuideNewForm({
           <>
             <FormSection title="제작 원가 (개당)" required={false}>
               <FormInput
-                value={withComma(input.cost)}
+                value={withComma(draft.cost)}
                 onChangeText={(value) => update({ cost: onlyDigits(value) })}
                 placeholder="예: 5,000"
                 prefix="₩"
@@ -229,7 +402,7 @@ function GuideNewForm({
             </FormSection>
             <FormSection title="판매 가격 (개당)" required={false}>
               <FormInput
-                value={withComma(input.price)}
+                value={withComma(draft.price)}
                 onChangeText={(value) => update({ price: onlyDigits(value) })}
                 placeholder="예: 12,000"
                 prefix="₩"
@@ -239,7 +412,7 @@ function GuideNewForm({
             </FormSection>
             <FormSection title="최소 제작 수량" required={false}>
               <FormInput
-                value={input.minQuantity}
+                value={draft.minQuantity}
                 onChangeText={(value) => update({ minQuantity: onlyDigits(value) })}
                 placeholder="예: 30"
                 suffix="개"
@@ -247,26 +420,44 @@ function GuideNewForm({
                 accessibilityLabel="최소 제작 수량"
               />
             </FormSection>
+            <FormSection
+              title="판 제작비 (한 번)"
+              required={false}
+              note="선택"
+              hint="판 · 금형처럼 한 번만 드는 비용이에요 · 없으면 0, 모르면 비워 두세요"
+              error={showErrors ? priceError : undefined}
+            >
+              <FormInput
+                value={withComma(draft.fixedCost)}
+                onChangeText={(value) => update({ fixedCost: onlyDigits(value) })}
+                placeholder="예: 150,000"
+                prefix="₩"
+                numeric
+                accessibilityLabel="판 제작비"
+              />
+            </FormSection>
           </>
         )}
       </ScrollView>
 
       <View className="px-5 pb-3 pt-2">
-        <Button label="비책 받기" disabled={!ready} onPress={onSubmit} />
+        <Button
+          label={busy ? "비책을 요청하고 있어요" : "비책 받기"}
+          disabled={busy}
+          onPress={onSubmit}
+        />
       </View>
 
-      <GuidePlanSheet
+      <GuideLoadSheet
         visible={loadOpen}
-        title="지난 기획 불러오기"
-        description="고르면 입력칸이 채워져요 · 고쳐서 다시 받을 수 있어요"
-        showRegistered={false}
+        excludeId={planId}
         onClose={() => setLoadOpen(false)}
         onSelect={onLoad}
       />
       <GuideLoadingCard
         visible={loading}
         title="지난 기획 불러오는 중이에요"
-        description={"작품명 · 설명 · 굿즈 · 나라를\n채우고 있어요"}
+        description={"작품명 · 설명 · 굿즈 · 장르 · 나라를\n채우고 있어요"}
       />
     </SafeAreaView>
   );

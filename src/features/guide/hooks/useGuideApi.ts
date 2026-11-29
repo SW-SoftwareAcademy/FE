@@ -8,6 +8,7 @@ import {
 import type { GuideDraft, GuideStatus } from "@/features/guide/types";
 import {
   createGoodsAnalysis,
+  getGetGoodsAnalysisQueryOptions,
   runGoodsAnalysis,
   updateGoodsAnalysis,
   useGetGoodsAnalysis,
@@ -15,7 +16,7 @@ import {
 } from "@/shared/api/generated/goods-analysis/goods-analysis";
 import type { GetMyGoodsAnalysesStatus, GoodsAnalysisPatch } from "@/shared/api/generated/model";
 import { DEFAULT_PAGE_SIZE, flattenPages, pageInfiniteOptions } from "@/shared/api/pagination";
-import { invalidateApi } from "@/shared/api/queryClient";
+import { invalidateApi, queryClient } from "@/shared/api/queryClient";
 
 const GUIDE_PATHS = ["/api/v1/goods-analyses", "/api/v1/artists/me/goods-analyses"];
 const refreshGuides = () => invalidateApi(...GUIDE_PATHS);
@@ -40,6 +41,15 @@ export function useGuideAnalysis(id?: string, pollSeconds = DEFAULT_POLL_SECONDS
     },
   });
 }
+
+// 화면 밖에서 최신 상세를 한 번 읽는다 (불러오기 · 버전 충돌 뒤 최신 버전 확인)
+export const fetchGuideAnalysis = async (id: string) =>
+  toGuideAnalysis(
+    await queryClient.fetchQuery({
+      ...getGetGoodsAnalysisQueryOptions(Number(id)),
+      staleTime: 0,
+    }),
+  );
 
 const FILTER_STATUS: Partial<Record<GuideStatus, GetMyGoodsAnalysesStatus>> = {
   draft: "DRAFT",
