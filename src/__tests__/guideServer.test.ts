@@ -1,5 +1,6 @@
 import {
   emptyGuideDraft,
+  guideFailureCopy,
   filledGuideFields,
   isGuideDraftReady,
   pricingError,
@@ -199,5 +200,27 @@ describe("조각비책 서버 변환", () => {
       filledCount: 6,
       updatedAt: "11월 30일",
     });
+  });
+});
+
+describe("조각비책 실패 안내", () => {
+  it("입력 거절은 다시 시도를 숨기고 사유별 문구", () => {
+    expect(
+      guideFailureCopy({
+        kind: "input",
+        code: "INPUT_REJECTED",
+        reason: "OUT_OF_SCOPE",
+        message: "",
+      }),
+    ).toMatchObject({ retry: false, body: "지금 기획에는 적용할 수 있는 공공데이터가 부족해요" });
+    expect(
+      guideFailureCopy({
+        kind: "input",
+        code: "INPUT_REJECTED",
+        reason: "UNSAFE",
+        message: "다른 내용이 섞였어요",
+      }),
+    ).toMatchObject({ retry: false, body: "다른 내용이 섞였어요" });
+    expect(guideFailureCopy({ kind: "system", code: "AI_TIMEOUT", message: "" }).retry).toBe(true);
   });
 });

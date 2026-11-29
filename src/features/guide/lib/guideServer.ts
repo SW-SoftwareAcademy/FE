@@ -379,3 +379,33 @@ export const toGuideListEntry = (item: GoodsAnalysisListItem): GuideListEntry =>
   projectId: item.projectId ?? undefined,
   updatedAt: formatGuideDate(item.updatedAt),
 });
+
+// 실패 안내 (K4a). 입력 거절은 '입력 고치기'만, 시스템 실패는 '다시 시도'도 연다
+export const guideFailureCopy = (failure?: GuideFailure) => {
+  if (!failure || failure.kind === "system") {
+    return {
+      title: "분석을 완료하지 못했어요",
+      body: "입력한 내용은 그대로 있어요 · 잠시 뒤 다시 시도해 주세요",
+      retry: true,
+    };
+  }
+  if (failure.reason === "OUT_OF_SCOPE") {
+    return {
+      title: "한국 문화·콘텐츠와 연결된 기획을 알려 주세요",
+      body: "지금 기획에는 적용할 수 있는 공공데이터가 부족해요",
+      retry: false,
+    };
+  }
+  if (failure.reason === "INSUFFICIENT_DETAILS") {
+    return {
+      title: "기획을 조금 더 자세히 알려 주세요",
+      body: "작품의 소재 · 모양 · 이야기를 보충하면 분석할 수 있어요",
+      retry: false,
+    };
+  }
+  return {
+    title: "기획 내용을 확인해 주세요",
+    body: failure.message || "굿즈 기획과 관련된 내용만 적어 주세요",
+    retry: false,
+  };
+};
