@@ -59,6 +59,8 @@ const TYPE_LABEL: Record<string, string> = {
   SETTLEMENT_NOTICE: "정산 안내",
   ACCOUNT_NOTICE: "계정 안내",
   OPERATION_NOTICE: "운영 안내",
+  // 제작 완료 = 출항 (대상은 내 뱃표)
+  PROJECT_DEPARTED: "출항",
 };
 
 const isSameDay = (a: Date, b: Date) =>

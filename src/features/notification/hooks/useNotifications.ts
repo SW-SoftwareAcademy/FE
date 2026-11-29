@@ -1,5 +1,7 @@
 import { toAppNotification } from "@/features/notification/lib/toAppNotification";
 import {
+  useDeleteAllNotifications,
+  useDeleteNotification,
   useGetNotificationsInfinite,
   useReadNotifications,
 } from "@/shared/api/generated/notification/notification";
@@ -32,3 +34,12 @@ export default function useNotifications() {
 // 읽음 처리 후 목록·미읽음 수를 다시 불러온다
 export const useMarkNotificationsRead = () =>
   useReadNotifications({ mutation: { onSuccess: () => invalidateApi("/api/v1/notifications") } });
+
+// 알림 삭제 (서버는 숨김 처리) 후 목록·미읽음 수를 다시 불러온다
+export const useDeleteNotificationItem = () =>
+  useDeleteNotification({ mutation: { onSuccess: () => invalidateApi("/api/v1/notifications") } });
+
+export const useClearNotifications = () =>
+  useDeleteAllNotifications({
+    mutation: { onSuccess: () => invalidateApi("/api/v1/notifications") },
+  });
