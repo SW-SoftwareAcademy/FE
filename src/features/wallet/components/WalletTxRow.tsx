@@ -43,7 +43,13 @@ export default function WalletTxRow({ tx, onPress }: WalletTxRowProps) {
         >
           {formatSignedUsdc(tx.amount)}
         </Text>
-        <Text className="mt-0.5 font-medium text-[12px] text-sub">{TX_STATUS[tx.kind]}</Text>
+        <Text className="mt-0.5 font-medium text-[12px] text-sub">
+          {tx.status === "pending"
+            ? "처리 중"
+            : tx.status === "failed"
+              ? "실패"
+              : TX_STATUS[tx.kind]}
+        </Text>
       </View>
     </Pressable>
   );
