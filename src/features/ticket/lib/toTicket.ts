@@ -1,3 +1,4 @@
+import { COUNTRY_LABEL, MY_COUNTRY, toCountryCode } from "@/shared/constants/country";
 import type { ClosedReason, CoproductionStatus } from "@/features/coproduction/types";
 import {
   toDaysLeft,
@@ -143,6 +144,7 @@ export const toTicket = (source: Item): Ticket | null => {
 
   return {
     id: String(source.participationId),
+    country: source.countryCode ? toCountryCode(source.countryCode) : undefined,
     status,
     item: {
       ...item,
@@ -185,6 +187,7 @@ export const toTicketDetail = (source: TicketDetails): Ticket | null => {
 
   return {
     id: String(source.participationId),
+    country: source.countryCode ? toCountryCode(source.countryCode) : undefined,
     status,
     item: {
       ...toTicketItem(source.project, source),
@@ -215,3 +218,7 @@ export const toTicketDetail = (source: TicketDetails): Ticket | null => {
       : undefined,
   };
 };
+
+// 뱃표 도착 나라 이름 (서버 값이 없으면 기본 나라)
+export const ticketCountryLabel = (ticket: Pick<Ticket, "country">) =>
+  COUNTRY_LABEL[ticket.country ?? MY_COUNTRY];

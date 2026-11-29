@@ -2,7 +2,6 @@ import { View } from "react-native";
 import type { CoproductionStatus } from "@/features/coproduction/types";
 import type { TicketMeta, TicketStatus, TicketStepKey } from "@/features/ticket/types";
 import Text from "@/shared/components/ui/Text";
-import { COUNTRY_LABEL, MY_COUNTRY } from "@/shared/constants/country";
 
 const STEP_KEYS: TicketStepKey[] = [
   "boarded",
@@ -23,8 +22,7 @@ const CURRENT_STEP: Partial<Record<TicketStatus, TicketStepKey>> = {
   launched: "delivering",
 };
 
-const getLabel = (key: TicketStepKey) => {
-  const country = COUNTRY_LABEL[MY_COUNTRY];
+const getLabel = (key: TicketStepKey, country: string) => {
   const labels: Record<TicketStepKey, string> = {
     boarded: "탑승",
     goal: "목표 달성",
@@ -50,9 +48,11 @@ interface TicketProgressProps {
   status: TicketStatus;
   itemStatus: CoproductionStatus;
   meta: TicketMeta;
+  // 뱃표 도착 나라 이름 (발송 · 물류센터 단계 문구)
+  country: string;
 }
 
-export default function TicketProgress({ status, itemStatus, meta }: TicketProgressProps) {
+export default function TicketProgress({ status, itemStatus, meta, country }: TicketProgressProps) {
   const currentKey =
     meta.currentStep ??
     (status === "awaitingLaunch" ? AWAITING_STEP[itemStatus] : CURRENT_STEP[status]);
@@ -97,7 +97,7 @@ export default function TicketProgress({ status, itemStatus, meta }: TicketProgr
                   current ? "font-bold text-navy" : done ? "text-ink" : "text-sub"
                 }`}
               >
-                {getLabel(key)}
+                {getLabel(key, country)}
               </Text>
               {current && (
                 <View className="ml-2 rounded bg-[#E3E6F0] px-1.5 py-0.5">

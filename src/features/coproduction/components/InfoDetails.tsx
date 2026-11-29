@@ -2,16 +2,17 @@ import { View } from "react-native";
 import { amountProgress } from "@/features/coproduction/lib/status";
 import type { CoproductionDetail } from "@/features/coproduction/types";
 import Text from "@/shared/components/ui/Text";
-import { MY_COUNTRY } from "@/shared/constants/country";
 import { formatWon } from "@/shared/lib/currency";
+import useMyCountry from "@/shared/hooks/useMyCountry";
 
 export function ShippingDetail({ item }: { item: CoproductionDetail }) {
+  const myCountry = useMyCountry();
   return (
     <View>
       <Text className="text-[13px] leading-[20px] text-sub">{item.shippingDescription}</Text>
       <View className="mt-3 gap-1">
         {item.shippingCountries.map((country) => {
-          const mine = country.isMine ?? country.code === MY_COUNTRY;
+          const mine = country.isMine ?? country.code === myCountry;
           const myQuantity = item.myQuantity ?? 0;
 
           return (

@@ -15,9 +15,10 @@ import { getApiErrorMessage } from "@/shared/api/apiError";
 import BackHeader from "@/shared/components/layout/BackHeader";
 import Chip from "@/shared/components/ui/Chip";
 import Text from "@/shared/components/ui/Text";
-import { COUNTRY_LABEL, MY_COUNTRY, type CountryCode } from "@/shared/constants/country";
+import { COUNTRY_LABEL, type CountryCode } from "@/shared/constants/country";
 import { TAB_BAR_HEIGHT } from "@/shared/constants/layout";
 import { colors } from "@/shared/theme/colors";
+import useMyCountry from "@/shared/hooks/useMyCountry";
 
 type RankingTab = "artists" | "coproductions";
 
@@ -81,7 +82,8 @@ function ListMessage({ text, onRetry }: { text: string; onRetry?: () => void }) 
 
 export default function ArtistRanking() {
   const [tab, setTab] = useState<RankingTab>("artists");
-  const [country, setCountry] = useState<CountryCode>(MY_COUNTRY);
+  const myCountry = useMyCountry();
+  const [country, setCountry] = useState<CountryCode>(myCountry);
   const [rankingType, setRankingType] = useState<ArtistRankingType>("followerGrowth");
   const [period, setPeriod] = useState<CoproductionRankingPeriod>("realtime");
   const [countryOpen, setCountryOpen] = useState(false);

@@ -3,8 +3,9 @@ import type { ReactNode } from "react";
 import { View } from "react-native";
 import type { CoproductionDetail } from "@/features/coproduction/types";
 import Text from "@/shared/components/ui/Text";
-import { COUNTRY_LABEL, MY_COUNTRY } from "@/shared/constants/country";
+import { COUNTRY_LABEL } from "@/shared/constants/country";
 import { colors } from "@/shared/theme/colors";
+import useMyCountry from "@/shared/hooks/useMyCountry";
 
 interface PaymentItemSummaryProps {
   item: CoproductionDetail;
@@ -12,6 +13,7 @@ interface PaymentItemSummaryProps {
 }
 
 export default function PaymentItemSummary({ item, status }: PaymentItemSummaryProps) {
+  const myCountry = useMyCountry();
   return (
     <View className="flex-row items-center gap-3">
       <Image
@@ -22,7 +24,7 @@ export default function PaymentItemSummary({ item, status }: PaymentItemSummaryP
       <View className="flex-1">
         <Text className="font-bold text-[16px]">{item.title}</Text>
         <Text className="mt-0.5 text-[12px] text-sub">
-          {item.artistName} 작가 · {COUNTRY_LABEL[MY_COUNTRY]} · {item.myQuantity ?? 0}개
+          {item.artistName} 작가 · {COUNTRY_LABEL[myCountry]} · {item.myQuantity ?? 0}개
         </Text>
         <View className="mt-1 flex-row">{status}</View>
       </View>

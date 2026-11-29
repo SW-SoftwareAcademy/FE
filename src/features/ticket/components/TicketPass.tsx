@@ -3,7 +3,7 @@ import { StyleSheet, View } from "react-native";
 import TicketStamp from "@/features/ticket/components/TicketStamp";
 import type { Ticket } from "@/features/ticket/types";
 import Text from "@/shared/components/ui/Text";
-import { COUNTRY_LABEL, MY_COUNTRY } from "@/shared/constants/country";
+import { ticketCountryLabel } from "@/features/ticket/lib/toTicket";
 import { colors } from "@/shared/theme/colors";
 
 const NOTCH = 16;
@@ -40,7 +40,7 @@ export default function TicketPass({ ticket }: { ticket: Ticket }) {
           <View className="flex-1">
             <Text className="text-[12px] text-sub">도착 나라 · 수량</Text>
             <Text className="mt-1 font-bold text-[14px]" numberOfLines={1}>
-              {COUNTRY_LABEL[MY_COUNTRY]} · {quantityLabel}
+              {ticketCountryLabel(ticket)} · {quantityLabel}
             </Text>
           </View>
         </View>

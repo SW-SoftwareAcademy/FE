@@ -22,15 +22,16 @@ import Button from "@/shared/components/ui/Button";
 import SearchInput from "@/shared/components/ui/SearchInput";
 import SectionHeader from "@/shared/components/ui/SectionHeader";
 import Text from "@/shared/components/ui/Text";
-import { MY_COUNTRY } from "@/shared/constants/country";
 import { TAB_BAR_HEIGHT } from "@/shared/constants/layout";
 import { useToastStore } from "@/shared/stores/toastStore";
 import { colors } from "@/shared/theme/colors";
+import useMyCountry from "@/shared/hooks/useMyCountry";
 
 const searchEmptyRabbit = require("@/assets/images/main/explore/search-empty-rabbit.webp");
 
 function ExploreHome() {
-  const ranking = useArtistRankingQuery("followerGrowth", MY_COUNTRY);
+  const myCountry = useMyCountry();
+  const ranking = useArtistRankingQuery("followerGrowth", myCountry);
   const upcoming = useUpcomingArtistsQuery();
   const preview = useArtistsQuery({ filter: EMPTY_ARTIST_FILTER, sort: "recommended" }, 3);
 

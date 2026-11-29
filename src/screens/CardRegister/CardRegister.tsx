@@ -31,6 +31,7 @@ import Text from "@/shared/components/ui/Text";
 import { COUNTRY_LABEL, MY_COUNTRY } from "@/shared/constants/country";
 import { useToastStore } from "@/shared/stores/toastStore";
 import { colors, fonts } from "@/shared/theme/colors";
+import useMyCountry from "@/shared/hooks/useMyCountry";
 
 const VERIFY_DELAY = 900;
 const PLACEHOLDER = "#A29A83";
@@ -41,13 +42,14 @@ const DEFAULT_VALUES: CardFormValues = {
   expiry: "",
   cvc: "",
   holder: "",
-  country: MY_COUNTRY === "ALL" ? "JP" : MY_COUNTRY,
+  country: MY_COUNTRY,
   postalCode: "",
 };
 
 const inputStyle = { fontFamily: fonts.regular };
 
 export default function CardRegister() {
+  const myCountry = useMyCountry();
   const [countryOpen, setCountryOpen] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const addCard = usePaymentMethodStore((state) => state.addCard);
@@ -57,7 +59,7 @@ export default function CardRegister() {
     formState: { isValid },
   } = useForm<CardFormValues>({
     resolver: zodResolver(cardSchema),
-    defaultValues: DEFAULT_VALUES,
+    defaultValues: { ...DEFAULT_VALUES, country: myCountry },
     mode: "onTouched",
   });
 

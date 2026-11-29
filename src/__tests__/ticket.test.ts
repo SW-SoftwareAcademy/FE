@@ -1,7 +1,8 @@
+import { toCountryCode } from "@/shared/constants/country";
 import { type Address, buyerName } from "@/features/address/lib/address";
 import { formatCharge } from "@/features/ticket/lib/cardCharge";
 import { toDotDate, toMonthDay, toRemainingLabel } from "@/features/ticket/lib/ticketDate";
-import { toTicket, toTicketDetail } from "@/features/ticket/lib/toTicket";
+import { ticketCountryLabel, toTicket, toTicketDetail } from "@/features/ticket/lib/toTicket";
 
 const project = {
   projectId: 7,
@@ -119,5 +120,20 @@ describe("결제창 구매자 실명", () => {
     expect(buyerName([address(" "), address("Sato Ken")], "조각팬")).toBe("Sato Ken");
     expect(buyerName([], "조각팬")).toBe("조각팬");
     expect(buyerName(undefined, "조각팬")).toBe("조각팬");
+  });
+});
+
+describe("회원 · 뱃표 나라", () => {
+  it("서버 나라 코드를 앱 나라로, 모르는 값은 기본 나라", () => {
+    expect(toCountryCode("US")).toBe("US");
+    expect(toCountryCode("PH")).toBe("PH");
+    expect(toCountryCode("ALL")).toBe("JP");
+    expect(toCountryCode("KR")).toBe("JP");
+    expect(toCountryCode(undefined)).toBe("JP");
+  });
+
+  it("뱃표는 자기 도착 나라 이름을 쓴다", () => {
+    expect(ticketCountryLabel({ country: "US" })).toBe("미국");
+    expect(ticketCountryLabel({})).toBe("일본");
   });
 });

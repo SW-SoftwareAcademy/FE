@@ -21,11 +21,11 @@ import { useCancelTicket } from "@/features/ticket/hooks/useTicketMutations";
 import { toServerId } from "@/features/ticket/hooks/useTicketQuery";
 import ConfirmDialog from "@/shared/components/ui/ConfirmDialog";
 import Text from "@/shared/components/ui/Text";
-import { MY_COUNTRY } from "@/shared/constants/country";
 import { formatWon } from "@/shared/lib/currency";
 import { shareMessage } from "@/shared/lib/share";
 import { useToastStore } from "@/shared/stores/toastStore";
 import { colors } from "@/shared/theme/colors";
+import useMyCountry from "@/shared/hooks/useMyCountry";
 
 const PASSENGER = require("@/assets/images/made/detail/boat/passenger-1.webp");
 
@@ -55,7 +55,8 @@ export default function PaymentPendingBody({
   const participationId = toServerId(item.participationId);
   const payment = item.myPayment;
   const quantity = item.myQuantity ?? 0;
-  const amount = estimateBoarding(item, MY_COUNTRY, quantity, false)?.total ?? 0;
+  const myCountry = useMyCountry();
+  const amount = estimateBoarding(item, myCountry, quantity, false)?.total ?? 0;
   const cardFailed = cardFailedParam && !item.myPaid;
   const closeSheet = () => setSheet(null);
   const openPaySheet = useCallback(() => {

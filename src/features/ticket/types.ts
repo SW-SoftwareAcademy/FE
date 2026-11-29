@@ -1,3 +1,4 @@
+import type { CountryCode } from "@/shared/constants/country";
 import type { ClosedReason, CoproductionStatus } from "@/features/coproduction/types";
 import type { ImageAsset } from "@/shared/types/image";
 
@@ -81,6 +82,8 @@ export interface TicketPaymentInfo {
 export interface Ticket {
   // 탑승 ID (participationId)
   id: string;
+  // 이 뱃표의 도착 나라 (서버 countryCode)
+  country?: CountryCode;
   status: TicketStatus;
   item: TicketItem;
   meta: TicketMeta;
