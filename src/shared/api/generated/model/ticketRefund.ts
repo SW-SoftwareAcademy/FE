@@ -18,12 +18,12 @@ import type { TicketRefundStatus } from "./ticketRefundStatus";
 export interface TicketRefund {
   refundId?: number;
   status?: TicketRefundStatus;
-  /** TAKEDOWN 공동제작 내림, PAYMENT_INCOMPLETE 결제 미달 실패 */
+  /** TAKEDOWN 공동제작 내림, PAYMENT_INCOMPLETE 결제 미달 실패, ESCROW_REFUND 체인 환불 */
   reason?: TicketRefundReason;
   /** 환불 금액(원). 결제 합계 전액 */
   amount?: number;
   /**
-   * CARD_CANCEL 카드 취소, BANK_TRANSFER 계좌이체. 완료 전 null
+   * CARD_CANCEL 카드 취소, BANK_TRANSFER 계좌이체, USDC_ESCROW 체인 환불. 완료 전 null
    * @nullable
    */
   completionMethod?: TicketRefundCompletionMethod;

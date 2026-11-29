@@ -12,7 +12,7 @@ import type { TranslationBlock } from "./translationBlock";
  * 결제 진행 중인 공동제작의 결제 다시 알리기
  */
 export interface ArtistTodoPaymentReminder {
-  type?: ArtistTodoPaymentReminderType;
+  type: ArtistTodoPaymentReminderType;
   projectId?: number;
   title?: string;
   version?: number;

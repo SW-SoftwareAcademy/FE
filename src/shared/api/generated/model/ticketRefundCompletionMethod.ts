@@ -7,7 +7,7 @@
  */
 
 /**
- * CARD_CANCEL 카드 취소, BANK_TRANSFER 계좌이체. 완료 전 null
+ * CARD_CANCEL 카드 취소, BANK_TRANSFER 계좌이체, USDC_ESCROW 체인 환불. 완료 전 null
  * @nullable
  */
 export type TicketRefundCompletionMethod =
@@ -16,4 +16,5 @@ export type TicketRefundCompletionMethod =
 export const TicketRefundCompletionMethod = {
   CARD_CANCEL: "CARD_CANCEL",
   BANK_TRANSFER: "BANK_TRANSFER",
+  USDC_ESCROW: "USDC_ESCROW",
 } as const;

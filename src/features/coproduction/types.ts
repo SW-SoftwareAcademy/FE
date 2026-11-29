@@ -1,5 +1,6 @@
 import type { ArtistReview, ReviewScore } from "@/features/artistProfile/types";
 import type { Survey } from "@/features/survey/types";
+import type { ProjectDetailResponseRefundStatus } from "@/shared/api/generated/model/projectDetailResponseRefundStatus";
 import type { CountryCode } from "@/shared/constants/country";
 import type { ImageAsset } from "@/shared/types/image";
 
@@ -128,7 +129,7 @@ export interface CoproductionDetail extends CoproductionSummary {
   // 결제 미달 실패 때 서버가 알려 준 내 환불 금액
   myRefundAmount?: number;
   // 내려간 배의 환불 진행 상태. COMPLETED 일 때만 돌려드렸다고 말한다
-  refundStatus?: string;
+  refundStatus?: NonNullable<ProjectDetailResponseRefundStatus>;
   updates?: ProductionUpdate[];
   shipment?: ProductionUpdate;
   reviewSummary: { totalCount: number; scores: ReviewScore[] };

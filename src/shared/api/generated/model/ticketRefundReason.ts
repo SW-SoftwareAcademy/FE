@@ -7,11 +7,12 @@
  */
 
 /**
- * TAKEDOWN 공동제작 내림, PAYMENT_INCOMPLETE 결제 미달 실패
+ * TAKEDOWN 공동제작 내림, PAYMENT_INCOMPLETE 결제 미달 실패, ESCROW_REFUND 체인 환불
  */
 export type TicketRefundReason = (typeof TicketRefundReason)[keyof typeof TicketRefundReason];
 
 export const TicketRefundReason = {
   TAKEDOWN: "TAKEDOWN",
   PAYMENT_INCOMPLETE: "PAYMENT_INCOMPLETE",
+  ESCROW_REFUND: "ESCROW_REFUND",
 } as const;

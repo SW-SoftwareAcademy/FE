@@ -1,27 +1,21 @@
 import type { ArtistHomeData } from "@/features/artistHome/types";
 import { useGetArtistDashboard } from "@/shared/api/generated/artist-dashboard/artist-dashboard";
 import type { ArtistDashboard as Dashboard } from "@/shared/api/generated/model/artistDashboard";
+import type { ArtistTodo } from "@/shared/api/generated/model/artistTodo";
+import type { ArtistTodoPaymentReminder } from "@/shared/api/generated/model/artistTodoPaymentReminder";
+import type { ArtistTodoShipment } from "@/shared/api/generated/model/artistTodoShipment";
 import { STALE_TIME } from "@/shared/api/queryClient";
 import { COUNTRY_LABEL, type CountryCode } from "@/shared/constants/country";
 
 // todos 는 type 별 합집합 (PAYMENT_REMINDER · SHIPMENT · PROPOSAL)
-interface DashboardTodo {
-  type?: string;
-  projectId?: number;
-  title?: string;
-  pendingCount?: number;
-  pendingQuantity?: number;
-  paymentDeadline?: string | null;
-  canRemind?: boolean;
-  nextReminderAvailableAt?: string | null;
-  countryCode?: string;
-  newCount?: number;
-}
+const isPaymentReminder = (todo: ArtistTodo): todo is ArtistTodoPaymentReminder =>
+  todo.type === "PAYMENT_REMINDER";
+const isShipment = (todo: ArtistTodo): todo is ArtistTodoShipment => todo.type === "SHIPMENT";
 
 export const toArtistHomeData = (dashboard: Dashboard): ArtistHomeData => {
-  const todos = (dashboard.todos ?? []) as DashboardTodo[];
-  const paying = todos.find((todo) => todo.type === "PAYMENT_REMINDER");
-  const shipping = todos.find((todo) => todo.type === "SHIPMENT");
+  const todos = dashboard.todos ?? [];
+  const paying = todos.find(isPaymentReminder);
+  const shipping = todos.find(isShipment);
   const country = shipping?.countryCode as CountryCode | undefined;
 
   return {
