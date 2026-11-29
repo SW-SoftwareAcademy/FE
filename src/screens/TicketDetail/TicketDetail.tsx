@@ -382,8 +382,11 @@ function TicketBody({ ticket }: { ticket: Ticket }) {
             ) : (
               <>
                 <Text className="mt-5 text-[12px] text-sub">
-                  결제까지는 공동제작 전체({item.goalQuantity}개) 기준 · 발송부터는 {COUNTRY} 배
-                  기준이에요
+                  결제까지는 공동제작 전체
+                  {item.goalAmount !== undefined
+                    ? `(목표 ${formatWon(item.goalAmount)}${item.achievementRate !== undefined ? ` · ${item.achievementRate}%` : ""})`
+                    : `(${item.goalQuantity}개)`}{" "}
+                  기준 · 발송부터는 {COUNTRY} 배 기준이에요
                 </Text>
                 <View className="mt-2 flex-row justify-between border-b border-line pb-3">
                   <Text className="text-[14px] text-sub">받는 곳</Text>

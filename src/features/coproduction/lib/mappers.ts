@@ -93,8 +93,7 @@ export const toCoproductionSummary = (item: ProjectListItem): CoproductionSummar
     id: String(item.projectId ?? ""),
     status,
     title: item.title ?? "",
-    // 목록에는 작가 ID 가 없어 이름으로만 구분한다
-    artistId: "",
+    artistId: item.artistId ? String(item.artistId) : "",
     artistName: item.artistName ?? "",
     image: toImage(item.thumbnailUrl),
     imageFit: "cover",

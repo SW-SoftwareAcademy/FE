@@ -38,6 +38,8 @@ export interface CoproductionRankEntry {
   image: ImageAsset;
   currentQuantity: number;
   goalQuantity: number;
+  // 목표 금액 대비 달성률(%)
+  achievementRate?: number;
   dDay: number;
 }
 

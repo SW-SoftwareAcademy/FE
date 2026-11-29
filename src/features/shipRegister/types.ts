@@ -21,6 +21,8 @@ export type DraftSource =
 
 export interface ShipDraft {
   photos: ImageAsset[];
+  // 이미 서버에 있는 사진(수요조사 사진 등)의 주소 → fileId. 다시 올리지 않는다
+  photoFileIds?: Record<string, number>;
   title: string;
   goodsType?: GoodsType;
   price: string;

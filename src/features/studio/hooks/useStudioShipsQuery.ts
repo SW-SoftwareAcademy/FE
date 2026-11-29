@@ -7,7 +7,12 @@ import {
   toGoodsType,
 } from "@/features/artistMode/lib/serverMap";
 import { daysLeft } from "@/features/artistSurvey/lib/surveyResult";
-import type { StudioFilter, StudioShip, StudioShipStatus } from "@/features/studio/types";
+import type {
+  StudioFilter,
+  StudioShip,
+  StudioShipStatus,
+  StudioSort,
+} from "@/features/studio/types";
 import { useGetMyStudioItemsInfinite } from "@/shared/api/generated/artist-project-studio/artist-project-studio";
 import type { GetMyStudioItemsDisplayStateItem as GetMyStudioItemsDisplayState } from "@/shared/api/generated/model/getMyStudioItemsDisplayStateItem";
 import type { StudioProjectItem } from "@/shared/api/generated/model/studioProjectItem";
@@ -75,6 +80,13 @@ export const toStudioShip = (item: StudioProjectItem): StudioShip => {
   const needsAttention = (item.attentionReasons?.length ?? 0) > 0;
 
   switch (status) {
+    case "recruiting":
+      return {
+        ...base,
+        summary: fundedSummary(item),
+        detail: needsAttention ? "처리 필요" : deadlineDetail(item.fundingEndAt),
+        progress: ratio(item.fundedAmount, item.goalAmount),
+      };
     case "survey":
       return {
         ...base,
@@ -120,16 +132,29 @@ export const toStudioShip = (item: StudioProjectItem): StudioShip => {
   }
 };
 
-// 공방 목록: 검색어·상태·굿즈 종류는 서버에서 거른다 (최신순만 지원)
-export default function useStudioShipsQuery(keyword: string, filter: StudioFilter) {
-  const status = filter.statuses[0];
-  const goodsType = filter.goodsTypes[0];
+const SORT_TO_SERVER: Record<StudioSort, "LATEST" | "DEADLINE"> = {
+  newest: "LATEST",
+  deadline: "DEADLINE",
+};
+
+// 공방 목록: 검색어 · 상태(여러 개) · 굿즈 종류(여러 개) · 정렬을 서버에서 처리한다
+export default function useStudioShipsQuery(
+  keyword: string,
+  filter: StudioFilter,
+  sort: StudioSort = "newest",
+) {
   const query = useGetMyStudioItemsInfinite(
     {
       keyword: keyword.trim() || undefined,
-      displayState: status ? [STATUS_TO_DISPLAY_STATE[status]] : undefined,
-      goodsType: goodsType ? [GOODS_TO_SERVER[goodsType]] : undefined,
-      sort: "LATEST",
+      displayState:
+        filter.statuses.length > 0
+          ? filter.statuses.map((status) => STATUS_TO_DISPLAY_STATE[status])
+          : undefined,
+      goodsType:
+        filter.goodsTypes.length > 0
+          ? filter.goodsTypes.map((type) => GOODS_TO_SERVER[type])
+          : undefined,
+      sort: SORT_TO_SERVER[sort],
     },
     { query: { ...pageInfiniteOptions, staleTime: STALE_TIME.short } },
   );

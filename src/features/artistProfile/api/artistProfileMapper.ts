@@ -127,10 +127,12 @@ const toArtistShip = (boat: ArtistProjectBoat): ArtistShip | undefined => {
     countryLabel: countryLabel(codes),
     shipCount: codes.length,
     boardingNumber: boat.myParticipation?.boardingNumber,
-    // 실제 출항일은 응답에 없어 모집 마감 달로 보여 준다
+    // 지난 배: 발송일(없으면 출항일), 둘 다 없으면 예전처럼 모집 마감 달
     departedLabel:
       status === "shipped"
-        ? `${currentQuantity}개 · ${formatDotMonth(boat.deadline)} 모집 마감`
+        ? boat.lastShippedAt || boat.departedAt
+          ? `${currentQuantity}개 · ${formatDotDate(boat.lastShippedAt || boat.departedAt)} ${boat.lastShippedAt ? "발송" : "출항"}`
+          : `${currentQuantity}개 · ${formatDotMonth(boat.deadline)} 모집 마감`
         : undefined,
   };
 };

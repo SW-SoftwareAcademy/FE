@@ -32,6 +32,7 @@ export const STUDIO_STATUS_TONE: Record<
 
 export const STUDIO_SORT_LABEL: Record<StudioSort, string> = {
   newest: "최신순",
+  deadline: "마감 가까운 순",
 };
 
 export const PROPOSAL_BOX_LABEL: Record<ProposalBoxStatus, string> = {
