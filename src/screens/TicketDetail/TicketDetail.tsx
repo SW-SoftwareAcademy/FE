@@ -24,7 +24,7 @@ import useTicketQuery, {
 } from "@/features/ticket/hooks/useTicketQuery";
 import { ticketCountryLabel } from "@/features/ticket/lib/toTicket";
 import type { Ticket } from "@/features/ticket/types";
-import type { TicketPaymentDetailsCheckoutState } from "@/shared/api/generated/model";
+import type { TicketPaymentDetailsCheckoutState, TicketRefund } from "@/shared/api/generated/model";
 import BackHeader from "@/shared/components/layout/BackHeader";
 import EscrowSection from "@/features/web3/components/EscrowSection";
 import Button from "@/shared/components/ui/Button";
@@ -91,6 +91,34 @@ function InfoBox({ title, body }: { title: string; body: string }) {
     <View className="rounded-xl border border-line bg-card px-4 py-3.5">
       <Text className="font-bold text-[16px]">{title}</Text>
       <Text className="mt-1.5 text-[13px] leading-[20px]">{body}</Text>
+    </View>
+  );
+}
+
+// 카드 자동 환불이 안 돼 운영팀이 계좌를 요청했을 때 (정산 받을 곳 화면과 같은 카드 모양)
+function RefundAccountBox({ ticketId, refund }: { ticketId: string; refund: TicketRefund }) {
+  const submitted = refund.account?.accountMasked;
+  return (
+    <View className="mt-3 rounded-xl bg-tint px-4 py-3.5">
+      <Text className="font-bold text-[15px]">
+        {submitted ? "환불 받을 계좌를 보냈어요" : "환불 받을 계좌를 알려 주세요"}
+      </Text>
+      <Text className="mt-1 text-[13px] leading-[20px] text-sub">
+        {submitted
+          ? `${refund.account?.bankName ?? ""} ${submitted} · 확인 후 이 계좌로 보내드려요`
+          : "카드로 자동 환불하지 못했어요. 계좌를 알려 주시면 그 계좌로 돌려드려요"}
+      </Text>
+      <Pressable
+        onPress={() =>
+          router.push({ pathname: "/tickets/refund-account/[ticketId]", params: { ticketId } })
+        }
+        className="mt-3 h-11 items-center justify-center rounded-xl border border-navy bg-card"
+        accessibilityRole="button"
+      >
+        <Text className="font-bold text-[14px] text-navy">
+          {submitted ? "계좌 고치기" : "계좌 입력하기"}
+        </Text>
+      </Pressable>
     </View>
   );
 }
@@ -236,7 +264,10 @@ function TicketBody({ ticket }: { ticket: Ticket }) {
   const myReview = useReviewStore((state) => state.reviews[ticket.id]);
   // 내려간 공동제작은 결제했을 때만 환불 상태를 확인한다
   const removedPaid = item.closed === "removed" && Boolean(ticket.payment?.paidAt);
-  const paymentQuery = useTicketPayment(ticket.id, status === "paymentDue" || removedPaid);
+  // 결제한 배가 내려가거나 출항하지 못하면 환불 진행(계좌 요청 포함)을 확인한다
+  const refundCase = removedPaid || (status === "failed" && Boolean(ticket.refundAmount));
+  const paymentQuery = useTicketPayment(ticket.id, status === "paymentDue" || refundCase);
+  const refund = paymentQuery.data?.refund;
   const checkoutState = paymentQuery.data?.checkoutState;
   const checkoutNotice = checkoutState ? CHECKOUT_NOTICE[checkoutState] : undefined;
   const canPay = paymentQuery.data?.canPay !== false && item.closed !== "removed";
@@ -367,6 +398,9 @@ function TicketBody({ ticket }: { ticket: Ticket }) {
         {ended && (
           <View className="mt-4">
             <InfoBox title={ended[0]} body={ended[1]} />
+            {refund?.accountInputAvailable && (
+              <RefundAccountBox ticketId={ticket.id} refund={refund} />
+            )}
           </View>
         )}
         {isWeb3Enabled && <EscrowSection participationId={Number(ticket.id)} />}
