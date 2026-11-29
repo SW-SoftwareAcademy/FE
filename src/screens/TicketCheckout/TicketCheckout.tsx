@@ -3,6 +3,8 @@ import { router, useLocalSearchParams } from "expo-router";
 import { type ComponentProps, useState } from "react";
 import { Pressable, ScrollView, StyleSheet, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
+import useAddresses from "@/features/address/hooks/useAddresses";
+import { buyerName } from "@/features/address/lib/address";
 import { toApproxUsd } from "@/features/coproduction/lib/boardingEstimate";
 import useCardCheckout, {
   type CardCheckout,
@@ -82,6 +84,7 @@ function CheckoutBody({
 }) {
   const { start, finish, isPending } = useCardCheckout(participationId);
   const { data: me } = useGetMe({ query: { staleTime: STALE_TIME.long } });
+  const { data: addresses } = useAddresses();
   const [checkout, setCheckout] = useState<CardCheckout | null>(null);
   const [open, setOpen] = useState(false);
   const { amounts, project, checkoutState } = payment;
@@ -147,7 +150,8 @@ function CheckoutBody({
         locale: pg.locale,
         payMethod: "CARD",
         appScheme: APP_SCHEME,
-        customer: { fullName: me?.nickname, email: me?.email },
+        // 엑심베이는 구매자 실명·이메일 필수
+        customer: { fullName: buyerName(addresses, me?.nickname), email: me?.email },
       }
     : undefined;
 
