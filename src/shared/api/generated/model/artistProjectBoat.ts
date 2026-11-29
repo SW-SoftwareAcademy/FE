@@ -24,8 +24,12 @@ export interface ArtistProjectBoat {
   shipCountryCodes?: string[];
   myParticipation?: ArtistBoatItemMyParticipation;
   displayUnitPrice?: PriceDisplay;
+  /** 공동제작 목표 금액(KRW) */
   goalAmount?: number;
+  /** 현재 모집 금액(KRW) */
   fundedAmount?: number;
+  /** 목표 금액 대비 모집 금액 비율(%). 정수 반올림하며 100을 초과할 수 있습니다. */
+  achievementRate?: number;
   displayGoalAmount?: PriceDisplay;
   displayFundedAmount?: PriceDisplay;
   /**

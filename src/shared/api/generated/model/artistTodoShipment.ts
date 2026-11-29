@@ -12,7 +12,7 @@ import type { TranslationBlock } from "./translationBlock";
  * 제작 완료 뒤 아직 발송하지 않은 나라
  */
 export interface ArtistTodoShipment {
-  type?: ArtistTodoShipmentType;
+  type: ArtistTodoShipmentType;
   projectId?: number;
   title?: string;
   countryCode?: string;

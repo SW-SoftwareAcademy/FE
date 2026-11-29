@@ -7,7 +7,7 @@
  */
 
 /**
- * USDC 정산. 지급 연동 전이라 payoutStatus는 INTEGRATION_PENDING
+ * USDC 정산. 미등록 주문은 INTEGRATION_PENDING, 체인 집계 중 IN_PROGRESS, 대상 주문의 Released가 모두 확인되면 COMPLETED, 전부 환불되면 REFUNDED. payoutAmountUsdc는 확인된 체인 지급액이며 USDC 수수료는0이고 카드 정산과 별개입니다.
  */
 export interface ArtistSettlementUsdc {
   grossAmount?: number;

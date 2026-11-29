@@ -8,5 +8,18 @@
 import type { ArtistTodoPaymentReminder } from "./artistTodoPaymentReminder";
 import type { ArtistTodoProposal } from "./artistTodoProposal";
 import type { ArtistTodoShipment } from "./artistTodoShipment";
+import type { ArtistTodoType } from "./artistTodoType";
 
-export type ArtistTodo = ArtistTodoPaymentReminder | ArtistTodoShipment | ArtistTodoProposal;
+export type ArtistTodo =
+  | (ArtistTodoPaymentReminder & {
+      /** 할 일 종류 */
+      type?: ArtistTodoType;
+    })
+  | (ArtistTodoShipment & {
+      /** 할 일 종류 */
+      type?: ArtistTodoType;
+    })
+  | (ArtistTodoProposal & {
+      /** 할 일 종류 */
+      type?: ArtistTodoType;
+    });

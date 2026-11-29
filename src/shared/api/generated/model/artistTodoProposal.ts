@@ -12,7 +12,7 @@ import type { ArtistTodoProposalType } from "./artistTodoProposalType";
  * 새로 받은 굿즈 제안
  */
 export interface ArtistTodoProposal {
-  type?: ArtistTodoProposalType;
+  type: ArtistTodoProposalType;
   newCount?: number;
   goodsTypes?: ArtistTodoGoodsTypeCount[];
 }

@@ -19,6 +19,7 @@ export interface ArtistSettlementDetail {
   version?: number;
   /** 카드+USDC 결제 총액(원) */
   grossAmount?: number;
+  /** 카드 정산 수수료율. 체인 USDC 지급에는 적용하지 않음 */
   feeRate?: number;
   /** 카드+USDC 수수료(원) */
   feeAmount?: number;

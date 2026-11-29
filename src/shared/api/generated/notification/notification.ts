@@ -375,7 +375,7 @@ export const useUpdateNotificationSettings = <TError = ErrorType<unknown>, TCont
   return useMutation(getUpdateNotificationSettingsMutationOptions(options), queryClient);
 };
 /**
- * 지정한 내 알림을 읽음으로 표시합니다. all이 true면 내 알림을 모두 읽고 남은 미읽음 수를 반환합니다.
+ * 현재 알림함에 표시되는 내 알림을 읽음으로 표시합니다. all이 true면 표시 대상 전체를 읽고 남은 미읽음 수를 반환합니다. 삭제·90일 경과 알림은 제외합니다.
  * @summary 알림 읽음 처리
  */
 export const readNotifications = (
@@ -441,7 +441,7 @@ export type ReadNotificationsMutationError = ErrorType<unknown>;
 export type ReadNotificationsMutationVariables = { data: BodyType<NotificationReadRequest> };
 
 /**
- * 지정한 내 알림을 읽음으로 표시합니다. all이 true면 내 알림을 모두 읽고 남은 미읽음 수를 반환합니다.
+ * 현재 알림함에 표시되는 내 알림을 읽음으로 표시합니다. all이 true면 표시 대상 전체를 읽고 남은 미읽음 수를 반환합니다. 삭제·90일 경과 알림은 제외합니다.
  * @summary 알림 읽음 처리
  */
 export const useReadNotifications = <TError = ErrorType<unknown>, TContext = unknown>(
@@ -464,7 +464,11 @@ export const useReadNotifications = <TError = ErrorType<unknown>, TContext = unk
   return useMutation(getReadNotificationsMutationOptions(options), queryClient);
 };
 /**
- * 내 알림을 최신순으로 조회합니다. unreadCount는 조회 페이지와 관계없이 내 전체 미읽음 수입니다.
+ * 최근 90일 이내 생성되고 삭제하지 않은 내 알림을 최신순으로 조회합니다.
+ * unreadCount와 페이지 총 개수에도 같은 조건을 적용합니다. 90일 경과 시 자동으로 목록에서 제외하며 원본은 물리 삭제하지 않습니다.
+ * 수신 설정은 푸시 전달 여부에만 적용되며 저장된 알림은 설정을 꺼도 목록에 남습니다.
+ * 나라별 발송 완료 알림은 ARTIST_UPDATE(target.type=PARTICIPATION)입니다.
+ * 출항(제작 완료, departedAt 기록) 알림은 PROJECT_DEPARTED(target.type=PARTICIPATION)입니다.
  * @summary 알림 목록 조회
  */
 export const getNotifications = (
@@ -533,7 +537,11 @@ export type GetNotificationsInfiniteQueryResult = NonNullable<
 export type GetNotificationsInfiniteQueryError = ErrorType<unknown>;
 
 /**
- * 내 알림을 최신순으로 조회합니다. unreadCount는 조회 페이지와 관계없이 내 전체 미읽음 수입니다.
+ * 최근 90일 이내 생성되고 삭제하지 않은 내 알림을 최신순으로 조회합니다.
+ * unreadCount와 페이지 총 개수에도 같은 조건을 적용합니다. 90일 경과 시 자동으로 목록에서 제외하며 원본은 물리 삭제하지 않습니다.
+ * 수신 설정은 푸시 전달 여부에만 적용되며 저장된 알림은 설정을 꺼도 목록에 남습니다.
+ * 나라별 발송 완료 알림은 ARTIST_UPDATE(target.type=PARTICIPATION)입니다.
+ * 출항(제작 완료, departedAt 기록) 알림은 PROJECT_DEPARTED(target.type=PARTICIPATION)입니다.
  * @summary 알림 목록 조회
  */
 export function useGetNotificationsInfinite<
@@ -568,7 +576,11 @@ export function useGetNotificationsInfinite<
   queryClient?: QueryClient,
 ): DefinedUseInfiniteQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 /**
- * 내 알림을 최신순으로 조회합니다. unreadCount는 조회 페이지와 관계없이 내 전체 미읽음 수입니다.
+ * 최근 90일 이내 생성되고 삭제하지 않은 내 알림을 최신순으로 조회합니다.
+ * unreadCount와 페이지 총 개수에도 같은 조건을 적용합니다. 90일 경과 시 자동으로 목록에서 제외하며 원본은 물리 삭제하지 않습니다.
+ * 수신 설정은 푸시 전달 여부에만 적용되며 저장된 알림은 설정을 꺼도 목록에 남습니다.
+ * 나라별 발송 완료 알림은 ARTIST_UPDATE(target.type=PARTICIPATION)입니다.
+ * 출항(제작 완료, departedAt 기록) 알림은 PROJECT_DEPARTED(target.type=PARTICIPATION)입니다.
  * @summary 알림 목록 조회
  */
 export function useGetNotificationsInfinite<
@@ -603,7 +615,11 @@ export function useGetNotificationsInfinite<
   queryClient?: QueryClient,
 ): UseInfiniteQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 /**
- * 내 알림을 최신순으로 조회합니다. unreadCount는 조회 페이지와 관계없이 내 전체 미읽음 수입니다.
+ * 최근 90일 이내 생성되고 삭제하지 않은 내 알림을 최신순으로 조회합니다.
+ * unreadCount와 페이지 총 개수에도 같은 조건을 적용합니다. 90일 경과 시 자동으로 목록에서 제외하며 원본은 물리 삭제하지 않습니다.
+ * 수신 설정은 푸시 전달 여부에만 적용되며 저장된 알림은 설정을 꺼도 목록에 남습니다.
+ * 나라별 발송 완료 알림은 ARTIST_UPDATE(target.type=PARTICIPATION)입니다.
+ * 출항(제작 완료, departedAt 기록) 알림은 PROJECT_DEPARTED(target.type=PARTICIPATION)입니다.
  * @summary 알림 목록 조회
  */
 export function useGetNotificationsInfinite<
@@ -629,7 +645,11 @@ export function useGetNotificationsInfinite<
   queryClient?: QueryClient,
 ): UseInfiniteQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 /**
- * 내 알림을 최신순으로 조회합니다. unreadCount는 조회 페이지와 관계없이 내 전체 미읽음 수입니다.
+ * 최근 90일 이내 생성되고 삭제하지 않은 내 알림을 최신순으로 조회합니다.
+ * unreadCount와 페이지 총 개수에도 같은 조건을 적용합니다. 90일 경과 시 자동으로 목록에서 제외하며 원본은 물리 삭제하지 않습니다.
+ * 수신 설정은 푸시 전달 여부에만 적용되며 저장된 알림은 설정을 꺼도 목록에 남습니다.
+ * 나라별 발송 완료 알림은 ARTIST_UPDATE(target.type=PARTICIPATION)입니다.
+ * 출항(제작 완료, departedAt 기록) 알림은 PROJECT_DEPARTED(target.type=PARTICIPATION)입니다.
  * @summary 알림 목록 조회
  */
 export function useGetNotificationsInfinite<
@@ -692,7 +712,11 @@ export type GetNotificationsQueryResult = NonNullable<Awaited<ReturnType<typeof 
 export type GetNotificationsQueryError = ErrorType<unknown>;
 
 /**
- * 내 알림을 최신순으로 조회합니다. unreadCount는 조회 페이지와 관계없이 내 전체 미읽음 수입니다.
+ * 최근 90일 이내 생성되고 삭제하지 않은 내 알림을 최신순으로 조회합니다.
+ * unreadCount와 페이지 총 개수에도 같은 조건을 적용합니다. 90일 경과 시 자동으로 목록에서 제외하며 원본은 물리 삭제하지 않습니다.
+ * 수신 설정은 푸시 전달 여부에만 적용되며 저장된 알림은 설정을 꺼도 목록에 남습니다.
+ * 나라별 발송 완료 알림은 ARTIST_UPDATE(target.type=PARTICIPATION)입니다.
+ * 출항(제작 완료, departedAt 기록) 알림은 PROJECT_DEPARTED(target.type=PARTICIPATION)입니다.
  * @summary 알림 목록 조회
  */
 export function useGetNotifications<
@@ -715,7 +739,11 @@ export function useGetNotifications<
   queryClient?: QueryClient,
 ): DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 /**
- * 내 알림을 최신순으로 조회합니다. unreadCount는 조회 페이지와 관계없이 내 전체 미읽음 수입니다.
+ * 최근 90일 이내 생성되고 삭제하지 않은 내 알림을 최신순으로 조회합니다.
+ * unreadCount와 페이지 총 개수에도 같은 조건을 적용합니다. 90일 경과 시 자동으로 목록에서 제외하며 원본은 물리 삭제하지 않습니다.
+ * 수신 설정은 푸시 전달 여부에만 적용되며 저장된 알림은 설정을 꺼도 목록에 남습니다.
+ * 나라별 발송 완료 알림은 ARTIST_UPDATE(target.type=PARTICIPATION)입니다.
+ * 출항(제작 완료, departedAt 기록) 알림은 PROJECT_DEPARTED(target.type=PARTICIPATION)입니다.
  * @summary 알림 목록 조회
  */
 export function useGetNotifications<
@@ -738,7 +766,11 @@ export function useGetNotifications<
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 /**
- * 내 알림을 최신순으로 조회합니다. unreadCount는 조회 페이지와 관계없이 내 전체 미읽음 수입니다.
+ * 최근 90일 이내 생성되고 삭제하지 않은 내 알림을 최신순으로 조회합니다.
+ * unreadCount와 페이지 총 개수에도 같은 조건을 적용합니다. 90일 경과 시 자동으로 목록에서 제외하며 원본은 물리 삭제하지 않습니다.
+ * 수신 설정은 푸시 전달 여부에만 적용되며 저장된 알림은 설정을 꺼도 목록에 남습니다.
+ * 나라별 발송 완료 알림은 ARTIST_UPDATE(target.type=PARTICIPATION)입니다.
+ * 출항(제작 완료, departedAt 기록) 알림은 PROJECT_DEPARTED(target.type=PARTICIPATION)입니다.
  * @summary 알림 목록 조회
  */
 export function useGetNotifications<
@@ -753,7 +785,11 @@ export function useGetNotifications<
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 /**
- * 내 알림을 최신순으로 조회합니다. unreadCount는 조회 페이지와 관계없이 내 전체 미읽음 수입니다.
+ * 최근 90일 이내 생성되고 삭제하지 않은 내 알림을 최신순으로 조회합니다.
+ * unreadCount와 페이지 총 개수에도 같은 조건을 적용합니다. 90일 경과 시 자동으로 목록에서 제외하며 원본은 물리 삭제하지 않습니다.
+ * 수신 설정은 푸시 전달 여부에만 적용되며 저장된 알림은 설정을 꺼도 목록에 남습니다.
+ * 나라별 발송 완료 알림은 ARTIST_UPDATE(target.type=PARTICIPATION)입니다.
+ * 출항(제작 완료, departedAt 기록) 알림은 PROJECT_DEPARTED(target.type=PARTICIPATION)입니다.
  * @summary 알림 목록 조회
  */
 export function useGetNotifications<
@@ -775,3 +811,163 @@ export function useGetNotifications<
 
   return withQueryKey(query, queryOptions.queryKey);
 }
+
+/**
+ * 내 알림을 목록에서 숨깁니다. 원본은 물리 삭제하지 않으며 반복 요청도 204입니다.
+ * @summary 내 알림 전체 삭제
+ */
+export const deleteAllNotifications = (
+  options?: SecondParameter<typeof apiClient>,
+  signal?: AbortSignal,
+) => {
+  return apiClient<void>({ url: `/api/v1/notifications`, method: "DELETE", signal }, options);
+};
+
+export const getDeleteAllNotificationsMutationKey = () => ["deleteAllNotifications"] as const;
+
+export const getDeleteAllNotificationsMutationOptions = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof deleteAllNotifications>>,
+    TError,
+    void,
+    TContext
+  >;
+  request?: SecondParameter<typeof apiClient>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof deleteAllNotifications>>,
+  TError,
+  void,
+  TContext
+> => {
+  const mutationKey = getDeleteAllNotificationsMutationKey();
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation && "mutationKey" in options.mutation && options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof deleteAllNotifications>>,
+    void
+  > = () => {
+    return deleteAllNotifications(requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type DeleteAllNotificationsMutationResult = NonNullable<
+  Awaited<ReturnType<typeof deleteAllNotifications>>
+>;
+
+export type DeleteAllNotificationsMutationError = ErrorType<unknown>;
+
+/**
+ * 내 알림을 목록에서 숨깁니다. 원본은 물리 삭제하지 않으며 반복 요청도 204입니다.
+ * @summary 내 알림 전체 삭제
+ */
+export const useDeleteAllNotifications = <TError = ErrorType<unknown>, TContext = unknown>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof deleteAllNotifications>>,
+      TError,
+      void,
+      TContext
+    >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof deleteAllNotifications>>,
+  TError,
+  void,
+  TContext
+> => {
+  return useMutation(getDeleteAllNotificationsMutationOptions(options), queryClient);
+};
+/**
+ * 본인 알림만 숨깁니다. 이미 삭제되었거나 존재하지 않거나 타인 소유인 ID도 204이며 타인 데이터는 변경하지 않습니다.
+ * @summary 내 알림 삭제
+ */
+export const deleteNotification = (
+  notificationId: string,
+  options?: SecondParameter<typeof apiClient>,
+  signal?: AbortSignal,
+) => {
+  return apiClient<void>(
+    { url: `/api/v1/notifications/${notificationId}`, method: "DELETE", signal },
+    options,
+  );
+};
+
+export const getDeleteNotificationMutationKey = () => ["deleteNotification"] as const;
+
+export const getDeleteNotificationMutationOptions = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof deleteNotification>>,
+    TError,
+    DeleteNotificationMutationVariables,
+    TContext
+  >;
+  request?: SecondParameter<typeof apiClient>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof deleteNotification>>,
+  TError,
+  DeleteNotificationMutationVariables,
+  TContext
+> => {
+  const mutationKey = getDeleteNotificationMutationKey();
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation && "mutationKey" in options.mutation && options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof deleteNotification>>,
+    DeleteNotificationMutationVariables
+  > = (props) => {
+    const { notificationId } = props ?? {};
+
+    return deleteNotification(notificationId, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type DeleteNotificationMutationResult = NonNullable<
+  Awaited<ReturnType<typeof deleteNotification>>
+>;
+
+export type DeleteNotificationMutationError = ErrorType<unknown>;
+export type DeleteNotificationMutationVariables = { notificationId: string };
+
+/**
+ * 본인 알림만 숨깁니다. 이미 삭제되었거나 존재하지 않거나 타인 소유인 ID도 204이며 타인 데이터는 변경하지 않습니다.
+ * @summary 내 알림 삭제
+ */
+export const useDeleteNotification = <TError = ErrorType<unknown>, TContext = unknown>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof deleteNotification>>,
+      TError,
+      DeleteNotificationMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof deleteNotification>>,
+  TError,
+  DeleteNotificationMutationVariables,
+  TContext
+> => {
+  return useMutation(getDeleteNotificationMutationOptions(options), queryClient);
+};

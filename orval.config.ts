@@ -10,6 +10,8 @@ const EXCLUDED_PATHS = [
   /^\/api\/v1\/payments\/webhook\//,
   /^\/api\/v1\/files\/\{storageKey\}$/,
   /^\/api\/v1\/artist-applications\/me\/portfolio-files\//,
+  // Web3 안전결제는 시연 서버와 같은 인터페이스라 features/web3/api 의 web3Client 로 부른다
+  /^\/api\/v1\/web3\//,
 ];
 
 // 서버 operationId(list_7, detail_3 등)는 겹치지 않게 붙인 번호라 읽기 어려워 이름을 직접 정한다
@@ -98,6 +100,8 @@ const OPERATION_NAMES: Record<string, string> = {
   "POST /api/v1/members/me/withdrawal": "withdrawMember",
   "GET /api/v1/notifications": "getNotifications",
   "PATCH /api/v1/notifications/read": "readNotifications",
+  "DELETE /api/v1/notifications": "deleteAllNotifications",
+  "DELETE /api/v1/notifications/{notificationId}": "deleteNotification",
   "GET /api/v1/notifications/settings": "getNotificationSettings",
   "PATCH /api/v1/notifications/settings": "updateNotificationSettings",
   "PUT /api/v1/notifications/devices": "registerPushDevice",
