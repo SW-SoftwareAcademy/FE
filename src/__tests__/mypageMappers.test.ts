@@ -1,3 +1,4 @@
+import { toProfileRequest } from "@/features/mypage/lib/profileRequest";
 import { toMyProposal, toMySurveyResponse } from "@/features/mypage/lib/toMyActivity";
 import { countryLabel, toMyProfile } from "@/features/mypage/lib/toMyProfile";
 import { notificationHref, toAppNotification } from "@/features/notification/lib/toAppNotification";
@@ -151,5 +152,25 @@ describe("toAppNotification", () => {
       pathname: "/tickets/[ticketId]",
       params: { ticketId: "1020" },
     });
+  });
+});
+
+describe("프로필 편집 저장 요청", () => {
+  const saved = { nickname: "나루터지기", age: "20대" as const, photo: "https://cdn/a.jpg" };
+  const upload = async () => 77;
+
+  it("바뀐 값만 보낸다", async () => {
+    await expect(
+      toProfileRequest({ ...saved, nickname: "나루 탐험가" }, saved, upload),
+    ).resolves.toEqual({
+      nickname: "나루 탐험가",
+    });
+    await expect(toProfileRequest({ ...saved, age: "30대" }, saved, upload)).resolves.toEqual({
+      ageGroup: "THIRTIES",
+    });
+    await expect(toProfileRequest(saved, saved, upload)).resolves.toEqual({});
+    await expect(
+      toProfileRequest({ ...saved, photo: "file:///new.jpg" }, saved, upload),
+    ).resolves.toEqual({ profileImageFileId: 77 });
   });
 });

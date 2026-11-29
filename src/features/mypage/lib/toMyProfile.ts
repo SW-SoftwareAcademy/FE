@@ -1,4 +1,5 @@
 import type { ArtistApplyStatus } from "@/features/artistApply/store/artistApplyStore";
+import { AGE_GROUP_CODE, AGE_GROUPS } from "@/features/auth/constants";
 import type { MyProfile } from "@/features/mypage/types";
 import { CURRENCIES, LANGUAGES } from "@/features/settings/constants";
 import type { MemberMeResponse } from "@/shared/api/generated/model";
@@ -44,6 +45,7 @@ export const toMyProfile = (me: MemberMeResponse): MyProfile => ({
   email: me.email ?? "",
   joinedLabel: joinedLabel(me.joinedAt),
   profileImageUrl: me.profileImageUrl,
+  age: AGE_GROUPS.find((group) => AGE_GROUP_CODE[group] === me.ageGroup),
   countryCode: me.countryCode,
   language: toLanguage(me.preferredLanguage),
   currency: toCurrency(me.displayCurrency),

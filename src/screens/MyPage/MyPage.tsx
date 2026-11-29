@@ -109,7 +109,7 @@ function MyPageBody({ profile }: { profile: MyProfile }) {
           </Text>
         </View>
         <Pressable
-          onPress={comingSoon}
+          onPress={() => router.push("/profile-edit")}
           className="h-8 items-center justify-center rounded-full border border-line bg-card px-3"
         >
           <Text className="font-medium text-[12px]">프로필 편집</Text>

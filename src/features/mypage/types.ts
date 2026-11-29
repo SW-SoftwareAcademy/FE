@@ -1,4 +1,5 @@
 import type { ArtistApplyStatus } from "@/features/artistApply/store/artistApplyStore";
+import type { AgeGroup } from "@/features/auth/constants";
 import type { CurrencyCode, LanguageCode } from "@/features/settings/store/settingsStore";
 
 export interface MyProfile {
@@ -6,6 +7,7 @@ export interface MyProfile {
   email: string;
   joinedLabel: string;
   profileImageUrl?: string;
+  age?: AgeGroup;
   countryCode?: string;
   language: LanguageCode;
   currency: CurrencyCode;
