@@ -3,6 +3,7 @@ import { toProjectId } from "@/features/coproduction/hooks/useCoproductionQuery"
 import { useGetProjectQuote } from "@/shared/api/generated/boarding/boarding";
 import type { BoardingQuote } from "@/shared/api/generated/model";
 import { STALE_TIME } from "@/shared/api/queryClient";
+import { approxDisplay } from "@/shared/lib/priceDisplay";
 
 export interface QuoteAmounts {
   goods: number;
@@ -12,27 +13,20 @@ export interface QuoteAmounts {
   total: number;
   // 예상 합계의 달러 환산값 (정수 달러. 예: ₩30,550 → 26)
   totalUsd?: number;
+  // 서버가 계산한 사용자 통화 참고 금액 (예: '약 $26.40', 원화로 보는 사용자는 없음)
+  approxTotal?: string;
   expectedWaitingNumber?: number;
   // 내 나라 배에 지금 실린 수량과 적용한 개당 묶음 배송비
   boatQuantity?: number;
   perUnitFee?: number;
 }
 
-// 견적의 묶음 배송비 (생성 타입 Shipping 은 이름이 겹친 공동제작 상세 스키마라 Notion 명세 기준으로 읽는다)
-interface QuoteShipping {
-  countryQuantity?: number;
-  feePerUnit?: number;
-  bundleShippingFee?: number;
-  nextTierQuantity?: number | null;
-  nextTierFeePerUnit?: number | null;
-}
-
-const toQuoteAmounts = (quote: BoardingQuote): QuoteAmounts => {
+export const toQuoteAmounts = (quote: BoardingQuote): QuoteAmounts => {
   const goods = quote.itemAmount ?? 0;
   const domesticFee = quote.domesticShippingFee ?? 0;
   const tax = quote.dutiesAndTaxes ?? 0;
   const total = quote.totalAmount ?? 0;
-  const shipping = quote.shipping as QuoteShipping | undefined;
+  const { shipping } = quote;
 
   return {
     goods,
@@ -42,6 +36,7 @@ const toQuoteAmounts = (quote: BoardingQuote): QuoteAmounts => {
     tax,
     total,
     totalUsd: quote.totalAmountUsd,
+    approxTotal: approxDisplay(quote.displayAmounts?.totalAmount),
     expectedWaitingNumber: quote.expectedWaitingNumber,
     boatQuantity: shipping?.countryQuantity,
     perUnitFee: shipping?.feePerUnit,

@@ -22,6 +22,7 @@ import Skeleton from "@/shared/components/ui/Skeleton";
 import Text from "@/shared/components/ui/Text";
 import { COUNTRY_LABEL, type CountryCode } from "@/shared/constants/country";
 import { formatWon } from "@/shared/lib/currency";
+import { approxDisplay } from "@/shared/lib/priceDisplay";
 import { paymentConfig } from "@/shared/lib/payment";
 import { useToastStore } from "@/shared/stores/toastStore";
 
@@ -142,6 +143,8 @@ function CheckoutBody({
         orderName: pg.orderName ?? project?.title ?? "",
         totalAmount: pg.totalAmount ?? 0,
         currency: pg.currency ?? "USD",
+        // 엑심베이 결제창 언어 (회원 국가 기준: KR=한국어, JP=일본어, 그 외=영어)
+        locale: pg.locale,
         payMethod: "CARD",
         appScheme: APP_SCHEME,
         customer: { fullName: me?.nickname, email: me?.email },
@@ -186,9 +189,10 @@ function CheckoutBody({
         <Row
           label="합계"
           value={`${formatWon(amounts?.totalAmount ?? 0)} · ${
-            amounts?.totalAmountUsd
+            approxDisplay(payment.displayAmounts?.totalAmount) ??
+            (amounts?.totalAmountUsd
               ? `약 $${amounts.totalAmountUsd}`
-              : toApproxUsd(amounts?.totalAmount ?? 0)
+              : toApproxUsd(amounts?.totalAmount ?? 0))
           }`}
           bold
         />

@@ -232,9 +232,10 @@ export default function BoardingSheet({
                 <View className="items-end">
                   <Text className="font-bold text-[22px]">{formatWon(amounts.total)}</Text>
                   <Text className="text-[12px] text-sub">
-                    {quote?.totalUsd !== undefined
-                      ? `약 $${quote.totalUsd}`
-                      : toApproxUsd(amounts.total)}
+                    {quote?.approxTotal ??
+                      (quote?.totalUsd !== undefined
+                        ? `약 $${quote.totalUsd}`
+                        : toApproxUsd(amounts.total))}
                   </Text>
                 </View>
               ) : (
