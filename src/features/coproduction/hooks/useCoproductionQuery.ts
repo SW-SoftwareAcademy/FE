@@ -10,7 +10,7 @@ export const toProjectId = (id: string) => {
 export default function useCoproductionQuery(id: string) {
   const projectId = toProjectId(id);
 
-  return useGetProject(projectId, {
+  return useGetProject(projectId, undefined, {
     query: {
       enabled: projectId > 0,
       staleTime: STALE_TIME.short,

@@ -10,7 +10,7 @@ export const toSurveyId = (id: string) => {
 export default function useSurveyQuery(id: string) {
   const surveyId = toSurveyId(id);
 
-  return useGetSurvey(surveyId, {
+  return useGetSurvey(surveyId, undefined, {
     query: { enabled: surveyId > 0, staleTime: STALE_TIME.short, select: toSurvey },
   });
 }

@@ -5,18 +5,18 @@
  * 한국 문화 기반 굿즈 공동제작 플랫폼 JOGAKBO의 API 문서
  * OpenAPI spec version: v1
  */
-import type { GetMyStudioItemsDisplayState } from "./getMyStudioItemsDisplayState";
-import type { GetMyStudioItemsGoodsType } from "./getMyStudioItemsGoodsType";
+import type { GetMyStudioItemsDisplayStateItem } from "./getMyStudioItemsDisplayStateItem";
+import type { GetMyStudioItemsGoodsTypeItem } from "./getMyStudioItemsGoodsTypeItem";
 import type { GetMyStudioItemsSort } from "./getMyStudioItemsSort";
 
 export type GetMyStudioItemsParams = {
   /** 공동제작 제목 검색어 */
   keyword?: string;
-  /** 스튜디오에 표시되는 공동제작 상태 */
-  displayState?: GetMyStudioItemsDisplayState;
-  /** 굿즈 종류 */
-  goodsType?: GetMyStudioItemsGoodsType;
-  /** 목록에 적용할 정렬 기준 */
+  /** 스튜디오에 표시되는 공동제작 상태. 여러 개는 OR 조건입니다(쉼표 또는 반복 파라미터). 생략하면 ALL */
+  displayState?: GetMyStudioItemsDisplayStateItem[];
+  /** 굿즈 종류. 여러 개는 OR 조건입니다(쉼표 또는 반복 파라미터). 생략하면 전체 */
+  goodsType?: GetMyStudioItemsGoodsTypeItem[];
+  /** LATEST는 최신순. DEADLINE은 지금 보이는 마감(수요조사·모집·결제 마감)이 가까운 순이며 마감이 없거나 지난 항목은 뒤에 최신순으로 둡니다 */
   sort?: GetMyStudioItemsSort;
   /**
    * 조회할 페이지 번호. 첫 페이지는 0입니다.

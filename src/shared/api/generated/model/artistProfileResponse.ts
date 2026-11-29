@@ -5,9 +5,10 @@
  * 한국 문화 기반 굿즈 공동제작 플랫폼 JOGAKBO의 API 문서
  * OpenAPI spec version: v1
  */
-import type { Channels } from "./channels";
-import type { CharacterProfile } from "./characterProfile";
+import type { ArtistChannels } from "./artistChannels";
+import type { ArtistCharacterProfile } from "./artistCharacterProfile";
 import type { FollowNotification } from "./followNotification";
+import type { TranslationBlock } from "./translationBlock";
 
 export interface ArtistProfileResponse {
   artistId?: number;
@@ -21,9 +22,10 @@ export interface ArtistProfileResponse {
   followNotification?: FollowNotification;
   introduction?: string;
   worldview?: string;
-  characters?: CharacterProfile[];
-  channels?: Channels;
+  characters?: ArtistCharacterProfile[];
+  channels?: ArtistChannels;
   genres?: string[];
   snsUrl?: string;
   version?: number;
+  translation?: TranslationBlock;
 }

@@ -5,10 +5,11 @@
  * 한국 문화 기반 굿즈 공동제작 플랫폼 JOGAKBO의 API 문서
  * OpenAPI spec version: v1
  */
+import type { ArtistBoatItemDisplayPriceTier } from "./artistBoatItemDisplayPriceTier";
 import type { ArtistSurveyBoatType } from "./artistSurveyBoatType";
-import type { DisplayPriceTier } from "./displayPriceTier";
 import type { PriceDisplay } from "./priceDisplay";
-import type { PriceTier } from "./priceTier";
+import type { SurveyPriceTier } from "./surveyPriceTier";
+import type { TranslationBlock } from "./translationBlock";
 
 export interface ArtistSurveyBoat {
   type?: ArtistSurveyBoatType;
@@ -20,8 +21,9 @@ export interface ArtistSurveyBoat {
   respondentCount?: number;
   requestedQuantity?: number;
   estimatedUnitPrice?: number;
-  priceTiers?: PriceTier[];
+  priceTiers?: SurveyPriceTier[];
   myResponseQuantity?: number;
   displayEstimatedUnitPrice?: PriceDisplay;
-  displayPriceTiers?: DisplayPriceTier[];
+  displayPriceTiers?: ArtistBoatItemDisplayPriceTier[];
+  translation?: TranslationBlock;
 }

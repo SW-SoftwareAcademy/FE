@@ -5,11 +5,11 @@
  * 한국 문화 기반 굿즈 공동제작 플랫폼 JOGAKBO의 API 문서
  * OpenAPI spec version: v1
  */
-import type { Item } from "./item";
+import type { NotificationListResponseItem } from "./notificationListResponseItem";
 import type { PageInfo } from "./pageInfo";
 
 export interface NotificationListResponse {
   unreadCount?: number;
-  content?: Item[];
+  content?: NotificationListResponseItem[];
   pageInfo?: PageInfo;
 }

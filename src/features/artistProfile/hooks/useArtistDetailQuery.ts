@@ -7,7 +7,7 @@ import { toServerId } from "@/shared/api/serverId";
 export default function useArtistDetailQuery(artistId: string) {
   const serverId = toServerId(artistId);
 
-  return useGetArtist(serverId ?? 0, {
+  return useGetArtist(serverId ?? 0, undefined, {
     query: {
       enabled: serverId !== undefined,
       staleTime: STALE_TIME.default,

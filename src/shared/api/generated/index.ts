@@ -13,6 +13,7 @@ export * from "./boat-ticket/boat-ticket";
 export * from "./card-payment/card-payment";
 export * from "./common/common";
 export * from "./files/files";
+export * from "./goods-analysis/goods-analysis";
 export * from "./goods-proposal/goods-proposal";
 export * from "./member/member";
 export * from "./notification/notification";

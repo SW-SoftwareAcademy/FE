@@ -22,7 +22,7 @@ import type {
 } from "@tanstack/react-query";
 
 import type {
-  Cancelled,
+  GetSurveyParams,
   SurveyCancellationRequest,
   SurveyCreated,
   SurveyDetail,
@@ -30,6 +30,7 @@ import type {
   SurveyResponseRemoved,
   SurveyResponseRequest,
   SurveyResponseSaved,
+  SurveyStudioCancelled,
 } from "../model";
 
 import { apiClient } from "../../client";
@@ -339,7 +340,7 @@ export const cancelSurvey = (
   options?: SecondParameter<typeof apiClient>,
   signal?: AbortSignal,
 ) => {
-  return apiClient<Cancelled>(
+  return apiClient<SurveyStudioCancelled>(
     {
       url: `/api/v1/surveys/${surveyId}/cancellation`,
       method: "POST",
@@ -431,17 +432,18 @@ export const useCancelSurvey = <TError = ErrorType<unknown>, TContext = unknown>
  */
 export const getSurvey = (
   surveyId: number,
+  params?: GetSurveyParams,
   options?: SecondParameter<typeof apiClient>,
   signal?: AbortSignal,
 ) => {
   return apiClient<SurveyDetail>(
-    { url: `/api/v1/surveys/${surveyId}`, method: "GET", signal },
+    { url: `/api/v1/surveys/${surveyId}`, method: "GET", params, signal },
     options,
   );
 };
 
-export const getGetSurveyQueryKey = (surveyId: number) => {
-  return [`/api/v1/surveys/${surveyId}`] as const;
+export const getGetSurveyQueryKey = (surveyId: number, params?: GetSurveyParams) => {
+  return [`/api/v1/surveys/${surveyId}`, ...(params ? [params] : [])] as const;
 };
 
 export const getGetSurveyQueryOptions = <
@@ -449,6 +451,7 @@ export const getGetSurveyQueryOptions = <
   TError = ErrorType<unknown>,
 >(
   surveyId: number,
+  params?: GetSurveyParams,
   options?: {
     query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof getSurvey>>, TError, TData>>;
     request?: SecondParameter<typeof apiClient>;
@@ -456,10 +459,10 @@ export const getGetSurveyQueryOptions = <
 ) => {
   const { query: queryOptions, request: requestOptions } = options ?? {};
 
-  const queryKey = queryOptions?.queryKey ?? getGetSurveyQueryKey(surveyId);
+  const queryKey = queryOptions?.queryKey ?? getGetSurveyQueryKey(surveyId, params);
 
   const queryFn: QueryFunction<Awaited<ReturnType<typeof getSurvey>>> = ({ signal }) =>
-    getSurvey(surveyId, requestOptions, signal);
+    getSurvey(surveyId, params, requestOptions, signal);
 
   return {
     queryKey,
@@ -486,6 +489,7 @@ export function useGetSurvey<
   TError = ErrorType<unknown>,
 >(
   surveyId: number,
+  params: undefined | GetSurveyParams,
   options: {
     query: Partial<UseQueryOptions<Awaited<ReturnType<typeof getSurvey>>, TError, TData>> &
       Pick<
@@ -512,6 +516,7 @@ export function useGetSurvey<
   TError = ErrorType<unknown>,
 >(
   surveyId: number,
+  params?: GetSurveyParams,
   options?: {
     query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof getSurvey>>, TError, TData>> &
       Pick<
@@ -538,6 +543,7 @@ export function useGetSurvey<
   TError = ErrorType<unknown>,
 >(
   surveyId: number,
+  params?: GetSurveyParams,
   options?: {
     query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof getSurvey>>, TError, TData>>;
     request?: SecondParameter<typeof apiClient>;
@@ -556,13 +562,14 @@ export function useGetSurvey<
   TError = ErrorType<unknown>,
 >(
   surveyId: number,
+  params?: GetSurveyParams,
   options?: {
     query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof getSurvey>>, TError, TData>>;
     request?: SecondParameter<typeof apiClient>;
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
-  const queryOptions = getGetSurveyQueryOptions(surveyId, options);
+  const queryOptions = getGetSurveyQueryOptions(surveyId, params, options);
 
   const query = useQuery(queryOptions, queryClient) as UseQueryResult<TData, TError> & {
     queryKey: DataTag<QueryKey, TData, TError>;

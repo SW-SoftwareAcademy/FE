@@ -63,6 +63,7 @@ const OPERATION_NAMES: Record<string, string> = {
   "POST /api/v1/participations/{participationId}/receipt": "confirmReceipt",
   "GET /api/v1/participations/{participationId}/payment": "getParticipationPayment",
   "POST /api/v1/participations/{participationId}/payment": "preparePayment",
+  "PUT /api/v1/participations/{participationId}/refund-account": "submitRefundAccount",
   "POST /api/v1/payments/{paymentId}/complete": "completePayment",
   "GET /api/v1/payments/{paymentId}/receipt": "getPaymentReceipt",
 
@@ -126,6 +127,12 @@ const OPERATION_NAMES: Record<string, string> = {
   "GET /api/v1/artists/me/settlements/{settlementId}": "getMySettlement",
   "GET /api/v1/artists/me/payout-account": "getMyPayoutAccount",
   "PUT /api/v1/artists/me/payout-account": "saveMyPayoutAccount",
+  // 조각비책 (A15~A19)
+  "POST /api/v1/goods-analyses": "createGoodsAnalysis",
+  "GET /api/v1/goods-analyses/{analysisId}": "getGoodsAnalysis",
+  "PATCH /api/v1/goods-analyses/{analysisId}": "updateGoodsAnalysis",
+  "POST /api/v1/goods-analyses/{analysisId}/analysis": "runGoodsAnalysis",
+  "GET /api/v1/artists/me/goods-analyses": "getMyGoodsAnalyses",
 };
 
 // page 파라미터를 받는 목록 = 무한 스크롤 훅도 함께 생성

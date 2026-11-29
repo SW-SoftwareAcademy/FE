@@ -19,10 +19,10 @@ import type {
 } from "@tanstack/react-query";
 
 import type {
-  Artists,
   GetArtistRankingsParams,
   GetProjectRankingsParams,
-  Projects,
+  RankingResponsesArtists,
+  RankingResponsesProjects,
 } from "../model";
 
 import { apiClient } from "../../client";
@@ -55,7 +55,7 @@ export const getProjectRankings = (
   options?: SecondParameter<typeof apiClient>,
   signal?: AbortSignal,
 ) => {
-  return apiClient<Projects>(
+  return apiClient<RankingResponsesProjects>(
     { url: `/api/v1/rankings/projects`, method: "GET", params, signal },
     options,
   );
@@ -194,7 +194,7 @@ export const getArtistRankings = (
   options?: SecondParameter<typeof apiClient>,
   signal?: AbortSignal,
 ) => {
-  return apiClient<Artists>(
+  return apiClient<RankingResponsesArtists>(
     { url: `/api/v1/rankings/artists`, method: "GET", params, signal },
     options,
   );

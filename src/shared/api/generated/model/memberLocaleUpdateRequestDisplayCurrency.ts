@@ -7,7 +7,7 @@
  */
 
 /**
- * 가격을 표시할 통화
+ * 가격을 표시할 통화. KRW(원화), USD(달러), JPY(엔화), PHP(필리핀 페소)를 지원하며 결제 청구 통화와는 별개입니다.
  */
 export type MemberLocaleUpdateRequestDisplayCurrency =
   (typeof MemberLocaleUpdateRequestDisplayCurrency)[keyof typeof MemberLocaleUpdateRequestDisplayCurrency];
@@ -16,4 +16,5 @@ export const MemberLocaleUpdateRequestDisplayCurrency = {
   KRW: "KRW",
   USD: "USD",
   JPY: "JPY",
+  PHP: "PHP",
 } as const;

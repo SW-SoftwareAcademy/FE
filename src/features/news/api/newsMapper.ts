@@ -8,7 +8,7 @@ import type {
 import { resolveFileUrl } from "@/shared/api/fileUrl";
 import type {
   FollowedArtistResponse,
-  OpenItem as OpenItemDto,
+  PostFeedOpenItem as OpenItemDto,
   PostFeedOpenSurvey,
   PostLink,
   PostView,

@@ -35,13 +35,13 @@ import type {
   NameAvailability,
   PasswordResetMailRequest,
   PasswordResetRequest,
+  PasswordResetResetResponse,
+  PasswordResetSendResponse,
   PasswordResetVerifyRequest,
+  PasswordResetVerifyResponse,
   RefreshTokenRequest,
-  ResetResponse,
-  SendResponse,
   SessionResponse,
   SignUpRequest,
-  VerifyResponse,
 } from "../model";
 
 import { apiClient } from "../../client";
@@ -247,7 +247,7 @@ export const resetPassword = (
   options?: SecondParameter<typeof apiClient>,
   signal?: AbortSignal,
 ) => {
-  return apiClient<ResetResponse>(
+  return apiClient<PasswordResetResetResponse>(
     {
       url: `/api/v1/auth/password-resets`,
       method: "POST",
@@ -334,7 +334,7 @@ export const verifyPasswordResetToken = (
   options?: SecondParameter<typeof apiClient>,
   signal?: AbortSignal,
 ) => {
-  return apiClient<VerifyResponse>(
+  return apiClient<PasswordResetVerifyResponse>(
     {
       url: `/api/v1/auth/password-reset-tokens/verify`,
       method: "POST",
@@ -425,7 +425,7 @@ export const requestPasswordReset = (
   options?: SecondParameter<typeof apiClient>,
   signal?: AbortSignal,
 ) => {
-  return apiClient<SendResponse>(
+  return apiClient<PasswordResetSendResponse>(
     {
       url: `/api/v1/auth/password-reset-requests`,
       method: "POST",

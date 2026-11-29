@@ -5,12 +5,22 @@
  * 한국 문화 기반 굿즈 공동제작 플랫폼 JOGAKBO의 API 문서
  * OpenAPI spec version: v1
  */
+import type { GetArtistBoatsLang } from "./getArtistBoatsLang";
 
 export type GetArtistBoatsParams = {
   /** 생략 시 전체. SURVEY, UPCOMING, SAILING, COMPLETED */
   status?: string;
-  /** 0부터 시작하는 페이지 */
-  page?: string;
-  /** 페이지 크기 1~100 */
-  size?: string;
+  /**
+   * 0부터 시작하는 페이지
+   * @minimum 0
+   */
+  page?: number;
+  /**
+   * 페이지 크기 1~100
+   * @minimum 1
+   * @maximum 100
+   */
+  size?: number;
+  /** 기계 번역 표시 언어. lang → 회원 저장 언어 → ko. fil은 기존 허용값이며 번역은 en. 기존 원문 필드가 기준입니다. */
+  lang?: GetArtistBoatsLang;
 };

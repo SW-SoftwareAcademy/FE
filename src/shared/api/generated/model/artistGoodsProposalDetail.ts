@@ -9,12 +9,12 @@ import type { ArtistGoodsProposalDetailAllowedActionsItem } from "./artistGoodsP
 import type { ArtistGoodsProposalDetailGoodsType } from "./artistGoodsProposalDetailGoodsType";
 import type { ArtistGoodsProposalDetailPriceRange } from "./artistGoodsProposalDetailPriceRange";
 import type { ArtistGoodsProposalDetailStatus } from "./artistGoodsProposalDetailStatus";
-import type { Proposer } from "./proposer";
+import type { ArtistProposalsProposer } from "./artistProposalsProposer";
 
 export interface ArtistGoodsProposalDetail {
   proposalId?: number;
   status?: ArtistGoodsProposalDetailStatus;
-  proposer?: Proposer;
+  proposer?: ArtistProposalsProposer;
   goodsType?: ArtistGoodsProposalDetailGoodsType;
   referencePostId?: number;
   referenceText?: string;

@@ -36,12 +36,11 @@ const toArtistSurvey = (mine: SurveyStudioDetail, detail?: SurveyDetail): Artist
   id: String(mine.surveyId),
   title: detail?.title ?? "",
   image: resolveFileUrl(detail?.imageUrls?.[0]) ?? "",
-  // 관리·공개 상세 모두 굿즈 종류가 없다 (Notion 명세도 같음, 백엔드 요청).
-  // 모르면 비워 두어 공동제작 등록에서 작가가 다시 고르게 한다
-  goodsType: toKnownGoodsType((detail as { goodsType?: string } | undefined)?.goodsType),
+  // 모르는 굿즈 종류면 비워 두어 공동제작 등록에서 작가가 다시 고르게 한다
+  goodsType: toKnownGoodsType(detail?.goodsType),
   tiers: (detail?.priceTiers ?? []).map((tier) => ({
-    minQuantity: tier.minQuantity,
-    price: tier.unitPrice,
+    minQuantity: tier.minQuantity ?? 0,
+    price: tier.unitPrice ?? 0,
   })),
   targetAmount: mine.goalAmount ?? 0,
   maxPerPerson: detail?.spec?.maxQuantityPerPerson ?? 0,
@@ -63,7 +62,7 @@ const toArtistSurvey = (mine: SurveyStudioDetail, detail?: SurveyDetail): Artist
 export default function useArtistSurvey(surveyId?: string) {
   const id = toSurveyId(surveyId);
   const mine = useGetMySurvey(id, { query: { enabled: id > 0, staleTime: STALE_TIME.short } });
-  const detail = useGetSurvey(id, { query: { enabled: id > 0 } });
+  const detail = useGetSurvey(id, undefined, { query: { enabled: id > 0 } });
   const data = useMemo(
     () => (mine.data ? toArtistSurvey(mine.data, detail.data) : undefined),
     [mine.data, detail.data],

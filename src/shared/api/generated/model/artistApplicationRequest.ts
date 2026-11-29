@@ -7,7 +7,7 @@
  */
 import type { AgreementRequest } from "./agreementRequest";
 import type { ArtistApplicationRequestGenresItem } from "./artistApplicationRequestGenresItem";
-import type { Channels } from "./channels";
+import type { ArtistChannels } from "./artistChannels";
 
 export interface ArtistApplicationRequest {
   /**
@@ -59,5 +59,5 @@ export interface ArtistApplicationRequest {
    */
   introduction?: string;
   /** 프로필에 공개할 커뮤니티 채널 */
-  channels?: Channels;
+  channels?: ArtistChannels;
 }

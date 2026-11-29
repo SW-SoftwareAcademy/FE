@@ -1,7 +1,7 @@
 import { ApiError } from "@/shared/api/apiError";
 import { logout as logoutApi } from "@/shared/api/generated/auth/auth";
 import {
-  type MemberInfo,
+  type SessionResponseMemberInfo as MemberInfo,
   MemberMeResponseArtistStatus,
   MemberMeResponseMemberType,
   type SessionResponse,

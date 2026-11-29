@@ -20,26 +20,19 @@ import type {
 } from "@/features/coproduction/types";
 import { toSurveyFromListItem } from "@/features/survey/lib/mappers";
 import type {
-  ArtistSummary,
+  ProjectDetailResponseArtistSummary as ArtistSummary,
   GetProjectsStatus,
-  PriceTier,
+  ProjectPriceTier as PriceTier,
   ProjectDetailResponse,
   ProjectInquiryItem,
   ProjectListItem,
-  ShippingCountry as ServerShippingCountry,
+  ProjectDetailResponseShippingCountry as ServerShippingCountry,
 } from "@/shared/api/generated/model";
 import { resolveFileUrl } from "@/shared/api/fileUrl";
 import { COUNTRY_LABEL, type CountryCode } from "@/shared/constants/country";
 import { formatWon } from "@/shared/lib/currency";
 
 type ServerProjectStatus = NonNullable<ProjectListItem["status"]>;
-
-// Notion 명세·실제 응답에는 있지만 Swagger(ArtistSummary)에 빠진 필드
-type DetailArtist = ArtistSummary & {
-  verified?: boolean;
-  profileImageUrl?: string;
-  following?: boolean;
-};
 
 // Swagger 의 Answer 는 작가 답변 등록 요청 타입이라 Notion 명세의 조회 응답 형태로 따로 둔다
 interface InquiryAnswer {
@@ -126,9 +119,8 @@ export const toNaruterItem = (item: ProjectListItem): NaruterItem =>
     ? { kind: "survey", data: toSurveyFromListItem(item) }
     : { kind: "coproduction", data: toCoproductionSummary(item) };
 
-// 공동제작 단가 구간은 fromQuantity 다 (Notion 명세·실제 응답). Swagger 는 minQuantity 로 적혀 있어 둘 다 읽는다
-const tierMin = (tier: PriceTier) =>
-  tier.minQuantity ?? (tier as { fromQuantity?: number }).fromQuantity ?? 0;
+// 공동제작 단가 구간 시작 수량 (fromQuantity)
+const tierMin = (tier: PriceTier) => tier.fromQuantity ?? 0;
 
 const toTiers = (tiers: PriceTier[] = []): CoproductionTier[] => {
   const sorted = [...tiers].sort((a, b) => tierMin(a) - tierMin(b));
@@ -137,7 +129,7 @@ const toTiers = (tiers: PriceTier[] = []): CoproductionTier[] => {
 
   return sorted.map((tier, index) => ({
     label: index === 0 ? `${tierMin(sorted[1]) - 1}개까지` : `${tierMin(tier)}개부터`,
-    price: tier.unitPrice,
+    price: tier.unitPrice ?? 0,
     minQuantity: index === 0 ? 0 : tierMin(tier),
   }));
 };
@@ -185,7 +177,7 @@ export const toCoproductionDetail = (detail: ProjectDetailResponse): Coproductio
   const fundingEnd = formatShortDotDate(schedule.fundingEndDate);
   const paymentDate = formatMonthDay(schedule.paymentDate);
   const shipMonth = formatMonth(schedule.expectedShippingDate);
-  const artist: DetailArtist = detail.artist ?? {};
+  const artist: ArtistSummary = detail.artist ?? {};
   const failure = detail.failure;
   const goalLabel =
     recruitment.goalAmount !== undefined

@@ -5,14 +5,14 @@
  * 한국 문화 기반 굿즈 공동제작 플랫폼 JOGAKBO의 API 문서
  * OpenAPI spec version: v1
  */
-import type { PriceTier } from "./priceTier";
+import type { ProjectPriceTier } from "./projectPriceTier";
 import type { ProjectRegisteredStatus } from "./projectRegisteredStatus";
 
 export interface ProjectRegistered {
   projectId?: number;
   status?: ProjectRegisteredStatus;
   unitPrice?: number;
-  priceTiers?: PriceTier[];
+  priceTiers?: ProjectPriceTier[];
   goalAmount?: number;
   goalQuantity?: number;
   fundingEndAt?: string;

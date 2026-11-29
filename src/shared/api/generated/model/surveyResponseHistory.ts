@@ -7,6 +7,7 @@
  */
 import type { SurveyResponseHistoryStatus } from "./surveyResponseHistoryStatus";
 import type { SurveyResponseHistorySurveyType } from "./surveyResponseHistorySurveyType";
+import type { TranslationBlock } from "./translationBlock";
 
 export interface SurveyResponseHistory {
   surveyId?: number;
@@ -20,4 +21,5 @@ export interface SurveyResponseHistory {
   closed?: boolean;
   /** 공동제작으로 전환된 경우의 ID */
   projectId?: number;
+  translation?: TranslationBlock;
 }

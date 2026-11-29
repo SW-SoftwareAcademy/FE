@@ -5,9 +5,9 @@
  * 한국 문화 기반 굿즈 공동제작 플랫폼 JOGAKBO의 API 문서
  * OpenAPI spec version: v1
  */
-import type { PriceTier } from "./priceTier";
-import type { Spec } from "./spec";
 import type { SurveyRegistrationGoodsType } from "./surveyRegistrationGoodsType";
+import type { SurveyRegistrationPriceTier } from "./surveyRegistrationPriceTier";
+import type { SurveyRegistrationSpec } from "./surveyRegistrationSpec";
 
 export interface SurveyRegistration {
   /**
@@ -30,7 +30,7 @@ export interface SurveyRegistration {
    * @minItems 0
    * @maxItems 100
    */
-  priceTiers: PriceTier[];
+  priceTiers: SurveyRegistrationPriceTier[];
   /**
    * 한 사람이 응답할 수 있는 최대 수량
    * @exclusiveMinimum 0
@@ -51,5 +51,5 @@ export interface SurveyRegistration {
   /** 나룻배 카드의 소개 문구. 선택 입력, 생략·공백은 null. TEXT 저장 한도(UTF-8 65535바이트) 이내 */
   description?: string;
   /** 팬 상세에 표시할 예상 사양과 배송 안내. 실제 공동제작의 배송 정책과 독립적인 선택 정보 */
-  spec?: Spec;
+  spec?: SurveyRegistrationSpec;
 }

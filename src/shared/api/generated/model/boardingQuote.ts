@@ -5,8 +5,8 @@
  * 한국 문화 기반 굿즈 공동제작 플랫폼 JOGAKBO의 API 문서
  * OpenAPI spec version: v1
  */
+import type { BoardingQuoteShipping } from "./boardingQuoteShipping";
 import type { DisplayAmounts } from "./displayAmounts";
-import type { Shipping } from "./shipping";
 
 export interface BoardingQuote {
   projectId?: number;
@@ -15,7 +15,7 @@ export interface BoardingQuote {
   maxQuantityPerPerson?: number;
   unitPrice?: number;
   itemAmount?: number;
-  shipping?: Shipping;
+  shipping?: BoardingQuoteShipping;
   domesticShippingFee?: number;
   dutiesAndTaxes?: number;
   totalAmount?: number;

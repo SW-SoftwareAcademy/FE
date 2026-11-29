@@ -9,7 +9,7 @@ import {
 import { daysLeft } from "@/features/artistSurvey/lib/surveyResult";
 import type { StudioFilter, StudioShip, StudioShipStatus } from "@/features/studio/types";
 import { useGetMyStudioItemsInfinite } from "@/shared/api/generated/artist-project-studio/artist-project-studio";
-import type { GetMyStudioItemsDisplayState } from "@/shared/api/generated/model/getMyStudioItemsDisplayState";
+import type { GetMyStudioItemsDisplayStateItem as GetMyStudioItemsDisplayState } from "@/shared/api/generated/model/getMyStudioItemsDisplayStateItem";
 import type { StudioProjectItem } from "@/shared/api/generated/model/studioProjectItem";
 import { resolveFileUrl } from "@/shared/api/fileUrl";
 import { flattenPages, pageInfiniteOptions, totalCountOf } from "@/shared/api/pagination";
@@ -127,8 +127,8 @@ export default function useStudioShipsQuery(keyword: string, filter: StudioFilte
   const query = useGetMyStudioItemsInfinite(
     {
       keyword: keyword.trim() || undefined,
-      displayState: status ? STATUS_TO_DISPLAY_STATE[status] : undefined,
-      goodsType: goodsType ? GOODS_TO_SERVER[goodsType] : undefined,
+      displayState: status ? [STATUS_TO_DISPLAY_STATE[status]] : undefined,
+      goodsType: goodsType ? [GOODS_TO_SERVER[goodsType]] : undefined,
       sort: "LATEST",
     },
     { query: { ...pageInfiniteOptions, staleTime: STALE_TIME.short } },

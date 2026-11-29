@@ -7,10 +7,12 @@
  */
 import type { PageInfo } from "./pageInfo";
 import type { StudioProjectItem } from "./studioProjectItem";
+import type { StudioProjectSearchChipCounts } from "./studioProjectSearchChipCounts";
 import type { StudioProjectSearchCounts } from "./studioProjectSearchCounts";
 
 export interface StudioProjectSearch {
   content?: StudioProjectItem[];
   pageInfo?: PageInfo;
   counts?: StudioProjectSearchCounts;
+  chipCounts?: StudioProjectSearchChipCounts;
 }

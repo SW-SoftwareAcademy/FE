@@ -38,8 +38,7 @@ export default function useCardCheckout(participationId: number) {
 
   // 완료 확인 응답의 paymentStatus 로 결과를 정하고, 없으면 결제 정보(checkoutState)를 다시 읽는다
   const finish = async (paymentId: number): Promise<CheckoutResult> => {
-    const completed = (await complete.mutateAsync({ paymentId })) as unknown as
-      CompletedPayment | undefined;
+    const completed: CompletedPayment | undefined = await complete.mutateAsync({ paymentId });
     await invalidateApi("/api/v1/participations", "/api/v1/projects");
 
     // 위에서 무효화했으니 캐시가 오래됐으면 다시 받아 온다

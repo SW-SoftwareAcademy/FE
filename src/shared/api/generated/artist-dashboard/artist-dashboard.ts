@@ -18,7 +18,7 @@ import type {
   UseQueryResult,
 } from "@tanstack/react-query";
 
-import type { Dashboard } from "../model";
+import type { ArtistDashboard, GetArtistDashboardParams } from "../model";
 
 import { apiClient } from "../../client";
 import type { ErrorType } from "../../client";
@@ -44,32 +44,36 @@ const withQueryKey = <T extends object, K>(query: T, queryKey: K): T & { queryKe
  * @summary 본인 작가 홈 할 일 조회
  */
 export const getArtistDashboard = (
+  params?: GetArtistDashboardParams,
   options?: SecondParameter<typeof apiClient>,
   signal?: AbortSignal,
 ) => {
-  return apiClient<Dashboard>(
-    { url: `/api/v1/artists/me/dashboard`, method: "GET", signal },
+  return apiClient<ArtistDashboard>(
+    { url: `/api/v1/artists/me/dashboard`, method: "GET", params, signal },
     options,
   );
 };
 
-export const getGetArtistDashboardQueryKey = () => {
-  return [`/api/v1/artists/me/dashboard`] as const;
+export const getGetArtistDashboardQueryKey = (params?: GetArtistDashboardParams) => {
+  return [`/api/v1/artists/me/dashboard`, ...(params ? [params] : [])] as const;
 };
 
 export const getGetArtistDashboardQueryOptions = <
   TData = Awaited<ReturnType<typeof getArtistDashboard>>,
   TError = ErrorType<unknown>,
->(options?: {
-  query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof getArtistDashboard>>, TError, TData>>;
-  request?: SecondParameter<typeof apiClient>;
-}) => {
+>(
+  params?: GetArtistDashboardParams,
+  options?: {
+    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof getArtistDashboard>>, TError, TData>>;
+    request?: SecondParameter<typeof apiClient>;
+  },
+) => {
   const { query: queryOptions, request: requestOptions } = options ?? {};
 
-  const queryKey = queryOptions?.queryKey ?? getGetArtistDashboardQueryKey();
+  const queryKey = queryOptions?.queryKey ?? getGetArtistDashboardQueryKey(params);
 
   const queryFn: QueryFunction<Awaited<ReturnType<typeof getArtistDashboard>>> = ({ signal }) =>
-    getArtistDashboard(requestOptions, signal);
+    getArtistDashboard(params, requestOptions, signal);
 
   return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
     Awaited<ReturnType<typeof getArtistDashboard>>,
@@ -88,6 +92,7 @@ export function useGetArtistDashboard<
   TData = Awaited<ReturnType<typeof getArtistDashboard>>,
   TError = ErrorType<unknown>,
 >(
+  params: undefined | GetArtistDashboardParams,
   options: {
     query: Partial<UseQueryOptions<Awaited<ReturnType<typeof getArtistDashboard>>, TError, TData>> &
       Pick<
@@ -107,6 +112,7 @@ export function useGetArtistDashboard<
   TData = Awaited<ReturnType<typeof getArtistDashboard>>,
   TError = ErrorType<unknown>,
 >(
+  params?: GetArtistDashboardParams,
   options?: {
     query?: Partial<
       UseQueryOptions<Awaited<ReturnType<typeof getArtistDashboard>>, TError, TData>
@@ -128,6 +134,7 @@ export function useGetArtistDashboard<
   TData = Awaited<ReturnType<typeof getArtistDashboard>>,
   TError = ErrorType<unknown>,
 >(
+  params?: GetArtistDashboardParams,
   options?: {
     query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof getArtistDashboard>>, TError, TData>>;
     request?: SecondParameter<typeof apiClient>;
@@ -139,13 +146,14 @@ export function useGetArtistDashboard<
   TData = Awaited<ReturnType<typeof getArtistDashboard>>,
   TError = ErrorType<unknown>,
 >(
+  params?: GetArtistDashboardParams,
   options?: {
     query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof getArtistDashboard>>, TError, TData>>;
     request?: SecondParameter<typeof apiClient>;
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
-  const queryOptions = getGetArtistDashboardQueryOptions(options);
+  const queryOptions = getGetArtistDashboardQueryOptions(params, options);
 
   const query = useQuery(queryOptions, queryClient) as UseQueryResult<TData, TError> & {
     queryKey: DataTag<QueryKey, TData, TError>;

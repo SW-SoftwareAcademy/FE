@@ -5,17 +5,19 @@
  * 한국 문화 기반 굿즈 공동제작 플랫폼 JOGAKBO의 API 문서
  * OpenAPI spec version: v1
  */
-import type { ArtistSummary } from "./artistSummary";
-import type { CountryResponse } from "./countryResponse";
-import type { DisplayPriceTier } from "./displayPriceTier";
-import type { MyResponse } from "./myResponse";
 import type { PriceDisplay } from "./priceDisplay";
-import type { PriceTier } from "./priceTier";
-import type { SourceProposal } from "./sourceProposal";
+import type { SurveyArtistSummary } from "./surveyArtistSummary";
+import type { SurveyCountryResponse } from "./surveyCountryResponse";
 import type { SurveyDetailStatus } from "./surveyDetailStatus";
 import type { SurveyDetailSurveyType } from "./surveyDetailSurveyType";
+import type { SurveyDisplayPriceTier } from "./surveyDisplayPriceTier";
 import type { SurveyExpectedSpec } from "./surveyExpectedSpec";
+import type { SurveyImage } from "./surveyImage";
+import type { SurveyMyResponse } from "./surveyMyResponse";
+import type { SurveyPriceTier } from "./surveyPriceTier";
 import type { SurveyResult } from "./surveyResult";
+import type { SurveySourceProposal } from "./surveySourceProposal";
+import type { TranslationBlock } from "./translationBlock";
 
 export interface SurveyDetail {
   surveyId?: number;
@@ -23,18 +25,23 @@ export interface SurveyDetail {
   status?: SurveyDetailStatus;
   closed?: boolean;
   title?: string;
-  artist?: ArtistSummary;
+  artist?: SurveyArtistSummary;
   imageUrls?: string[];
+  /** 굿즈 종류. 공동제작 등록 goodsType에 그대로 보냅니다 */
+  goodsType?: string;
+  /** imageUrls와 같은 순서의 사진과 파일 ID */
+  images?: SurveyImage[];
   deadline?: string;
   respondentCount?: number;
   requestedQuantity?: number;
   estimatedUnitPrice?: number;
-  priceTiers?: PriceTier[];
-  countryResponses?: CountryResponse[];
+  priceTiers?: SurveyPriceTier[];
+  countryResponses?: SurveyCountryResponse[];
   spec?: SurveyExpectedSpec;
-  sourceProposal?: SourceProposal;
-  myResponse?: MyResponse;
+  sourceProposal?: SurveySourceProposal;
+  myResponse?: SurveyMyResponse;
   result?: SurveyResult;
   displayEstimatedUnitPrice?: PriceDisplay;
-  displayPriceTiers?: DisplayPriceTier[];
+  displayPriceTiers?: SurveyDisplayPriceTier[];
+  translation?: TranslationBlock;
 }

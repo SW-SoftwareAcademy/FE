@@ -5,8 +5,8 @@
  * 한국 문화 기반 굿즈 공동제작 플랫폼 JOGAKBO의 API 문서
  * OpenAPI spec version: v1
  */
-import type { TermsItem } from "./termsItem";
+import type { TermsResponseTermsItem } from "./termsResponseTermsItem";
 
 export interface TermsResponse {
-  terms?: TermsItem[];
+  terms?: TermsResponseTermsItem[];
 }

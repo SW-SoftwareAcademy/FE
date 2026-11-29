@@ -7,6 +7,7 @@
  */
 import type { PostFeedMyParticipation } from "./postFeedMyParticipation";
 import type { PostFeedOpenProjectType } from "./postFeedOpenProjectType";
+import type { TranslationBlock } from "./translationBlock";
 
 export interface PostFeedOpenProject {
   type?: PostFeedOpenProjectType;
@@ -18,4 +19,5 @@ export interface PostFeedOpenProject {
   currentQuantity?: number;
   goalQuantity?: number;
   myParticipation?: PostFeedMyParticipation;
+  translation?: TranslationBlock;
 }

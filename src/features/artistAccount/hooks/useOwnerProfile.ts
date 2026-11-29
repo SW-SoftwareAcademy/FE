@@ -6,8 +6,8 @@ import { useGetArtistDashboard } from "@/shared/api/generated/artist-dashboard/a
 import { updateMyArtistProfile, useGetArtist } from "@/shared/api/generated/artist/artist";
 import type { ArtistProfileResponse } from "@/shared/api/generated/model/artistProfileResponse";
 import type { ArtistProfileUpdateRequest } from "@/shared/api/generated/model/artistProfileUpdateRequest";
-import type { ChannelChanges } from "@/shared/api/generated/model/channelChanges";
-import type { ChannelUrl } from "@/shared/api/generated/model/channelUrl";
+import type { ArtistProfileUpdateRequestChannelChanges as ChannelChanges } from "@/shared/api/generated/model/artistProfileUpdateRequestChannelChanges";
+import type { ArtistProfileUpdateRequestChannelUrl as ChannelUrl } from "@/shared/api/generated/model/artistProfileUpdateRequestChannelUrl";
 import { resolveFileUrl } from "@/shared/api/fileUrl";
 import { invalidateApi, STALE_TIME } from "@/shared/api/queryClient";
 import { isLocalUri, uploadImage } from "@/shared/api/upload";
@@ -44,7 +44,7 @@ const toOwner = (artist: ArtistProfileResponse): OwnerProfile => ({
 
 // 내 작가 ID (작가 홈 할 일 응답에 함께 온다)
 export function useMyArtistId() {
-  const { data } = useGetArtistDashboard({
+  const { data } = useGetArtistDashboard(undefined, {
     query: { select: (dashboard) => dashboard.artistId, staleTime: STALE_TIME.long },
   });
   return data;
@@ -54,7 +54,7 @@ export function useMyArtistId() {
 export default function useOwnerProfile() {
   const artistId = useMyArtistId();
   const fan = useArtistProfileQuery(artistId ? String(artistId) : "");
-  const detail = useGetArtist(artistId ?? 0, {
+  const detail = useGetArtist(artistId ?? 0, undefined, {
     query: {
       enabled: Boolean(artistId),
       staleTime: STALE_TIME.long,

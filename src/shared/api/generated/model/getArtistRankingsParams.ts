@@ -6,6 +6,7 @@
  * OpenAPI spec version: v1
  */
 import type { GetArtistRankingsCriteria } from "./getArtistRankingsCriteria";
+import type { GetArtistRankingsLang } from "./getArtistRankingsLang";
 
 export type GetArtistRankingsParams = {
   /** 작가 순위를 매길 기준 */
@@ -18,4 +19,6 @@ export type GetArtistRankingsParams = {
    * @maximum 100
    */
   size?: number;
+  /** 기계 번역 표시 언어. lang → 회원 저장 언어 → ko. fil은 기존 허용값이며 번역은 en. 기존 원문 필드가 기준입니다. */
+  lang?: GetArtistRankingsLang;
 };

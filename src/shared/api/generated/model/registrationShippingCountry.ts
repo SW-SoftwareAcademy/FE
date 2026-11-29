@@ -5,11 +5,11 @@
  * 한국 문화 기반 굿즈 공동제작 플랫폼 JOGAKBO의 API 문서
  * OpenAPI spec version: v1
  */
-import type { ShippingTier } from "./shippingTier";
+import type { ProjectCountryShippingTier } from "./projectCountryShippingTier";
 
 export interface RegistrationShippingCountry {
   countryCode?: string;
-  shippingTiers?: ShippingTier[];
+  shippingTiers?: ProjectCountryShippingTier[];
   /**
    * 신규 등록 DDP 정책이 확정·저장되지 않아 현재 null. 면세나 0원을 뜻하지 않습니다.
    * @nullable

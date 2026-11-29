@@ -5,8 +5,9 @@
  * 한국 문화 기반 굿즈 공동제작 플랫폼 JOGAKBO의 API 문서
  * OpenAPI spec version: v1
  */
-import type { Answer } from "./answer";
+import type { ProjectInquiryItemAnswer } from "./projectInquiryItemAnswer";
 import type { ProjectInquiryItemStatus } from "./projectInquiryItemStatus";
+import type { TranslationBlock } from "./translationBlock";
 
 export interface ProjectInquiryItem {
   inquiryId?: number;
@@ -16,5 +17,6 @@ export interface ProjectInquiryItem {
   content?: string;
   writerNickname?: string;
   createdAt?: string;
-  answer?: Answer;
+  answer?: ProjectInquiryItemAnswer;
+  translation?: TranslationBlock;
 }

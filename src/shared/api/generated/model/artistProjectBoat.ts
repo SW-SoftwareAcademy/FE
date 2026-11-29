@@ -5,10 +5,11 @@
  * 한국 문화 기반 굿즈 공동제작 플랫폼 JOGAKBO의 API 문서
  * OpenAPI spec version: v1
  */
+import type { ArtistBoatItemMyParticipation } from "./artistBoatItemMyParticipation";
 import type { ArtistProjectBoatStatus } from "./artistProjectBoatStatus";
 import type { ArtistProjectBoatType } from "./artistProjectBoatType";
-import type { MyParticipation } from "./myParticipation";
 import type { PriceDisplay } from "./priceDisplay";
+import type { TranslationBlock } from "./translationBlock";
 
 export interface ArtistProjectBoat {
   type?: ArtistProjectBoatType;
@@ -21,10 +22,21 @@ export interface ArtistProjectBoat {
   goalQuantity?: number;
   currentQuantity?: number;
   shipCountryCodes?: string[];
-  myParticipation?: MyParticipation;
+  myParticipation?: ArtistBoatItemMyParticipation;
   displayUnitPrice?: PriceDisplay;
   goalAmount?: number;
   fundedAmount?: number;
   displayGoalAmount?: PriceDisplay;
   displayFundedAmount?: PriceDisplay;
+  /**
+   * 출항(제작 완료) 시각. 제작 완료 전이면 null
+   * @nullable
+   */
+  departedAt?: string | null;
+  /**
+   * 나라별 국제 발송 중 가장 최근 발송 시각. 발송 전이면 null
+   * @nullable
+   */
+  lastShippedAt?: string | null;
+  translation?: TranslationBlock;
 }

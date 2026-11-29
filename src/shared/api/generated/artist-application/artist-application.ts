@@ -21,7 +21,11 @@ import type {
   UseQueryResult,
 } from "@tanstack/react-query";
 
-import type { ArtistApplicationRequest, Detail, Submitted } from "../model";
+import type {
+  ArtistApplicationRequest,
+  ArtistApplicationResponseDetail,
+  ArtistApplicationResponseSubmitted,
+} from "../model";
 
 import { apiClient } from "../../client";
 import type { ErrorType, BodyType } from "../../client";
@@ -52,7 +56,7 @@ export const applyArtist = (
   options?: SecondParameter<typeof apiClient>,
   signal?: AbortSignal,
 ) => {
-  return apiClient<Submitted>(
+  return apiClient<ArtistApplicationResponseSubmitted>(
     {
       url: `/api/v1/artist-applications`,
       method: "POST",
@@ -138,7 +142,7 @@ export const getMyArtistApplication = (
   options?: SecondParameter<typeof apiClient>,
   signal?: AbortSignal,
 ) => {
-  return apiClient<Detail>(
+  return apiClient<ArtistApplicationResponseDetail>(
     { url: `/api/v1/artist-applications/me`, method: "GET", signal },
     options,
   );

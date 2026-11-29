@@ -1,6 +1,6 @@
 import type { ArtistHomeData } from "@/features/artistHome/types";
 import { useGetArtistDashboard } from "@/shared/api/generated/artist-dashboard/artist-dashboard";
-import type { Dashboard } from "@/shared/api/generated/model/dashboard";
+import type { ArtistDashboard as Dashboard } from "@/shared/api/generated/model/artistDashboard";
 import { STALE_TIME } from "@/shared/api/queryClient";
 import { COUNTRY_LABEL, type CountryCode } from "@/shared/constants/country";
 
@@ -45,7 +45,7 @@ export const toArtistHomeData = (dashboard: Dashboard): ArtistHomeData => {
 };
 
 export default function useArtistHomeQuery(enabled = true) {
-  return useGetArtistDashboard({
+  return useGetArtistDashboard(undefined, {
     query: { enabled, select: toArtistHomeData, staleTime: STALE_TIME.short },
   });
 }

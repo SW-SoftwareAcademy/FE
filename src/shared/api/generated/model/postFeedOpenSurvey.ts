@@ -6,6 +6,7 @@
  * OpenAPI spec version: v1
  */
 import type { PostFeedOpenSurveyType } from "./postFeedOpenSurveyType";
+import type { TranslationBlock } from "./translationBlock";
 
 export interface PostFeedOpenSurvey {
   type?: PostFeedOpenSurveyType;
@@ -18,4 +19,5 @@ export interface PostFeedOpenSurvey {
   requestedQuantity?: number;
   /** 응답했을 때 내 희망 수량 */
   myResponseQuantity?: number;
+  translation?: TranslationBlock;
 }

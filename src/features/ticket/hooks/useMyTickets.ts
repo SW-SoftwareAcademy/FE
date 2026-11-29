@@ -2,7 +2,7 @@ import { useMemo } from "react";
 import { toTicket, toTicketStatus } from "@/features/ticket/lib/toTicket";
 import type { Ticket, TicketStatus, TicketTab } from "@/features/ticket/types";
 import { useGetMyParticipationsInfinite } from "@/shared/api/generated/boat-ticket/boat-ticket";
-import type { ItemDisplayState } from "@/shared/api/generated/model";
+import type { TicketListItemDisplayState as ItemDisplayState } from "@/shared/api/generated/model";
 import { flattenPages, pageInfiniteOptions } from "@/shared/api/pagination";
 import { useSessionStore } from "@/shared/stores/sessionStore";
 

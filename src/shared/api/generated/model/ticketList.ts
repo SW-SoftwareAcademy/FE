@@ -5,14 +5,14 @@
  * 한국 문화 기반 굿즈 공동제작 플랫폼 JOGAKBO의 API 문서
  * OpenAPI spec version: v1
  */
-import type { Item } from "./item";
 import type { PageInfo } from "./pageInfo";
-import type { PendingPayment } from "./pendingPayment";
 import type { TicketListCounts } from "./ticketListCounts";
+import type { TicketListItem } from "./ticketListItem";
+import type { TicketListPendingPayment } from "./ticketListPendingPayment";
 
 export interface TicketList {
   counts?: TicketListCounts;
-  pendingPayment?: PendingPayment;
-  content?: Item[];
+  pendingPayment?: TicketListPendingPayment;
+  content?: TicketListItem[];
   pageInfo?: PageInfo;
 }

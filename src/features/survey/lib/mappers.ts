@@ -30,7 +30,7 @@ const toSpecs = (spec: SurveyDetail["spec"]): SurveySpec[] => {
 
 export const toSurvey = (detail: SurveyDetail): Survey => {
   const tiers: SurveyTier[] = (detail.priceTiers ?? [])
-    .map((tier) => ({ minQuantity: tier.minQuantity, price: tier.unitPrice }))
+    .map((tier) => ({ minQuantity: tier.minQuantity ?? 0, price: tier.unitPrice ?? 0 }))
     .sort((a, b) => a.minQuantity - b.minQuantity);
   const image = resolveFileUrl(detail.imageUrls?.[0]) ?? "";
   const myCountry =
