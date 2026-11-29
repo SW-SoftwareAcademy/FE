@@ -41,14 +41,18 @@ function Approved() {
   );
 }
 
-function Rejected({ reason }: { reason?: Rejection }) {
+function Rejected({ reason, revoked = false }: { reason?: Rejection; revoked?: boolean }) {
   return (
     <SafeAreaView edges={["top", "bottom"]} className="flex-1 bg-paper">
       <BackHeader title="작가 신청 결과" />
       <View className="flex-1 px-5 pt-6">
-        <Text className="font-bold text-[22px]">작가 신청이 반려됐어요</Text>
+        <Text className="font-bold text-[22px]">
+          {revoked ? "작가 승인이 취소됐어요" : "작가 신청이 반려됐어요"}
+        </Text>
         <Text className="mt-1.5 text-[13px] text-sub">
-          아래 내용을 고쳐서 다시 신청할 수 있어요
+          {revoked
+            ? "승인이 취소된 계정은 다시 신청할 수 없어요 · 고객센터로 문의해 주세요"
+            : "아래 내용을 고쳐서 다시 신청할 수 있어요"}
         </Text>
         {(reason?.title || reason?.description) && (
           <View className="mt-6 rounded-2xl bg-[#FBEAE6] px-5 py-4">
@@ -66,19 +70,21 @@ function Rejected({ reason }: { reason?: Rejection }) {
           <ChevronRight size={14} color={colors.navy} />
         </Pressable>
       </View>
-      <View className="px-5 pb-3">
-        <Button label="다시 신청하기" onPress={() => router.replace("/artist-apply")} />
-      </View>
+      {!revoked && (
+        <View className="px-5 pb-3">
+          <Button label="다시 신청하기" onPress={() => router.replace("/artist-apply")} />
+        </View>
+      )}
     </SafeAreaView>
   );
 }
 
 export default function ArtistApplyResult() {
   const { data, isPending, isError, error, refetch } = useGetMyArtistApplication();
-  // 승인 취소(REVOKED)는 회원 정보에만 있어 반려처럼 다시 신청하게 한다
+  // 승인 취소(REVOKED)는 회원 정보에만 있고, 다시 신청하면 서버가 403 을 준다 → 재신청 막기
   const revoked = useMyProfileQuery().data?.artistApply.revoked;
 
-  if (revoked) return <Rejected />;
+  if (revoked) return <Rejected revoked />;
   if (data?.status === "APPROVED") return <Approved />;
   if (data?.status === "REJECTED") return <Rejected reason={data.rejection} />;
 

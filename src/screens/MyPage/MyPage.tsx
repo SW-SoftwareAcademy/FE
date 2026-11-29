@@ -154,6 +154,7 @@ function MyPageBody({ profile }: { profile: MyProfile }) {
             status={profile.artistApply.status}
             appliedAt={profile.artistApply.appliedAt}
             artistAccount={artistAccount}
+            revoked={profile.artistApply.revoked}
           />
         )}
       </View>
