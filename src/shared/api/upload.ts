@@ -1,3 +1,4 @@
+import { tr } from "@/shared/i18n";
 import { Platform } from "react-native";
 import { uploadFile } from "@/shared/api/generated/files/files";
 import type { UploadFilePurpose } from "@/shared/api/generated/model";
@@ -40,8 +41,10 @@ export const uploadRuleError = (
 ) => {
   const rule = UPLOAD_RULES[purpose];
   const extension = name.split(".").pop()?.toLowerCase() ?? "";
-  if (!rule.extensions.includes(extension)) return `${rule.label}만 올릴 수 있어요`;
-  if ((size ?? 0) > rule.maxBytes) return `${rule.maxBytes / MB}MB 이하만 올릴 수 있어요`;
+  if (!rule.extensions.includes(extension))
+    return tr("{{label}}만 올릴 수 있어요", { label: rule.label });
+  if ((size ?? 0) > rule.maxBytes)
+    return tr("{{mb}}MB 이하만 올릴 수 있어요", { mb: rule.maxBytes / MB });
   return undefined;
 };
 

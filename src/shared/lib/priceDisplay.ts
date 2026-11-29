@@ -1,3 +1,4 @@
+import { tr } from "@/shared/i18n";
 // 서버가 계산한 사용자 통화 참고 금액(displayAmounts)을 화면 문구로.
 // 앱은 환율을 추정하지 않는다 — 서버 값이 없을 때만 예전 방식(앱 환산)으로 대신한다.
 import type { PriceDisplay } from "@/shared/api/generated/model";
@@ -18,5 +19,5 @@ export const formatPriceDisplay = (price?: PriceDisplay | null) => {
 export const approxDisplay = (price?: PriceDisplay | null) => {
   if (!price || price.currency === "KRW") return undefined;
   const text = formatPriceDisplay(price);
-  return text ? `약 ${text}` : undefined;
+  return text ? tr("약 {{text}}", { text }) : undefined;
 };

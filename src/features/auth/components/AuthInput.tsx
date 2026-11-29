@@ -2,6 +2,7 @@ import { Check, Eye, EyeOff, TriangleAlert } from "lucide-react-native";
 import { type ReactNode, useState } from "react";
 import { Pressable, TextInput, type TextInputProps, View } from "react-native";
 import Text from "@/shared/components/ui/Text";
+import { useT } from "@/shared/i18n";
 import { colors, fonts } from "@/shared/theme/colors";
 
 export const POSITIVE = "#4F7A5A";
@@ -54,6 +55,7 @@ export default function AuthInput({
   ...inputProps
 }: AuthInputProps) {
   const [visible, setVisible] = useState(false);
+  const t = useT();
   const borderColor =
     status === "error" ? colors.terra : status === "success" ? POSITIVE_BORDER : "#E5E5E5";
 
@@ -69,6 +71,7 @@ export default function AuthInput({
         >
           <TextInput
             {...inputProps}
+            placeholder={inputProps.placeholder ? t(inputProps.placeholder) : undefined}
             editable={editable}
             secureTextEntry={secure && !visible}
             autoCapitalize="none"

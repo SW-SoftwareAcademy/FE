@@ -1,3 +1,4 @@
+import { useT } from "@/shared/i18n";
 import { ChevronLeft, ChevronRight } from "lucide-react-native";
 import { useState } from "react";
 import { Pressable, View } from "react-native";
@@ -41,6 +42,7 @@ export default function DatePickerSheet({
   onClose,
   onSelect,
 }: DatePickerSheetProps) {
+  const t = useT();
   const [draft, setDraft] = useState(value);
   const [month, setMonth] = useState(() => {
     const base = fromDateKey(value ?? minDate);
@@ -69,14 +71,14 @@ export default function DatePickerSheet({
           onPress={() => moveMonth(-1)}
           disabled={!canGoPrev}
           hitSlop={8}
-          accessibilityLabel="이전 달"
+          accessibilityLabel={t("이전 달")}
         >
           <ChevronLeft size={22} color={canGoPrev ? colors.ink : colors.line} />
         </Pressable>
         <Text className="font-bold text-[16px]">
-          {month.getFullYear()}년 {month.getMonth() + 1}월
+          {t("{{year}}년 {{month}}월", { year: month.getFullYear(), month: month.getMonth() + 1 })}
         </Text>
-        <Pressable onPress={() => moveMonth(1)} hitSlop={8} accessibilityLabel="다음 달">
+        <Pressable onPress={() => moveMonth(1)} hitSlop={8} accessibilityLabel={t("다음 달")}>
           <ChevronRight size={22} color={colors.ink} />
         </Pressable>
       </View>
@@ -101,7 +103,7 @@ export default function DatePickerSheet({
               disabled={disabled}
               style={{ width: "14.2857%" }}
               className="h-11 items-center justify-center"
-              accessibilityLabel={`${month.getMonth() + 1}월 ${day}일`}
+              accessibilityLabel={t("{{month}}월 {{day}}일", { month: month.getMonth() + 1, day })}
               accessibilityState={{ selected, disabled }}
             >
               <View

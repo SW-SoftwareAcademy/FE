@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import { type LayoutChangeEvent, TextInput, View } from "react-native";
 import Text from "@/shared/components/ui/Text";
+import { useT } from "@/shared/i18n";
 import { colors, fonts } from "@/shared/theme/colors";
 
 interface FormSectionProps {
@@ -70,6 +71,7 @@ export function FormInput({
   className = "",
   accessibilityLabel,
 }: FormInputProps) {
+  const t = useT();
   return (
     <View
       className={`flex-row rounded-xl border bg-card px-4 ${multiline ? "min-h-[72px] items-start py-3" : "h-12 items-center"} ${error ? "border-terra" : "border-line"} ${className}`}
@@ -78,7 +80,7 @@ export function FormInput({
       <TextInput
         value={value}
         onChangeText={onChangeText}
-        placeholder={placeholder}
+        placeholder={placeholder ? t(placeholder) : undefined}
         placeholderTextColor={colors.sub}
         keyboardType={numeric ? "number-pad" : "default"}
         multiline={multiline}

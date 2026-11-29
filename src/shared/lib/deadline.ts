@@ -1,3 +1,4 @@
+import { tr } from "@/shared/i18n";
 import { parseServerDate } from "@/shared/api/serverDate";
 
 const KST_OFFSET = 9 * 3600 * 1000;
@@ -27,7 +28,7 @@ export const formatMonthDay = (value?: string | null) => {
   if (!day) return "";
 
   const [, month, date] = day.split("-");
-  return `${Number(month)}월 ${Number(date)}일`;
+  return tr("{{month}}월 {{day}}일", { month: Number(month), day: Number(date) });
 };
 
 // "2026.11.24"
