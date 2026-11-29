@@ -28,7 +28,10 @@ export default function CoproductionRankRow({ entry }: { entry: CoproductionRank
         </Text>
         <Text className="text-[12px] text-sub">{entry.artistName}</Text>
         <Text className="font-bold text-[13px] text-navy">
-          {entry.currentQuantity}/{entry.goalQuantity}개 · 마감 D-{entry.dDay}
+          {entry.achievementRate !== undefined
+            ? `${entry.achievementRate}%`
+            : `${entry.currentQuantity}/${entry.goalQuantity}개`}{" "}
+          · 마감 D-{entry.dDay}
         </Text>
       </View>
     </Pressable>

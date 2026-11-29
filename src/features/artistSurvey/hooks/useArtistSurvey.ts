@@ -36,6 +36,10 @@ const toArtistSurvey = (mine: SurveyStudioDetail, detail?: SurveyDetail): Artist
   id: String(mine.surveyId),
   title: detail?.title ?? "",
   image: resolveFileUrl(detail?.imageUrls?.[0]) ?? "",
+  imageFiles: (mine.images ?? detail?.images ?? []).flatMap((image) => {
+    const uri = resolveFileUrl(image.url);
+    return uri && image.fileId ? [{ uri, fileId: image.fileId }] : [];
+  }),
   // 모르는 굿즈 종류면 비워 두어 공동제작 등록에서 작가가 다시 고르게 한다
   goodsType: toKnownGoodsType(detail?.goodsType),
   tiers: (detail?.priceTiers ?? []).map((tier) => ({

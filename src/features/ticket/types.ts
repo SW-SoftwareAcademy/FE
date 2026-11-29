@@ -52,6 +52,10 @@ export interface TicketItem {
   myQuantity?: number;
   currentQuantity?: number;
   goalQuantity?: number;
+  // 공동제작 목표 금액 · 모은 금액 · 달성률(%) — 목표 판정은 금액 기준
+  achievementRate?: number;
+  fundedAmount?: number;
+  goalAmount?: number;
   daysLeft?: number;
   remainingLabel?: string;
   paidPeople?: number;

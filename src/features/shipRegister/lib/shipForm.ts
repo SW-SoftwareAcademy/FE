@@ -108,8 +108,9 @@ export const draftFromSurvey = (survey: ArtistSurvey): ShipDraft => {
 
   return {
     ...emptyShipDraft(),
-    // 수요조사 사진은 fileId 를 받을 수 없어 다시 골라야 한다 (백엔드 요청)
-    photos: [],
+    // 수요조사 사진은 서버에 이미 있어 fileId 를 그대로 쓴다
+    photos: survey.imageFiles.map((image) => image.uri),
+    photoFileIds: Object.fromEntries(survey.imageFiles.map((image) => [image.uri, image.fileId])),
     title: survey.title,
     goodsType: survey.goodsType,
     price: String(getCurrentPrice(survey.tiers, quantity)),

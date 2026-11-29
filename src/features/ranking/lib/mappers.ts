@@ -87,6 +87,7 @@ export const toCoproductionRanking = (data: Projects): CoproductionRankingRespon
     image: resolveFileUrl(row.project?.thumbnailUrl) ?? "",
     currentQuantity: row.project?.currentQuantity ?? 0,
     goalQuantity: row.project?.goalQuantity ?? 0,
+    achievementRate: row.project?.achievementRate ?? undefined,
     dDay: daysLeftUntil(row.project?.deadline),
   })),
 });

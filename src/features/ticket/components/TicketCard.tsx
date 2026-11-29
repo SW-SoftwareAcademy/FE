@@ -28,12 +28,16 @@ const getInfo = ({ status, item, meta, paymentAmount }: Ticket) => {
     return `${country} · ${quantity}개${amount}`;
   }
   if (status === "boarding") {
-    const { currentQuantity, goalQuantity, daysLeft } = item;
+    const { currentQuantity, goalQuantity, daysLeft, achievementRate } = item;
+    const dDay = daysLeft !== undefined ? `D-${daysLeft}` : "";
+    // 목표는 금액 기준이라 달성률을 먼저 보여 준다
+    if (achievementRate !== undefined) {
+      return `${country} · ${quantity}개 · ${achievementRate}%${dDay ? ` · 마감 ${dDay}` : ""}`;
+    }
     if (currentQuantity === undefined || goalQuantity === undefined) {
       return `${country} · ${quantity}개`;
     }
     const left = goalQuantity - currentQuantity;
-    const dDay = daysLeft !== undefined ? `D-${daysLeft}` : "";
     const progress =
       left > 0 && left <= 5
         ? `${left}개 남음${dDay ? ` · ${dDay}` : ""}`

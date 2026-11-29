@@ -21,7 +21,8 @@ interface StudioFilterSheetProps {
 }
 
 // 서버 필터는 상태·굿즈 종류를 하나씩만 받아 각각 하나만 고른다
-const toggle = <T,>(list: T[], item: T) => (list.includes(item) ? [] : [item]);
+const toggle = <T,>(list: T[], item: T) =>
+  list.includes(item) ? list.filter((value) => value !== item) : [...list, item];
 
 export default function StudioFilterSheet({
   visible,

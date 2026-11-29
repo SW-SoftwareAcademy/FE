@@ -20,6 +20,8 @@ export interface ArtistSurvey {
   image: ImageAsset;
   // 서버 응답에 없으면 undefined
   goodsType?: GoodsType;
+  // 수요조사 사진 (공동제작 등록 때 다시 올리지 않고 fileId 를 그대로 쓴다)
+  imageFiles: { uri: string; fileId: number }[];
   tiers: SurveyTier[];
   targetAmount: number;
   maxPerPerson: number;

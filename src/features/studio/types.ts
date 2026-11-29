@@ -16,7 +16,7 @@ export interface StudioShip {
   surveyId?: string;
 }
 
-export type StudioSort = "newest";
+export type StudioSort = "newest" | "deadline";
 
 export interface StudioFilter {
   statuses: StudioShipStatus[];

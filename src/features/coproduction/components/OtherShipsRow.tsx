@@ -41,7 +41,7 @@ interface OtherShipsRowProps {
   excludeId: string;
 }
 
-// 지금 목록 응답에는 작가 ID 가 없어 그때는 작가 이름으로 고른다
+// 작가 ID 로 고르고, 없을 때만(예전 응답) 작가 이름으로 고른다
 const isSameArtist = (other: CoproductionSummary, artistId: string, artistName: string) =>
   other.artistId ? other.artistId === artistId : other.artistName === artistName;
 
