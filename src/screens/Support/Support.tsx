@@ -1,13 +1,14 @@
+import { router } from "expo-router";
 import { ChevronDown, ChevronUp } from "lucide-react-native";
 import { useState } from "react";
 import { ActivityIndicator, Pressable, ScrollView, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
+import { requireLogin } from "@/features/auth/store/loginGateStore";
 import useFaqs, { type Faq } from "@/features/support/hooks/useFaqs";
 import BackHeader from "@/shared/components/layout/BackHeader";
 import Button from "@/shared/components/ui/Button";
 import QueryErrorView from "@/shared/components/ui/QueryErrorView";
 import Text from "@/shared/components/ui/Text";
-import { useToastStore } from "@/shared/stores/toastStore";
 import { colors } from "@/shared/theme/colors";
 
 function FaqRow({ faq, open, onToggle }: { faq: Faq; open: boolean; onToggle: () => void }) {
@@ -70,12 +71,13 @@ export default function Support() {
         <Text className="font-bold text-[16px]">자주 묻는 질문</Text>
         <FaqList />
         <View className="mt-auto pb-6 pt-10">
-          {/* 1:1 문의 작성 화면은 디자인이 나오면 연결 (서버 API 준비됨) */}
           <Button
             label="1:1 문의하기"
             variant="outline"
             className="h-12"
-            onPress={() => useToastStore.getState().show("1:1 문의는 준비 중이에요")}
+            onPress={() => {
+              if (requireLogin("로그인하고 문의해요")) router.push("/support-inquiry");
+            }}
           />
           <Text className="mt-3 text-[12px] text-sub">
             답변은 가입한 이메일로 보내드려요 · 평일 10~18시
