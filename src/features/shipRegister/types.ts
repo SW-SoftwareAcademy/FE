@@ -58,7 +58,6 @@ export interface GuidePlan {
   goodsType: GoodsType;
   analyzedAt: string;
   countries: ArrivalCountry[];
-  recommendation: string;
   title: string;
   price: number;
   targetAmount: number;
