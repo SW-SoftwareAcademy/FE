@@ -1,3 +1,4 @@
+import { useT } from "@/shared/i18n";
 import { ChevronLeft } from "lucide-react-native";
 import { Pressable, View } from "react-native";
 import Text from "@/shared/components/ui/Text";
@@ -11,6 +12,7 @@ interface StepHeaderProps {
 }
 
 export default function StepHeader({ title, step, total, onBack }: StepHeaderProps) {
+  const t = useT();
   return (
     <View>
       <View className="h-14 flex-row items-center justify-between px-5">
@@ -23,7 +25,7 @@ export default function StepHeader({ title, step, total, onBack }: StepHeaderPro
         </Pressable>
         <Text className="font-bold text-[20px]">{title}</Text>
         <Text className="w-14 text-right text-[12px] text-sub">
-          {step} / {total} 단계
+          {t("{{step}} / {{total}} 단계", { step, total })}
         </Text>
       </View>
       <View className="mx-5 h-1 rounded-full bg-line">

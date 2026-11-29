@@ -2,6 +2,7 @@ import { CircleX } from "lucide-react-native";
 import { Pressable, TextInput, View } from "react-native";
 import SearchFieldIcon from "@/assets/icons/common/search-field.svg";
 import { colors, fonts } from "@/shared/theme/colors";
+import { useT } from "@/shared/i18n";
 
 interface SearchInputProps {
   value: string;
@@ -20,6 +21,7 @@ export default function SearchInput({
   active = false,
   className = "",
 }: SearchInputProps) {
+  const t = useT();
   return (
     <View
       className={`h-[45px] flex-row items-center gap-2.5 rounded-xl border bg-card px-3 ${
@@ -31,7 +33,7 @@ export default function SearchInput({
         value={value}
         onChangeText={onChangeText}
         onSubmitEditing={onSubmit}
-        placeholder={placeholder}
+        placeholder={t(placeholder)}
         placeholderTextColor={colors.sub}
         returnKeyType="search"
         className="flex-1 text-[15px] text-ink"

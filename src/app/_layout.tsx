@@ -1,4 +1,5 @@
 import "@/global.css";
+import "@/shared/i18n";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { useFonts } from "expo-font";
 import { router, Stack, usePathname } from "expo-router";
@@ -13,6 +14,7 @@ import { clearSession } from "@/features/auth/lib/session";
 import usePushDeviceRegistration from "@/features/notification/hooks/usePushDeviceRegistration";
 import usePushNavigation from "@/features/notification/hooks/usePushNavigation";
 import ToastHost from "@/shared/components/ui/ToastHost";
+import useAppLanguage from "@/shared/i18n/useAppLanguage";
 import { useSessionStore } from "@/shared/stores/sessionStore";
 import { setupForegroundNotification } from "@/shared/lib/notifications";
 import { setSessionExpiredHandler } from "@/shared/api/client";
@@ -40,6 +42,7 @@ export default function RootLayout() {
 
   usePushDeviceRegistration();
   usePushNavigation();
+  useAppLanguage();
 
   const pathname = usePathname();
   const [showSplash, setShowSplash] = useState(() => pathname === "/");
