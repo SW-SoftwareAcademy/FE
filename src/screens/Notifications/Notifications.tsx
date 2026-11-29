@@ -1,19 +1,25 @@
 import { router } from "expo-router";
 import { Bell } from "lucide-react-native";
+import { useState } from "react";
 import { ActivityIndicator, FlatList, Pressable, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import GuestPrompt from "@/features/auth/components/GuestPrompt";
 import useNotifications, {
+  useClearNotifications,
+  useDeleteNotificationItem,
   useMarkNotificationsRead,
 } from "@/features/notification/hooks/useNotifications";
 import {
   type AppNotification,
   notificationHref,
 } from "@/features/notification/lib/toAppNotification";
+import { getApiErrorMessage } from "@/shared/api/apiError";
 import BackHeader from "@/shared/components/layout/BackHeader";
+import ConfirmDialog from "@/shared/components/ui/ConfirmDialog";
 import QueryErrorView from "@/shared/components/ui/QueryErrorView";
 import Text from "@/shared/components/ui/Text";
 import { useSessionStore } from "@/shared/stores/sessionStore";
+import { useToastStore } from "@/shared/stores/toastStore";
 import { colors } from "@/shared/theme/colors";
 
 const SECTION_LABEL: Record<AppNotification["section"], string> = {
@@ -25,10 +31,12 @@ function NotificationRow({
   item,
   showSection,
   onPress,
+  onLongPress,
 }: {
   item: AppNotification;
   showSection: boolean;
   onPress: () => void;
+  onLongPress: () => void;
 }) {
   const unread = !item.read;
 
@@ -37,7 +45,12 @@ function NotificationRow({
       {showSection && (
         <Text className="pt-4 font-medium text-[13px] text-sub">{SECTION_LABEL[item.section]}</Text>
       )}
-      <Pressable onPress={onPress} className="border-b border-line py-3">
+      <Pressable
+        onPress={onPress}
+        onLongPress={onLongPress}
+        className="border-b border-line py-3"
+        accessibilityHint="길게 누르면 삭제할 수 있어요"
+      >
         <View className="flex-row items-center justify-between">
           <View className="flex-row items-center gap-1.5">
             {unread && <View className="h-1.5 w-1.5 rounded-full bg-coral" />}
@@ -80,7 +93,23 @@ function NotificationList() {
     fetchNextPage,
   } = useNotifications();
   const markRead = useMarkNotificationsRead();
+  const deleteOne = useDeleteNotificationItem();
+  const clearAll = useClearNotifications();
+  // 삭제 확인: 알림 하나(id) 또는 전체("all")
+  const [confirm, setConfirm] = useState<number | "all">();
   const items = data?.items ?? [];
+
+  const runDelete = async () => {
+    const target = confirm;
+    setConfirm(undefined);
+    try {
+      if (target === "all") await clearAll.mutateAsync();
+      else if (target !== undefined)
+        await deleteOne.mutateAsync({ notificationId: String(target) });
+    } catch (error) {
+      useToastStore.getState().show(getApiErrorMessage(error, "알림을 삭제하지 못했어요"));
+    }
+  };
   const unreadCount = data?.unreadCount ?? 0;
 
   return (
@@ -119,6 +148,7 @@ function NotificationList() {
                 const href = notificationHref(item.target);
                 if (href) router.push(href);
               }}
+              onLongPress={() => setConfirm(item.id)}
             />
           )}
           onEndReached={() => {
@@ -128,10 +158,31 @@ function NotificationList() {
           ListFooterComponent={
             isFetchingNextPage ? (
               <ActivityIndicator className="py-4" color={colors.sub} />
-            ) : undefined
+            ) : (
+              <View className="items-center pt-6">
+                <Text className="text-[12px] text-sub">알림을 길게 누르면 삭제할 수 있어요</Text>
+                <Pressable
+                  onPress={() => setConfirm("all")}
+                  disabled={clearAll.isPending}
+                  hitSlop={8}
+                  className="mt-3"
+                >
+                  <Text className="font-medium text-[13px] text-sub underline">알림 전체 삭제</Text>
+                </Pressable>
+              </View>
+            )
           }
         />
       )}
+      <ConfirmDialog
+        visible={confirm !== undefined}
+        title={confirm === "all" ? "알림을 모두 삭제할까요?" : "이 알림을 삭제할까요?"}
+        description="삭제한 알림은 다시 볼 수 없어요"
+        confirmLabel="삭제"
+        destructive
+        onCancel={() => setConfirm(undefined)}
+        onConfirm={runDelete}
+      />
     </>
   );
 }
