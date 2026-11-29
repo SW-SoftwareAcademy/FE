@@ -187,7 +187,7 @@ function MyPageBody({ profile }: { profile: MyProfile }) {
           />
         </MenuSection>
         <MenuSection title="고객 지원">
-          <MenuRow label="고객센터" onPress={comingSoon} />
+          <MenuRow label="고객센터" onPress={() => router.push("/support")} />
           <MenuRow label="약관 및 정책" onPress={comingSoon} />
         </MenuSection>
         {artist.approved && (
