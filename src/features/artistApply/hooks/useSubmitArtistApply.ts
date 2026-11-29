@@ -37,14 +37,25 @@ export default function useSubmitArtistApply() {
         });
       }
       const portfolioFileIds = await uploadAssets(form.files, UploadFilePurpose.ARTIST_PORTFOLIO);
-
-      return applyArtist({
-        artistName: form.artistName,
-        snsUrl: blankToUndefined(form.sns),
-        portfolioUrl: blankToUndefined(form.portfolioUrl),
-        portfolioFileIds,
-        agreements,
-      });
+      try {
+        return await applyArtist({
+          artistName: form.artistName,
+          snsUrl: blankToUndefined(form.sns),
+          portfolioUrl: blankToUndefined(form.portfolioUrl),
+          portfolioFileIds,
+          agreements,
+        });
+      } catch (error) {
+        // 승인 취소(REVOKED) 계정은 서버가 403 을 준다
+        if (error instanceof ApiError && error.status === 403) {
+          throw new ApiError({
+            status: 403,
+            code: error.code,
+            message: "승인이 취소된 계정은 다시 신청할 수 없어요 · 고객센터로 문의해 주세요",
+          });
+        }
+        throw error;
+      }
     },
     onSuccess: (_data, form) => {
       useArtistApplyStore.getState().submit(form);

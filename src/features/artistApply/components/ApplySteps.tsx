@@ -2,7 +2,8 @@ import * as DocumentPicker from "expo-document-picker";
 import { Check, Plus, X } from "lucide-react-native";
 import { useState } from "react";
 import { ActivityIndicator, Pressable, TextInput, View } from "react-native";
-import Checkbox from "@/shared/components/ui/Checkbox";
+import TermsAgreement from "@/features/auth/components/TermsAgreement";
+import type { SignupTerm } from "@/features/auth/hooks/useSignupTerms";
 import type { ArtistApplyForm } from "@/features/artistApply/store/artistApplyStore";
 import useMyProfileQuery from "@/features/mypage/hooks/useMyProfileQuery";
 import { getApiErrorMessage } from "@/shared/api/apiError";
@@ -293,67 +294,32 @@ export function StepPortfolio({
   );
 }
 
-const TERMS = [
-  { key: "terms", label: "[필수] 작가 이용약관", viewable: true },
-  { key: "settlement", label: "[필수] 정산·수수료 정책", viewable: true },
-  { key: "original", label: "[필수] 직접 창작한 작품만 올려요", viewable: false },
-  {
-    key: "noAi",
-    label: "[필수] AI 생성물·남의 캐릭터로 만들지 않아요",
-    viewable: false,
-    note: "지키지 않은 굿즈는 신고를 거쳐 내려갈 수 있어요",
-  },
-] as const;
-
-export const TERM_COUNT = TERMS.length;
-
+// 작가 약관은 서버(GET /terms?group=ARTIST)에서 받는다 (하드코딩 금지)
 export function StepTerms({
+  terms,
   agreed,
   onChange,
+  loading,
+  failed,
+  onRetry,
 }: {
+  terms: SignupTerm[];
   agreed: string[];
   onChange: (agreed: string[]) => void;
+  loading: boolean;
+  failed: boolean;
+  onRetry: () => void;
 }) {
-  const allAgreed = agreed.length === TERMS.length;
-  const toggle = (key: string) =>
-    onChange(agreed.includes(key) ? agreed.filter((item) => item !== key) : [...agreed, key]);
-
   return (
-    <View>
-      <Text className="font-bold text-[20px]">작가 약관에 동의해 주세요</Text>
-      <Text className="mt-1.5 text-[13px] text-sub">
-        필수 항목에 모두 동의하면 신청할 수 있어요
-      </Text>
-      <View className="mt-5 rounded-2xl border border-line bg-card px-4 py-4">
-        <Checkbox
-          checked={allAgreed}
-          onPress={() => onChange(allAgreed ? [] : TERMS.map(({ key }) => key))}
-        >
-          <Text className="font-bold text-[16px]">전체 동의</Text>
-        </Checkbox>
-      </View>
-      <View className="mt-4 gap-5 px-4">
-        {TERMS.map((term) => (
-          <View key={term.key} className="flex-row items-start">
-            <Checkbox
-              checked={agreed.includes(term.key)}
-              onPress={() => toggle(term.key)}
-              className="flex-1"
-            >
-              <Text className="text-[14px]">{term.label}</Text>
-              {"note" in term && <Text className="mt-0.5 text-[12px] text-sub">{term.note}</Text>}
-            </Checkbox>
-            {term.viewable && (
-              <Pressable
-                onPress={() => useToastStore.getState().show("약관 전문은 준비 중이에요")}
-                hitSlop={8}
-              >
-                <Text className="text-[13px] text-sub underline">보기</Text>
-              </Pressable>
-            )}
-          </View>
-        ))}
-      </View>
-    </View>
+    <TermsAgreement
+      title="작가 약관에 동의해 주세요"
+      description="필수 항목에 모두 동의하면 신청할 수 있어요"
+      terms={terms}
+      agreed={agreed}
+      onChange={onChange}
+      loading={loading}
+      failed={failed}
+      onRetry={onRetry}
+    />
   );
 }

@@ -15,6 +15,8 @@ interface TermsAgreementProps {
   loading?: boolean;
   failed?: boolean;
   onRetry?: () => void;
+  title?: string;
+  description?: string;
 }
 
 export default function TermsAgreement({
@@ -24,6 +26,8 @@ export default function TermsAgreement({
   loading = false,
   failed = false,
   onRetry,
+  title = "약관에 동의해 주세요",
+  description = "필수 항목에 모두 동의하면 가입할 수 있어요",
 }: TermsAgreementProps) {
   const [viewing, setViewing] = useState<SignupTerm | null>(null);
   const allAgreed = terms.length > 0 && terms.every(({ key }) => agreed.includes(key));
@@ -32,10 +36,8 @@ export default function TermsAgreement({
 
   return (
     <View>
-      <Text className="font-bold text-[20px]">약관에 동의해 주세요</Text>
-      <Text className="mt-1.5 text-[13px] text-sub">
-        필수 항목에 모두 동의하면 가입할 수 있어요
-      </Text>
+      <Text className="font-bold text-[20px]">{title}</Text>
+      <Text className="mt-1.5 text-[13px] text-sub">{description}</Text>
       {loading && <Text className="mt-5 text-[13px] text-sub">약관을 불러오고 있어요</Text>}
       {failed && (
         <Pressable onPress={onRetry} hitSlop={6} className="mt-5 self-start py-1">

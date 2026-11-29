@@ -1,4 +1,4 @@
-import { router } from "expo-router";
+import { Redirect, router } from "expo-router";
 import { useState } from "react";
 import {
   ActivityIndicator,
@@ -15,9 +15,10 @@ import {
   StepPortfolio,
   StepTerms,
   StepType,
-  TERM_COUNT,
 } from "@/features/artistApply/components/ApplySteps";
+import useArtistTerms from "@/features/artistApply/hooks/useArtistTerms";
 import useSubmitArtistApply from "@/features/artistApply/hooks/useSubmitArtistApply";
+import useMyProfileQuery from "@/features/mypage/hooks/useMyProfileQuery";
 import {
   type ArtistApplyForm,
   useArtistApplyStore,
@@ -60,6 +61,7 @@ function ApplyDone() {
 }
 
 export default function ArtistApply() {
+  const revoked = useMyProfileQuery().data?.artistApply.revoked;
   const previous = useArtistApplyStore((state) => state.form);
   const submitApply = useSubmitArtistApply();
   const [step, setStep] = useState(1);
@@ -73,14 +75,17 @@ export default function ArtistApply() {
     files: previous?.files ?? [],
   });
   const [agreed, setAgreed] = useState<string[]>([]);
+  const artistTerms = useArtistTerms();
 
   if (done) return <ApplyDone />;
+  // 승인 취소(REVOKED) 계정은 다시 신청할 수 없다 (서버 403)
+  if (revoked) return <Redirect href="/artist-apply/result" />;
 
   const canNext = [
     type === "artist",
     checkedName !== undefined && checkedName === name.trim(),
     hasPortfolioSource(portfolio),
-    agreed.length === TERM_COUNT && !submitApply.isPending,
+    artistTerms.hasRequired(agreed) && !submitApply.isPending,
   ][step - 1];
 
   const next = () => {
@@ -133,7 +138,16 @@ export default function ArtistApply() {
             />
           )}
           {step === 3 && <StepPortfolio value={portfolio} onChange={setPortfolio} />}
-          {step === 4 && <StepTerms agreed={agreed} onChange={setAgreed} />}
+          {step === 4 && (
+            <StepTerms
+              terms={artistTerms.terms}
+              agreed={agreed}
+              onChange={setAgreed}
+              loading={artistTerms.loading}
+              failed={artistTerms.failed}
+              onRetry={artistTerms.retry}
+            />
+          )}
         </ScrollView>
         <View className="px-5 pb-3">
           {step === 2 && (

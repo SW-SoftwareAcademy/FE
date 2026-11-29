@@ -45,12 +45,21 @@ interface ArtistApplyBannerProps {
   appliedAt?: Date;
   // 작가 계정이면 신청 상태(미신청·심사 중)를 함께 보여준다
   artistAccount?: boolean;
+  // 승인 취소(REVOKED): 다시 신청할 수 없다
+  revoked?: boolean;
 }
+
+const REVOKED = {
+  title: "작가 승인이 취소됐어요",
+  body: "다시 신청할 수 없어요 · 자세히 보기",
+  href: "/artist-apply/result",
+} as const;
 
 export default function ArtistApplyBanner({
   status,
   appliedAt,
   artistAccount,
+  revoked = false,
 }: ArtistApplyBannerProps) {
   if (status === "pending") {
     return (
@@ -67,7 +76,7 @@ export default function ArtistApplyBanner({
   }
 
   const notSubmitted = artistAccount && status === "none";
-  const copy = notSubmitted ? NOT_SUBMITTED : COPY[status];
+  const copy = revoked ? REVOKED : notSubmitted ? NOT_SUBMITTED : COPY[status];
 
   return (
     <Pressable
