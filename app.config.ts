@@ -37,6 +37,16 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
     },
     predictiveBackGestureEnabled: false,
     ...(hasFirebaseFiles && { googleServicesFile: GOOGLE_SERVICES_JSON }),
+    // 비밀번호 재설정 메일 링크(https)를 앱의 같은 경로 화면(/auth/password/reset?token=…)으로 연다
+    // 서버 /.well-known/assetlinks.json 에 앱 서명 SHA-256 이 등록돼야 확인 없이 바로 열린다
+    intentFilters: [
+      {
+        action: "VIEW",
+        autoVerify: true,
+        data: [{ scheme: "https", host: "api.timeto.asia", pathPrefix: "/auth/password/reset" }],
+        category: ["BROWSABLE", "DEFAULT"],
+      },
+    ],
   },
   web: {
     favicon: "./assets/images/favicon.png",
