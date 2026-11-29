@@ -34,8 +34,6 @@ import { useToastStore } from "@/shared/stores/toastStore";
 
 const APP_VERSION = Constants.expoConfig?.version ?? "1.0.0";
 
-const comingSoon = () => useToastStore.getState().show("준비 중인 화면이에요");
-
 function MyPageSkeleton() {
   return (
     <View className="gap-4 px-5 pt-3">
@@ -188,7 +186,7 @@ function MyPageBody({ profile }: { profile: MyProfile }) {
         </MenuSection>
         <MenuSection title="고객 지원">
           <MenuRow label="고객센터" onPress={() => router.push("/support")} />
-          <MenuRow label="약관 및 정책" onPress={comingSoon} />
+          <MenuRow label="약관 및 정책" onPress={() => router.push("/terms")} />
         </MenuSection>
         {artist.approved && (
           <MenuSection title="모드 전환">
