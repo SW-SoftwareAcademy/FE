@@ -5,16 +5,20 @@
  * 한국 문화 기반 굿즈 공동제작 플랫폼 JOGAKBO의 API 문서
  * OpenAPI spec version: v1
  */
-import { useMutation, useQuery } from "@tanstack/react-query";
+import { useInfiniteQuery, useMutation, useQuery } from "@tanstack/react-query";
 import type {
   DataTag,
   DefinedInitialDataOptions,
+  DefinedUseInfiniteQueryResult,
   DefinedUseQueryResult,
+  InfiniteData,
   MutationFunction,
   QueryClient,
   QueryFunction,
   QueryKey,
   UndefinedInitialDataOptions,
+  UseInfiniteQueryOptions,
+  UseInfiniteQueryResult,
   UseMutationOptions,
   UseMutationResult,
   UseQueryOptions,
@@ -496,9 +500,195 @@ export const getMyGoodsAnalyses = (
   );
 };
 
+export const getGetMyGoodsAnalysesInfiniteQueryKey = (params?: GetMyGoodsAnalysesParams) => {
+  return ["infinite", `/api/v1/artists/me/goods-analyses`, ...(params ? [params] : [])] as const;
+};
+
 export const getGetMyGoodsAnalysesQueryKey = (params?: GetMyGoodsAnalysesParams) => {
   return [`/api/v1/artists/me/goods-analyses`, ...(params ? [params] : [])] as const;
 };
+
+export const getGetMyGoodsAnalysesInfiniteQueryOptions = <
+  TData = InfiniteData<
+    Awaited<ReturnType<typeof getMyGoodsAnalyses>>,
+    GetMyGoodsAnalysesParams["page"]
+  >,
+  TError = ErrorType<unknown>,
+>(
+  params?: GetMyGoodsAnalysesParams,
+  options?: {
+    query?: Partial<
+      UseInfiniteQueryOptions<
+        Awaited<ReturnType<typeof getMyGoodsAnalyses>>,
+        TError,
+        TData,
+        QueryKey,
+        GetMyGoodsAnalysesParams["page"]
+      >
+    >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getGetMyGoodsAnalysesInfiniteQueryKey(params);
+
+  const queryFn: QueryFunction<
+    Awaited<ReturnType<typeof getMyGoodsAnalyses>>,
+    QueryKey,
+    GetMyGoodsAnalysesParams["page"]
+  > = ({ signal, pageParam }) =>
+    getMyGoodsAnalyses({ ...params, page: pageParam ?? params?.["page"] }, requestOptions, signal);
+
+  return { queryKey, queryFn, ...queryOptions } as UseInfiniteQueryOptions<
+    Awaited<ReturnType<typeof getMyGoodsAnalyses>>,
+    TError,
+    TData,
+    QueryKey,
+    GetMyGoodsAnalysesParams["page"]
+  > & { queryKey: DataTag<QueryKey, TData, TError> };
+};
+
+export type GetMyGoodsAnalysesInfiniteQueryResult = NonNullable<
+  Awaited<ReturnType<typeof getMyGoodsAnalyses>>
+>;
+export type GetMyGoodsAnalysesInfiniteQueryError = ErrorType<unknown>;
+
+/**
+ * 본인 기획을 최근 수정순으로 조회합니다. counts는 status 필터와 무관한 상태별 전체 건수입니다.
+ * filledFieldCount는 분석 필수 입력 6개(작품명·설명·굿즈·장르·콘셉트·나라) 중 채운 수입니다.
+ * @summary 조각비책 기획·결과 목록 (A17)
+ */
+export function useGetMyGoodsAnalysesInfinite<
+  TData = InfiniteData<
+    Awaited<ReturnType<typeof getMyGoodsAnalyses>>,
+    GetMyGoodsAnalysesParams["page"]
+  >,
+  TError = ErrorType<unknown>,
+>(
+  params: undefined | GetMyGoodsAnalysesParams,
+  options: {
+    query: Partial<
+      UseInfiniteQueryOptions<
+        Awaited<ReturnType<typeof getMyGoodsAnalyses>>,
+        TError,
+        TData,
+        QueryKey,
+        GetMyGoodsAnalysesParams["page"]
+      >
+    > &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getMyGoodsAnalyses>>,
+          TError,
+          Awaited<ReturnType<typeof getMyGoodsAnalyses>>,
+          QueryKey
+        >,
+        "initialData"
+      >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+  queryClient?: QueryClient,
+): DefinedUseInfiniteQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * 본인 기획을 최근 수정순으로 조회합니다. counts는 status 필터와 무관한 상태별 전체 건수입니다.
+ * filledFieldCount는 분석 필수 입력 6개(작품명·설명·굿즈·장르·콘셉트·나라) 중 채운 수입니다.
+ * @summary 조각비책 기획·결과 목록 (A17)
+ */
+export function useGetMyGoodsAnalysesInfinite<
+  TData = InfiniteData<
+    Awaited<ReturnType<typeof getMyGoodsAnalyses>>,
+    GetMyGoodsAnalysesParams["page"]
+  >,
+  TError = ErrorType<unknown>,
+>(
+  params?: GetMyGoodsAnalysesParams,
+  options?: {
+    query?: Partial<
+      UseInfiniteQueryOptions<
+        Awaited<ReturnType<typeof getMyGoodsAnalyses>>,
+        TError,
+        TData,
+        QueryKey,
+        GetMyGoodsAnalysesParams["page"]
+      >
+    > &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getMyGoodsAnalyses>>,
+          TError,
+          Awaited<ReturnType<typeof getMyGoodsAnalyses>>,
+          QueryKey
+        >,
+        "initialData"
+      >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+  queryClient?: QueryClient,
+): UseInfiniteQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * 본인 기획을 최근 수정순으로 조회합니다. counts는 status 필터와 무관한 상태별 전체 건수입니다.
+ * filledFieldCount는 분석 필수 입력 6개(작품명·설명·굿즈·장르·콘셉트·나라) 중 채운 수입니다.
+ * @summary 조각비책 기획·결과 목록 (A17)
+ */
+export function useGetMyGoodsAnalysesInfinite<
+  TData = InfiniteData<
+    Awaited<ReturnType<typeof getMyGoodsAnalyses>>,
+    GetMyGoodsAnalysesParams["page"]
+  >,
+  TError = ErrorType<unknown>,
+>(
+  params?: GetMyGoodsAnalysesParams,
+  options?: {
+    query?: Partial<
+      UseInfiniteQueryOptions<
+        Awaited<ReturnType<typeof getMyGoodsAnalyses>>,
+        TError,
+        TData,
+        QueryKey,
+        GetMyGoodsAnalysesParams["page"]
+      >
+    >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+  queryClient?: QueryClient,
+): UseInfiniteQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * 본인 기획을 최근 수정순으로 조회합니다. counts는 status 필터와 무관한 상태별 전체 건수입니다.
+ * filledFieldCount는 분석 필수 입력 6개(작품명·설명·굿즈·장르·콘셉트·나라) 중 채운 수입니다.
+ * @summary 조각비책 기획·결과 목록 (A17)
+ */
+export function useGetMyGoodsAnalysesInfinite<
+  TData = InfiniteData<
+    Awaited<ReturnType<typeof getMyGoodsAnalyses>>,
+    GetMyGoodsAnalysesParams["page"]
+  >,
+  TError = ErrorType<unknown>,
+>(
+  params?: GetMyGoodsAnalysesParams,
+  options?: {
+    query?: Partial<
+      UseInfiniteQueryOptions<
+        Awaited<ReturnType<typeof getMyGoodsAnalyses>>,
+        TError,
+        TData,
+        QueryKey,
+        GetMyGoodsAnalysesParams["page"]
+      >
+    >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+  queryClient?: QueryClient,
+): UseInfiniteQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+  const queryOptions = getGetMyGoodsAnalysesInfiniteQueryOptions(params, options);
+
+  const query = useInfiniteQuery(queryOptions, queryClient) as UseInfiniteQueryResult<
+    TData,
+    TError
+  > & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
 
 export const getGetMyGoodsAnalysesQueryOptions = <
   TData = Awaited<ReturnType<typeof getMyGoodsAnalyses>>,

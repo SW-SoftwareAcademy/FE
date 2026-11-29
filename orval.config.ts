@@ -159,6 +159,7 @@ const PAGED_OPERATIONS = [
   "getMySurveyRespondents",
   "getReceivedProposals",
   "getMySettlements",
+  "getMyGoodsAnalyses",
 ];
 
 type Schema = { $ref?: string; properties?: Record<string, Schema> };

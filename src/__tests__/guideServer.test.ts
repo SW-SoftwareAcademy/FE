@@ -1,0 +1,203 @@
+import {
+  emptyGuideDraft,
+  filledGuideFields,
+  isGuideDraftReady,
+  pricingError,
+  toGuideAnalysis,
+  toGuideListEntry,
+  toGuideRequest,
+} from "@/features/guide/lib/guideServer";
+import type { GoodsAnalysisDetail } from "@/shared/api/generated/model";
+
+// 서버는 null 을 보내지만 생성 타입에는 null 이 빠진 필드가 있어 그대로 넣어 본다
+const analyze = (value: object) => toGuideAnalysis(value as GoodsAnalysisDetail);
+
+// Notion A18 응답 예시 (달토끼) 일부
+const detail = {
+  analysisId: 15,
+  status: "COMPLETED",
+  version: 3,
+  input: {
+    workTitle: "달토끼",
+    workDescription: "한국 설화 속 달토끼",
+    goodsType: "KEYRING",
+    contentGenres: ["ORIGINAL_CHARACTER", "TRADITIONAL"],
+    concept: "귀엽고 전통적인 분위기",
+    targetCountryCodes: ["JP", "US"],
+    targetAgeGroups: ["AGE_10S", "AGE_20S"],
+    productionCost: 5000,
+    salePrice: 12000,
+    minProductionQuantity: 30,
+    fixedCost: 0,
+  },
+  result: {
+    appliedTarget: { ageGroups: ["AGE_10S", "AGE_20S"], gender: null, inferred: false },
+    rightsNotice: null,
+    highlights: [
+      { level: "CAUTION", countryCode: "JP", text: "일본 29.7%", evidenceIds: ["JP-R2"] },
+    ],
+    planning: "강점이 있어요",
+    markets: [
+      {
+        countryCode: "JP",
+        metricLabel: "한국 캐릭터 경험률",
+        segmentLabel: "10·20대",
+        targetValue: 32.2,
+        countryValue: null,
+        unit: "%",
+        level: "GOOD",
+        evidenceId: "JP-R1",
+      },
+    ],
+    conceptAdvices: [{ countryCode: "US", text: "영상으로", evidenceIds: [] }],
+    culturalMotif: null,
+    pricing: {
+      productionCost: 5000,
+      salePrice: 12000,
+      fixedCost: null,
+      minProductionQuantity: 30,
+      breakEvenQuantity: null,
+      verdict: null,
+    },
+    introTexts: { ja: "月のうさぎ" },
+    similarProjects: [
+      { projectId: 1, status: "SHIPPED", title: "a", artistName: "x" },
+      { projectId: 2, status: "FAILED", title: "b", artistName: "x" },
+      { projectId: 3, status: "SHIPPED", title: "c", artistName: "x" },
+      { projectId: 4, status: "SHIPPED", title: "d", artistName: "x" },
+    ],
+    evidence: [
+      {
+        id: "JP-R1",
+        label: "한국 캐릭터 경험률",
+        value: 32.2,
+        compare: { label: "일본 전체", value: 25.4 },
+        unit: "%",
+        sourceId: "HALLYU_SURVEY",
+        page: "78쪽",
+      },
+    ],
+    sources: [{ id: "HALLYU_SURVEY", title: "2026 해외한류실태조사(2025년 기준)" }],
+    isDemo: false,
+  },
+  failure: null,
+  projectPrefill: {
+    title: "달토끼 아크릴 키링",
+    goodsType: "KEYRING",
+    unitPrice: 12000,
+    shipCountryCodes: ["JP", "US"],
+    imageFileIds: [],
+  },
+  analyzedAt: "2026-11-09T14:20:18",
+};
+
+describe("조각비책 서버 변환", () => {
+  it("입력은 화면 값으로, 0 과 미입력을 구분한다", () => {
+    const analysis = analyze(detail);
+    expect(analysis).toMatchObject({
+      id: "15",
+      status: "done",
+      version: 3,
+      analyzedAt: "11월 9일",
+    });
+    expect(analysis.draft).toMatchObject({
+      goodsType: "keyring",
+      genres: ["ORIGINAL_CHARACTER", "TRADITIONAL"],
+      countries: ["JP", "US"],
+      ageGroups: ["AGE_10S", "AGE_20S"],
+      gender: undefined,
+      cost: "5000",
+      fixedCost: "0",
+    });
+    expect(
+      analyze({ ...detail, input: { ...detail.input, fixedCost: null } }).draft.fixedCost,
+    ).toBe("");
+  });
+
+  it("결과는 null 값을 그대로 두고 비슷한 굿즈는 3개까지", () => {
+    const result = analyze(detail).result!;
+    expect(result.markets[0]).toMatchObject({
+      targetValue: 32.2,
+      countryValue: null,
+      level: "GOOD",
+    });
+    expect(result.culturalMotif).toBeUndefined();
+    expect(result.pricing).toMatchObject({
+      fixedCost: null,
+      breakEvenQuantity: null,
+      verdict: null,
+    });
+    expect(result.introTexts).toEqual({ ja: "月のうさぎ" });
+    expect(result.similarProjects).toHaveLength(3);
+    expect(result.evidence[0].compare).toEqual({ label: "일본 전체", value: 25.4 });
+    expect(result.reportReferences).toEqual([]);
+    expect(analyze(detail).prefill).toMatchObject({
+      goodsType: "keyring",
+      unitPrice: 12000,
+    });
+  });
+
+  it("실패는 입력 거절과 시스템 실패로 나눈다", () => {
+    const rejected = analyze({
+      ...detail,
+      status: "FAILED",
+      failure: { code: "INPUT_REJECTED", reason: "OUT_OF_SCOPE", message: "범위 밖" },
+    });
+    expect(rejected.result).toBeUndefined();
+    expect(rejected.failure).toEqual({
+      kind: "input",
+      code: "INPUT_REJECTED",
+      reason: "OUT_OF_SCOPE",
+      message: "범위 밖",
+    });
+    const timeout = analyze({
+      ...detail,
+      status: "FAILED",
+      failure: { code: "AI_TIMEOUT", reason: null, message: "시간 초과" },
+    });
+    expect(timeout.failure?.kind).toBe("system");
+  });
+
+  it("필수 6개 · 가격 묶음 검증", () => {
+    const draft = analyze(detail).draft;
+    expect(filledGuideFields(draft)).toBe(6);
+    expect(isGuideDraftReady({ ...draft, genres: [] })).toBe(false);
+    expect(pricingError(draft)).toBeUndefined();
+    expect(pricingError({ ...draft, price: "" })).toContain("모두 넣거나 모두 비워");
+    expect(pricingError({ ...emptyGuideDraft(), fixedCost: "1000" })).toContain("판 제작비");
+  });
+
+  it("저장 본문은 비운 선택값을 null 로 보낸다", () => {
+    expect(
+      toGuideRequest({ ...emptyGuideDraft(), artworkTitle: " 달토끼 ", fixedCost: "0" }),
+    ).toMatchObject({
+      workTitle: "달토끼",
+      goodsType: null,
+      targetGender: null,
+      productionCost: null,
+      fixedCost: 0,
+    });
+  });
+
+  it("목록 항목", () => {
+    expect(
+      toGuideListEntry({
+        analysisId: 7,
+        status: "ANALYZING",
+        workTitle: "해태",
+        goodsType: "STICKER",
+        filledFieldCount: 6,
+        totalFieldCount: 6,
+        targetCountryCodes: ["PH"],
+        contentGenres: ["TRADITIONAL"],
+        updatedAt: "2026-11-30T10:00:00",
+      }),
+    ).toMatchObject({
+      id: "7",
+      status: "analyzing",
+      goodsType: "sticker",
+      filledCount: 6,
+      updatedAt: "11월 30일",
+    });
+  });
+});
