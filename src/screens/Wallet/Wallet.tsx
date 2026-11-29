@@ -4,19 +4,19 @@ import { useState } from "react";
 import { Pressable, ScrollView, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { usdcToWon } from "@/features/coproduction/lib/boardingEstimate";
-import { usePaymentMethodStore } from "@/features/coproduction/store/paymentMethodStore";
 import WalletCreateSheet from "@/features/paymentMethod/components/WalletCreateSheet";
 import useMyTickets from "@/features/ticket/hooks/useMyTickets";
 import ChargeSheet from "@/features/wallet/components/ChargeSheet";
 import WalletTxRow from "@/features/wallet/components/WalletTxRow";
+import useWalletView from "@/features/wallet/hooks/useWalletView";
 import { formatTxDate, formatUsd, formatUsdc } from "@/features/wallet/lib/walletFormat";
-import { useWalletStore } from "@/features/wallet/store/walletStore";
 import type { WalletTx, WalletTxKind } from "@/features/wallet/types";
 import BackHeader from "@/shared/components/layout/BackHeader";
 import Button from "@/shared/components/ui/Button";
 import SortMenu from "@/shared/components/ui/SortMenu";
 import Text from "@/shared/components/ui/Text";
 import { formatWon } from "@/shared/lib/currency";
+import { useToastStore } from "@/shared/stores/toastStore";
 import { colors } from "@/shared/theme/colors";
 
 type TxFilter = "all" | WalletTxKind;
@@ -71,17 +71,14 @@ function NoWallet() {
 
 export default function Wallet() {
   const { mockEmpty } = useLocalSearchParams<{ mockEmpty?: string }>();
-  const wallet = usePaymentMethodStore((state) =>
-    state.methods.find((method) => method.kind === "usdc"),
-  );
-  const txs = useWalletStore((state) => state.txs);
+  const view = useWalletView();
   const { tickets } = useMyTickets();
   const [filter, setFilter] = useState<TxFilter>("all");
   const [chargeKey, setChargeKey] = useState(0);
   const [chargeOpen, setChargeOpen] = useState(false);
-  const allTxs = mockEmpty === "1" ? [] : txs;
+  const allTxs = mockEmpty === "1" ? [] : view.txs;
   const visible = filter === "all" ? allTxs : allTxs.filter((tx) => tx.kind === filter);
-  const balance = wallet?.balance ?? 0;
+  const balance = view.balance;
   const ticketIds = new Set(tickets.map((ticket) => ticket.id));
 
   const openTx = (tx: WalletTx) =>
@@ -92,7 +89,7 @@ export default function Wallet() {
   return (
     <SafeAreaView edges={["top", "bottom"]} className="flex-1 bg-paper">
       <BackHeader title="내 지갑" />
-      {!wallet ? (
+      {!view.hasWallet ? (
         <NoWallet />
       ) : (
         <ScrollView
@@ -109,6 +106,13 @@ export default function Wallet() {
             <View className="mt-5 flex-row gap-1.5">
               <Pressable
                 onPress={() => {
+                  // 실제 지갑은 테스트넷이라 카드 충전 대신 무료 테스트 USDC 를 안내한다
+                  if (view.live) {
+                    useToastStore
+                      .getState()
+                      .show("테스트 USDC는 faucet.circle.com 에서 Base Sepolia로 받을 수 있어요");
+                    return;
+                  }
                   setChargeKey((prev) => prev + 1);
                   setChargeOpen(true);
                 }}
@@ -133,7 +137,15 @@ export default function Wallet() {
             )}
           </View>
 
-          {allTxs.length === 0 ? (
+          {view.error ? (
+            <Pressable onPress={view.refetch} className="items-center pt-10">
+              <Text className="text-center text-[13px] text-sub">
+                지갑 정보를 불러오지 못했어요 · 눌러서 다시 시도
+              </Text>
+            </Pressable>
+          ) : view.loading ? (
+            <Text className="pt-10 text-center text-[13px] text-sub">불러오는 중이에요</Text>
+          ) : allTxs.length === 0 ? (
             <EmptyTxs />
           ) : visible.length === 0 ? (
             <Text className="pt-10 text-center text-[13px] text-sub">
@@ -152,7 +164,9 @@ export default function Wallet() {
 
           <View className="mt-10 rounded-xl border border-line bg-card px-4 py-4">
             <Text className="font-medium text-[12px]">
-              패스키로 보호되는 지갑이에요 · 시드 문구가 없어요 · {wallet.address}
+              {view.live
+                ? `이메일 인증으로 보호되는 지갑이에요 · Base Sepolia 테스트 USDC · 실제 청구 없음${view.gasEmpty ? " · 가스비용 테스트 ETH가 없어요" : ""} · ${view.address}`
+                : `패스키로 보호되는 지갑이에요 · 시드 문구가 없어요 · ${view.address}`}
             </Text>
           </View>
         </ScrollView>

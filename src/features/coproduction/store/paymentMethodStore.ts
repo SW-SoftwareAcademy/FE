@@ -21,6 +21,8 @@ interface PaymentMethodState {
   createWallet: () => void;
   keepOnly: (kinds: PaymentMethod["kind"][]) => void;
   adjustWallet: (delta: number) => void;
+  // 실제 지갑(Circle) 주소 · 잔액을 결제 수단에 반영 (잔액은 표시용 숫자)
+  syncWallet: (wallet: { address: string; balance: number }) => void;
 }
 
 export const usePaymentMethodStore = create<PaymentMethodState>()((set, get) => ({
@@ -68,6 +70,23 @@ export const usePaymentMethodStore = create<PaymentMethodState>()((set, get) => 
         return { ...method, balance, balanceLabel: `${balance.toFixed(2)} USDC` };
       }),
     })),
+  syncWallet: ({ address, balance }) =>
+    set((state) => {
+      const synced = {
+        ...NEW_WALLET,
+        address: `${address.slice(0, 6)}…${address.slice(-4)}`,
+        balance,
+        balanceLabel: `${balance.toFixed(2)} USDC`,
+      };
+      const hasWallet = state.methods.some(({ kind }) => kind === "usdc");
+      return {
+        methods: hasWallet
+          ? state.methods.map((method) =>
+              method.kind === "usdc" ? { ...method, ...synced, id: method.id } : method,
+            )
+          : [...state.methods, synced],
+      };
+    }),
   keepOnly: (kinds) =>
     set((state) => {
       const methods = state.methods.filter(({ kind }) => kinds.includes(kind));
