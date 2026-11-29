@@ -5,31 +5,32 @@
  * 한국 문화 기반 굿즈 공동제작 플랫폼 JOGAKBO의 API 문서
  * OpenAPI spec version: v1
  */
-import type { Amounts } from "./amounts";
 import type { CardCharge } from "./cardCharge";
-import type { Destination } from "./destination";
 import type { DisplayAmounts } from "./displayAmounts";
-import type { Failure } from "./failure";
-import type { Method } from "./method";
-import type { PgPayment } from "./pgPayment";
-import type { ProjectSummary } from "./projectSummary";
+import type { TicketDetailsDestination } from "./ticketDetailsDestination";
+import type { TicketPaymentDetailsAmounts } from "./ticketPaymentDetailsAmounts";
 import type { TicketPaymentDetailsCheckoutState } from "./ticketPaymentDetailsCheckoutState";
+import type { TicketPaymentDetailsFailure } from "./ticketPaymentDetailsFailure";
+import type { TicketPaymentDetailsMethod } from "./ticketPaymentDetailsMethod";
 import type { TicketPaymentDetailsPaymentStatus } from "./ticketPaymentDetailsPaymentStatus";
+import type { TicketPaymentDetailsPgPayment } from "./ticketPaymentDetailsPgPayment";
+import type { TicketPaymentDetailsProjectSummary } from "./ticketPaymentDetailsProjectSummary";
+import type { TicketRefund } from "./ticketRefund";
 
 export interface TicketPaymentDetails {
   participationId?: number;
   boardingNumber?: number;
-  project?: ProjectSummary;
+  project?: TicketPaymentDetailsProjectSummary;
   countryCode?: string;
   quantity?: number;
   paymentId?: number;
   paymentStatus?: TicketPaymentDetailsPaymentStatus;
   paymentDeadline?: string;
-  amounts?: Amounts;
-  method?: Method;
-  destination?: Destination;
-  lastFailure?: Failure;
-  pgPayment?: PgPayment;
+  amounts?: TicketPaymentDetailsAmounts;
+  method?: TicketPaymentDetailsMethod;
+  destination?: TicketDetailsDestination;
+  lastFailure?: TicketPaymentDetailsFailure;
+  pgPayment?: TicketPaymentDetailsPgPayment;
   paidAt?: string;
   charge?: CardCharge;
   displayAmounts?: DisplayAmounts;
@@ -37,4 +38,9 @@ export interface TicketPaymentDetails {
   checkoutState?: TicketPaymentDetailsCheckoutState;
   /** CARD 결제 요청을 다시 시작할 수 있는지. 서버 설정·PG 가용성은 POST에서 확인 */
   canPay?: boolean;
+  /**
+   * 환불 진행. 내림·결제 미달 실패로 환불 대상이 된 결제만 값이 있습니다.
+   * @nullable
+   */
+  refund?: TicketRefund;
 }

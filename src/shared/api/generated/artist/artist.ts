@@ -34,6 +34,7 @@ import type {
   ArtistProfileUpdateResponse,
   ArtistUnfollowResponse,
   GetArtistBoatsParams,
+  GetArtistParams,
   GetArtistsParams,
   PageResponseArtistBoatItem,
   PageResponseArtistListItem,
@@ -407,7 +408,8 @@ export const useUpdateMyArtistProfile = <TError = ErrorType<unknown>, TContext =
 };
 /**
  * 활동명·로마자·게시물 본문·공개 공동제작/수요조사 제목으로 검색합니다. 로그인하면 내 팔로우 여부가 표시됩니다.
- * 추천순은 기준이 정해지기 전까지 새로 온 순으로 표시합니다.
+ * 추천순은 진행 중인 배·곧 출항·최근 게시물·인기·신규 여부와 로그인한 팬의 활동 취향 및 내 나라를 반영합니다.
+ * 이미 팔로우한 작가는 추천 우선순위가 낮아지며, KST 기준 하루 단위로 순서가 조금 바뀔 수 있습니다.
  * 장르·활동 상태·굿즈 종류는 같은 그룹 안에서 OR, 그룹 사이는 AND입니다.
  * 새 작가는 승인 시각(없으면 등록 시각)부터 30일, 곧 출항은 모집 마감까지 3일 이내입니다.
  * 진행 중인 배는 모집 중·결제 진행·제작 중 공동제작이며, 미발행·실패 결정 대기는 제외합니다.
@@ -476,7 +478,8 @@ export type GetArtistsInfiniteQueryError = ErrorType<unknown>;
 
 /**
  * 활동명·로마자·게시물 본문·공개 공동제작/수요조사 제목으로 검색합니다. 로그인하면 내 팔로우 여부가 표시됩니다.
- * 추천순은 기준이 정해지기 전까지 새로 온 순으로 표시합니다.
+ * 추천순은 진행 중인 배·곧 출항·최근 게시물·인기·신규 여부와 로그인한 팬의 활동 취향 및 내 나라를 반영합니다.
+ * 이미 팔로우한 작가는 추천 우선순위가 낮아지며, KST 기준 하루 단위로 순서가 조금 바뀔 수 있습니다.
  * 장르·활동 상태·굿즈 종류는 같은 그룹 안에서 OR, 그룹 사이는 AND입니다.
  * 새 작가는 승인 시각(없으면 등록 시각)부터 30일, 곧 출항은 모집 마감까지 3일 이내입니다.
  * 진행 중인 배는 모집 중·결제 진행·제작 중 공동제작이며, 미발행·실패 결정 대기는 제외합니다.
@@ -513,7 +516,8 @@ export function useGetArtistsInfinite<
 ): DefinedUseInfiniteQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 /**
  * 활동명·로마자·게시물 본문·공개 공동제작/수요조사 제목으로 검색합니다. 로그인하면 내 팔로우 여부가 표시됩니다.
- * 추천순은 기준이 정해지기 전까지 새로 온 순으로 표시합니다.
+ * 추천순은 진행 중인 배·곧 출항·최근 게시물·인기·신규 여부와 로그인한 팬의 활동 취향 및 내 나라를 반영합니다.
+ * 이미 팔로우한 작가는 추천 우선순위가 낮아지며, KST 기준 하루 단위로 순서가 조금 바뀔 수 있습니다.
  * 장르·활동 상태·굿즈 종류는 같은 그룹 안에서 OR, 그룹 사이는 AND입니다.
  * 새 작가는 승인 시각(없으면 등록 시각)부터 30일, 곧 출항은 모집 마감까지 3일 이내입니다.
  * 진행 중인 배는 모집 중·결제 진행·제작 중 공동제작이며, 미발행·실패 결정 대기는 제외합니다.
@@ -550,7 +554,8 @@ export function useGetArtistsInfinite<
 ): UseInfiniteQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 /**
  * 활동명·로마자·게시물 본문·공개 공동제작/수요조사 제목으로 검색합니다. 로그인하면 내 팔로우 여부가 표시됩니다.
- * 추천순은 기준이 정해지기 전까지 새로 온 순으로 표시합니다.
+ * 추천순은 진행 중인 배·곧 출항·최근 게시물·인기·신규 여부와 로그인한 팬의 활동 취향 및 내 나라를 반영합니다.
+ * 이미 팔로우한 작가는 추천 우선순위가 낮아지며, KST 기준 하루 단위로 순서가 조금 바뀔 수 있습니다.
  * 장르·활동 상태·굿즈 종류는 같은 그룹 안에서 OR, 그룹 사이는 AND입니다.
  * 새 작가는 승인 시각(없으면 등록 시각)부터 30일, 곧 출항은 모집 마감까지 3일 이내입니다.
  * 진행 중인 배는 모집 중·결제 진행·제작 중 공동제작이며, 미발행·실패 결정 대기는 제외합니다.
@@ -578,7 +583,8 @@ export function useGetArtistsInfinite<
 ): UseInfiniteQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 /**
  * 활동명·로마자·게시물 본문·공개 공동제작/수요조사 제목으로 검색합니다. 로그인하면 내 팔로우 여부가 표시됩니다.
- * 추천순은 기준이 정해지기 전까지 새로 온 순으로 표시합니다.
+ * 추천순은 진행 중인 배·곧 출항·최근 게시물·인기·신규 여부와 로그인한 팬의 활동 취향 및 내 나라를 반영합니다.
+ * 이미 팔로우한 작가는 추천 우선순위가 낮아지며, KST 기준 하루 단위로 순서가 조금 바뀔 수 있습니다.
  * 장르·활동 상태·굿즈 종류는 같은 그룹 안에서 OR, 그룹 사이는 AND입니다.
  * 새 작가는 승인 시각(없으면 등록 시각)부터 30일, 곧 출항은 모집 마감까지 3일 이내입니다.
  * 진행 중인 배는 모집 중·결제 진행·제작 중 공동제작이며, 미발행·실패 결정 대기는 제외합니다.
@@ -643,7 +649,8 @@ export type GetArtistsQueryError = ErrorType<unknown>;
 
 /**
  * 활동명·로마자·게시물 본문·공개 공동제작/수요조사 제목으로 검색합니다. 로그인하면 내 팔로우 여부가 표시됩니다.
- * 추천순은 기준이 정해지기 전까지 새로 온 순으로 표시합니다.
+ * 추천순은 진행 중인 배·곧 출항·최근 게시물·인기·신규 여부와 로그인한 팬의 활동 취향 및 내 나라를 반영합니다.
+ * 이미 팔로우한 작가는 추천 우선순위가 낮아지며, KST 기준 하루 단위로 순서가 조금 바뀔 수 있습니다.
  * 장르·활동 상태·굿즈 종류는 같은 그룹 안에서 OR, 그룹 사이는 AND입니다.
  * 새 작가는 승인 시각(없으면 등록 시각)부터 30일, 곧 출항은 모집 마감까지 3일 이내입니다.
  * 진행 중인 배는 모집 중·결제 진행·제작 중 공동제작이며, 미발행·실패 결정 대기는 제외합니다.
@@ -671,7 +678,8 @@ export function useGetArtists<
 ): DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 /**
  * 활동명·로마자·게시물 본문·공개 공동제작/수요조사 제목으로 검색합니다. 로그인하면 내 팔로우 여부가 표시됩니다.
- * 추천순은 기준이 정해지기 전까지 새로 온 순으로 표시합니다.
+ * 추천순은 진행 중인 배·곧 출항·최근 게시물·인기·신규 여부와 로그인한 팬의 활동 취향 및 내 나라를 반영합니다.
+ * 이미 팔로우한 작가는 추천 우선순위가 낮아지며, KST 기준 하루 단위로 순서가 조금 바뀔 수 있습니다.
  * 장르·활동 상태·굿즈 종류는 같은 그룹 안에서 OR, 그룹 사이는 AND입니다.
  * 새 작가는 승인 시각(없으면 등록 시각)부터 30일, 곧 출항은 모집 마감까지 3일 이내입니다.
  * 진행 중인 배는 모집 중·결제 진행·제작 중 공동제작이며, 미발행·실패 결정 대기는 제외합니다.
@@ -699,7 +707,8 @@ export function useGetArtists<
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 /**
  * 활동명·로마자·게시물 본문·공개 공동제작/수요조사 제목으로 검색합니다. 로그인하면 내 팔로우 여부가 표시됩니다.
- * 추천순은 기준이 정해지기 전까지 새로 온 순으로 표시합니다.
+ * 추천순은 진행 중인 배·곧 출항·최근 게시물·인기·신규 여부와 로그인한 팬의 활동 취향 및 내 나라를 반영합니다.
+ * 이미 팔로우한 작가는 추천 우선순위가 낮아지며, KST 기준 하루 단위로 순서가 조금 바뀔 수 있습니다.
  * 장르·활동 상태·굿즈 종류는 같은 그룹 안에서 OR, 그룹 사이는 AND입니다.
  * 새 작가는 승인 시각(없으면 등록 시각)부터 30일, 곧 출항은 모집 마감까지 3일 이내입니다.
  * 진행 중인 배는 모집 중·결제 진행·제작 중 공동제작이며, 미발행·실패 결정 대기는 제외합니다.
@@ -719,7 +728,8 @@ export function useGetArtists<
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 /**
  * 활동명·로마자·게시물 본문·공개 공동제작/수요조사 제목으로 검색합니다. 로그인하면 내 팔로우 여부가 표시됩니다.
- * 추천순은 기준이 정해지기 전까지 새로 온 순으로 표시합니다.
+ * 추천순은 진행 중인 배·곧 출항·최근 게시물·인기·신규 여부와 로그인한 팬의 활동 취향 및 내 나라를 반영합니다.
+ * 이미 팔로우한 작가는 추천 우선순위가 낮아지며, KST 기준 하루 단위로 순서가 조금 바뀔 수 있습니다.
  * 장르·활동 상태·굿즈 종류는 같은 그룹 안에서 OR, 그룹 사이는 AND입니다.
  * 새 작가는 승인 시각(없으면 등록 시각)부터 30일, 곧 출항은 모집 마감까지 3일 이내입니다.
  * 진행 중인 배는 모집 중·결제 진행·제작 중 공동제작이며, 미발행·실패 결정 대기는 제외합니다.
@@ -752,17 +762,18 @@ export function useGetArtists<
  */
 export const getArtist = (
   artistId: number,
+  params?: GetArtistParams,
   options?: SecondParameter<typeof apiClient>,
   signal?: AbortSignal,
 ) => {
   return apiClient<ArtistProfileResponse>(
-    { url: `/api/v1/artists/${artistId}`, method: "GET", signal },
+    { url: `/api/v1/artists/${artistId}`, method: "GET", params, signal },
     options,
   );
 };
 
-export const getGetArtistQueryKey = (artistId: number) => {
-  return [`/api/v1/artists/${artistId}`] as const;
+export const getGetArtistQueryKey = (artistId: number, params?: GetArtistParams) => {
+  return [`/api/v1/artists/${artistId}`, ...(params ? [params] : [])] as const;
 };
 
 export const getGetArtistQueryOptions = <
@@ -770,6 +781,7 @@ export const getGetArtistQueryOptions = <
   TError = ErrorType<unknown>,
 >(
   artistId: number,
+  params?: GetArtistParams,
   options?: {
     query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof getArtist>>, TError, TData>>;
     request?: SecondParameter<typeof apiClient>;
@@ -777,10 +789,10 @@ export const getGetArtistQueryOptions = <
 ) => {
   const { query: queryOptions, request: requestOptions } = options ?? {};
 
-  const queryKey = queryOptions?.queryKey ?? getGetArtistQueryKey(artistId);
+  const queryKey = queryOptions?.queryKey ?? getGetArtistQueryKey(artistId, params);
 
   const queryFn: QueryFunction<Awaited<ReturnType<typeof getArtist>>> = ({ signal }) =>
-    getArtist(artistId, requestOptions, signal);
+    getArtist(artistId, params, requestOptions, signal);
 
   return {
     queryKey,
@@ -804,6 +816,7 @@ export function useGetArtist<
   TError = ErrorType<unknown>,
 >(
   artistId: number,
+  params: undefined | GetArtistParams,
   options: {
     query: Partial<UseQueryOptions<Awaited<ReturnType<typeof getArtist>>, TError, TData>> &
       Pick<
@@ -827,6 +840,7 @@ export function useGetArtist<
   TError = ErrorType<unknown>,
 >(
   artistId: number,
+  params?: GetArtistParams,
   options?: {
     query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof getArtist>>, TError, TData>> &
       Pick<
@@ -850,6 +864,7 @@ export function useGetArtist<
   TError = ErrorType<unknown>,
 >(
   artistId: number,
+  params?: GetArtistParams,
   options?: {
     query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof getArtist>>, TError, TData>>;
     request?: SecondParameter<typeof apiClient>;
@@ -865,13 +880,14 @@ export function useGetArtist<
   TError = ErrorType<unknown>,
 >(
   artistId: number,
+  params?: GetArtistParams,
   options?: {
     query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof getArtist>>, TError, TData>>;
     request?: SecondParameter<typeof apiClient>;
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
-  const queryOptions = getGetArtistQueryOptions(artistId, options);
+  const queryOptions = getGetArtistQueryOptions(artistId, params, options);
 
   const query = useQuery(queryOptions, queryClient) as UseQueryResult<TData, TError> & {
     queryKey: DataTag<QueryKey, TData, TError>;

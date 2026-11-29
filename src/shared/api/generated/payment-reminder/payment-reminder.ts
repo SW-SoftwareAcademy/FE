@@ -13,7 +13,7 @@ import type {
   UseMutationResult,
 } from "@tanstack/react-query";
 
-import type { PaymentReminderRequest, Result } from "../model";
+import type { PaymentReminderRequest, PaymentReminderResult } from "../model";
 
 import { apiClient } from "../../client";
 import type { ErrorType, BodyType } from "../../client";
@@ -21,7 +21,7 @@ import type { ErrorType, BodyType } from "../../client";
 type SecondParameter<T extends (...args: never) => unknown> = Parameters<T>[1];
 
 /**
- * 본인 승인 작가와 관리자만 호출할 수 있습니다. 프로젝트별 12시간 제한을 공유하며 결제는 실행하지 않습니다. 대상 0명은 쿨다운을 소비하지 않습니다.
+ * 본인 승인 작가와 관리자만 호출할 수 있습니다. 관리자 웹도 이 공통 경로를 사용하며 participationIds로 특정 뱃표를 선택하거나 생략해 전체 미결제자에게 알립니다. expectedVersion은 공동제작 상세의 version입니다. 프로젝트별 12시간 제한을 작가·관리자가 공유하며 결제는 실행하지 않습니다. 대상 0명은 쿨다운을 소비하지 않습니다.
  * @summary 미결제 탑승자에게 다시 알리기
  */
 export const sendPaymentReminder = (
@@ -30,7 +30,7 @@ export const sendPaymentReminder = (
   options?: SecondParameter<typeof apiClient>,
   signal?: AbortSignal,
 ) => {
-  return apiClient<Result>(
+  return apiClient<PaymentReminderResult>(
     {
       url: `/api/v1/projects/${projectId}/payment-reminders`,
       method: "POST",
@@ -91,7 +91,7 @@ export type SendPaymentReminderMutationVariables = {
 };
 
 /**
- * 본인 승인 작가와 관리자만 호출할 수 있습니다. 프로젝트별 12시간 제한을 공유하며 결제는 실행하지 않습니다. 대상 0명은 쿨다운을 소비하지 않습니다.
+ * 본인 승인 작가와 관리자만 호출할 수 있습니다. 관리자 웹도 이 공통 경로를 사용하며 participationIds로 특정 뱃표를 선택하거나 생략해 전체 미결제자에게 알립니다. expectedVersion은 공동제작 상세의 version입니다. 프로젝트별 12시간 제한을 작가·관리자가 공유하며 결제는 실행하지 않습니다. 대상 0명은 쿨다운을 소비하지 않습니다.
  * @summary 미결제 탑승자에게 다시 알리기
  */
 export const useSendPaymentReminder = <TError = ErrorType<unknown>, TContext = unknown>(

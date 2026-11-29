@@ -26,9 +26,10 @@ import type {
 } from "@tanstack/react-query";
 
 import type {
-  Created,
+  ArtistPostCreated,
   GetArtistPostsParams,
   GetPostFeedParams,
+  GetPostParams,
   PageResponsePostView,
   PostCreateRequest,
   PostFeed,
@@ -229,7 +230,7 @@ export const createPost = (
   options?: SecondParameter<typeof apiClient>,
   signal?: AbortSignal,
 ) => {
-  return apiClient<Created>(
+  return apiClient<ArtistPostCreated>(
     {
       url: `/api/v1/posts`,
       method: "POST",
@@ -315,14 +316,18 @@ export const useCreatePost = <TError = ErrorType<unknown>, TContext = unknown>(
  */
 export const getPost = (
   postId: number,
+  params?: GetPostParams,
   options?: SecondParameter<typeof apiClient>,
   signal?: AbortSignal,
 ) => {
-  return apiClient<PostView>({ url: `/api/v1/posts/${postId}`, method: "GET", signal }, options);
+  return apiClient<PostView>(
+    { url: `/api/v1/posts/${postId}`, method: "GET", params, signal },
+    options,
+  );
 };
 
-export const getGetPostQueryKey = (postId: number) => {
-  return [`/api/v1/posts/${postId}`] as const;
+export const getGetPostQueryKey = (postId: number, params?: GetPostParams) => {
+  return [`/api/v1/posts/${postId}`, ...(params ? [params] : [])] as const;
 };
 
 export const getGetPostQueryOptions = <
@@ -330,6 +335,7 @@ export const getGetPostQueryOptions = <
   TError = ErrorType<unknown>,
 >(
   postId: number,
+  params?: GetPostParams,
   options?: {
     query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof getPost>>, TError, TData>>;
     request?: SecondParameter<typeof apiClient>;
@@ -337,10 +343,10 @@ export const getGetPostQueryOptions = <
 ) => {
   const { query: queryOptions, request: requestOptions } = options ?? {};
 
-  const queryKey = queryOptions?.queryKey ?? getGetPostQueryKey(postId);
+  const queryKey = queryOptions?.queryKey ?? getGetPostQueryKey(postId, params);
 
   const queryFn: QueryFunction<Awaited<ReturnType<typeof getPost>>> = ({ signal }) =>
-    getPost(postId, requestOptions, signal);
+    getPost(postId, params, requestOptions, signal);
 
   return {
     queryKey,
@@ -364,6 +370,7 @@ export function useGetPost<
   TError = ErrorType<unknown>,
 >(
   postId: number,
+  params: undefined | GetPostParams,
   options: {
     query: Partial<UseQueryOptions<Awaited<ReturnType<typeof getPost>>, TError, TData>> &
       Pick<
@@ -387,6 +394,7 @@ export function useGetPost<
   TError = ErrorType<unknown>,
 >(
   postId: number,
+  params?: GetPostParams,
   options?: {
     query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof getPost>>, TError, TData>> &
       Pick<
@@ -410,6 +418,7 @@ export function useGetPost<
   TError = ErrorType<unknown>,
 >(
   postId: number,
+  params?: GetPostParams,
   options?: {
     query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof getPost>>, TError, TData>>;
     request?: SecondParameter<typeof apiClient>;
@@ -425,13 +434,14 @@ export function useGetPost<
   TError = ErrorType<unknown>,
 >(
   postId: number,
+  params?: GetPostParams,
   options?: {
     query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof getPost>>, TError, TData>>;
     request?: SecondParameter<typeof apiClient>;
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
-  const queryOptions = getGetPostQueryOptions(postId, options);
+  const queryOptions = getGetPostQueryOptions(postId, params, options);
 
   const query = useQuery(queryOptions, queryClient) as UseQueryResult<TData, TError> & {
     queryKey: DataTag<QueryKey, TData, TError>;

@@ -4,7 +4,7 @@ import { ActivityIndicator, Pressable, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import useMyProfileQuery from "@/features/mypage/hooks/useMyProfileQuery";
 import { useGetMyArtistApplication } from "@/shared/api/generated/artist-application/artist-application";
-import type { Rejection } from "@/shared/api/generated/model";
+import type { ArtistApplicationResponseRejection as Rejection } from "@/shared/api/generated/model";
 import BackHeader from "@/shared/components/layout/BackHeader";
 import Button from "@/shared/components/ui/Button";
 import QueryErrorView from "@/shared/components/ui/QueryErrorView";

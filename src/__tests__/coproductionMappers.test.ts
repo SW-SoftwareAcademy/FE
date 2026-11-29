@@ -8,8 +8,8 @@ import { amountProgress } from "@/features/coproduction/lib/status";
 import { toArtistRanking } from "@/features/ranking/lib/mappers";
 import { toSurvey } from "@/features/survey/lib/mappers";
 import type {
-  Artists,
-  PriceTier,
+  RankingResponsesArtists as Artists,
+  ProjectPriceTier as PriceTier,
   ProjectDetailResponse,
   ProjectInquiryItem,
   ProjectListItem,

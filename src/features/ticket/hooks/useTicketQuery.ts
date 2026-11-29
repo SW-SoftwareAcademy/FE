@@ -15,7 +15,7 @@ export const toServerId = (ticketId?: string) => {
 export default function useTicketQuery(ticketId?: string) {
   const participationId = toServerId(ticketId);
 
-  return useGetParticipation(participationId ?? 0, {
+  return useGetParticipation(participationId ?? 0, undefined, {
     query: { enabled: participationId !== undefined, select: toTicketDetail },
   });
 }
@@ -24,7 +24,7 @@ export default function useTicketQuery(ticketId?: string) {
 export function useTicketPayment(ticketId?: string, enabled = true) {
   const participationId = toServerId(ticketId);
 
-  return useGetParticipationPayment(participationId ?? 0, {
+  return useGetParticipationPayment(participationId ?? 0, undefined, {
     query: { enabled: enabled && participationId !== undefined, staleTime: STALE_TIME.short },
   });
 }

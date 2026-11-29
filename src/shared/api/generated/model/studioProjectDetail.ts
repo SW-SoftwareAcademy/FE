@@ -5,15 +5,17 @@
  * 한국 문화 기반 굿즈 공동제작 플랫폼 JOGAKBO의 API 문서
  * OpenAPI spec version: v1
  */
-import type { Artist } from "./artist";
-import type { History } from "./history";
-import type { PageResponseParticipant } from "./pageResponseParticipant";
-import type { PaymentSummary } from "./paymentSummary";
-import type { PriceTier } from "./priceTier";
-import type { Production } from "./production";
-import type { RecruitmentDecision } from "./recruitmentDecision";
+import type { PageResponseStudioProjectResponseParticipant } from "./pageResponseStudioProjectResponseParticipant";
+import type { ProjectPriceTier } from "./projectPriceTier";
 import type { StudioProjectCountry } from "./studioProjectCountry";
+import type { StudioProjectDetailFollowUpStatus } from "./studioProjectDetailFollowUpStatus";
 import type { StudioProjectDetailStatus } from "./studioProjectDetailStatus";
+import type { StudioProjectResponseArtist } from "./studioProjectResponseArtist";
+import type { StudioProjectResponseHistory } from "./studioProjectResponseHistory";
+import type { StudioProjectResponsePaymentSummary } from "./studioProjectResponsePaymentSummary";
+import type { StudioProjectResponseProduction } from "./studioProjectResponseProduction";
+import type { StudioProjectResponseRecruitmentDecision } from "./studioProjectResponseRecruitmentDecision";
+import type { TranslationBlock } from "./translationBlock";
 
 export interface StudioProjectDetail {
   projectId?: number;
@@ -32,20 +34,28 @@ export interface StudioProjectDetail {
   expectedShippingDate?: string;
   countries?: StudioProjectCountry[];
   allowedActions?: string[];
-  production?: Production;
+  production?: StudioProjectResponseProduction;
   thumbnailUrl?: string;
   goodsType?: string;
   maxQuantityPerPerson?: number;
   fundedAmount?: number;
   fundingEndAt?: string;
-  priceTiers?: PriceTier[];
+  priceTiers?: ProjectPriceTier[];
   paidQuantity?: number;
-  recruitmentDecision?: RecruitmentDecision;
-  artist?: Artist;
+  recruitmentDecision?: StudioProjectResponseRecruitmentDecision;
+  artist?: StudioProjectResponseArtist;
   attentionReasons?: string[];
-  paymentSummary?: PaymentSummary;
-  pendingParticipants?: PageResponseParticipant;
-  history?: History[];
+  paymentSummary?: StudioProjectResponsePaymentSummary;
+  pendingParticipants?: PageResponseStudioProjectResponseParticipant;
+  history?: StudioProjectResponseHistory[];
   displayState?: string;
   failureReason?: string;
+  /**
+   * 결제 다시 알리기를 다시 보낼 수 있는 시각. 지금 보낼 수 있거나 결제 진행 중이 아니면 null
+   * @nullable
+   */
+  nextReminderAvailableAt?: string | null;
+  /** 최근 작가 운영 알림의 재확인 상태 PENDING/DUE/RESOLVED */
+  followUpStatus?: StudioProjectDetailFollowUpStatus;
+  translation?: TranslationBlock;
 }

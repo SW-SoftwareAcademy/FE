@@ -37,7 +37,7 @@ const invalidateShip = (projectId: number) =>
 // 배 관리 상세 (결제 상태가 자주 바뀌어 짧게 캐시)
 export default function useManagedShip(shipId?: string) {
   const projectId = toProjectId(shipId);
-  return useGetMyProject(projectId, {
+  return useGetMyProject(projectId, undefined, {
     query: { enabled: projectId > 0, select: toManagedShip, staleTime: STALE_TIME.short },
   });
 }

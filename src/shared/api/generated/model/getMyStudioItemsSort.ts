@@ -10,4 +10,5 @@ export type GetMyStudioItemsSort = (typeof GetMyStudioItemsSort)[keyof typeof Ge
 
 export const GetMyStudioItemsSort = {
   LATEST: "LATEST",
+  DEADLINE: "DEADLINE",
 } as const;

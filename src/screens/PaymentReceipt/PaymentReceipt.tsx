@@ -85,7 +85,7 @@ function ReceiptBody({ receipt }: { receipt: Receipt }) {
 export default function PaymentReceipt() {
   const { paymentId = "" } = useLocalSearchParams<{ paymentId: string }>();
   const id = toServerId(paymentId);
-  const { data, isPending, isError, refetch } = useGetPaymentReceipt(id ?? 0, {
+  const { data, isPending, isError, refetch } = useGetPaymentReceipt(id ?? 0, undefined, {
     query: { enabled: id !== undefined, staleTime: STALE_TIME.short },
   });
 

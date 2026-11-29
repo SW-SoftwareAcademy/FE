@@ -12,4 +12,5 @@ export const PriceDisplayCurrency = {
   KRW: "KRW",
   USD: "USD",
   JPY: "JPY",
+  PHP: "PHP",
 } as const;

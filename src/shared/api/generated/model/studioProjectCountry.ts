@@ -5,7 +5,8 @@
  * 한국 문화 기반 굿즈 공동제작 플랫폼 JOGAKBO의 API 문서
  * OpenAPI spec version: v1
  */
-import type { ShippingTier } from "./shippingTier";
+import type { ProjectCountryShippingTier } from "./projectCountryShippingTier";
+import type { StudioProjectResponseDestination } from "./studioProjectResponseDestination";
 
 export interface StudioProjectCountry {
   countryCode?: string;
@@ -17,11 +18,16 @@ export interface StudioProjectCountry {
   trackingUrl?: string;
   shippedAt?: string;
   feePerUnit?: number;
-  nextShippingTier?: ShippingTier;
+  nextShippingTier?: ProjectCountryShippingTier;
   /** 결제 완료이며 유효한 제작·발송·수령 뱃표 인원 */
   shipmentParticipantCount?: number;
   /** 결제 완료이며 유효한 제작·발송·수령 굿즈 수량 */
   shipmentQuantity?: number;
   /** 이번에 발송 가능한 PRODUCTION 뱃표 인원. 발송 후 0 */
   pendingShipmentCount?: number;
+  /**
+   * 작가가 국제 발송할 그 나라 물류센터. 운영자가 등록하기 전이면 null
+   * @nullable
+   */
+  destination?: StudioProjectResponseDestination;
 }

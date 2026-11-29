@@ -5,46 +5,48 @@
  * 한국 문화 기반 굿즈 공동제작 플랫폼 JOGAKBO의 API 문서
  * OpenAPI spec version: v1
  */
-import type { ArtistSummary } from "./artistSummary";
-import type { DisplayPriceTier } from "./displayPriceTier";
-import type { Failure } from "./failure";
-import type { GoodsInfo } from "./goodsInfo";
-import type { Participation } from "./participation";
-import type { PaymentProgress } from "./paymentProgress";
 import type { PriceDisplay } from "./priceDisplay";
-import type { PriceTier } from "./priceTier";
+import type { ProjectDetailResponseArtistSummary } from "./projectDetailResponseArtistSummary";
+import type { ProjectDetailResponseDisplayPriceTier } from "./projectDetailResponseDisplayPriceTier";
+import type { ProjectDetailResponseFailure } from "./projectDetailResponseFailure";
+import type { ProjectDetailResponseGoodsInfo } from "./projectDetailResponseGoodsInfo";
+import type { ProjectDetailResponseParticipation } from "./projectDetailResponseParticipation";
+import type { ProjectDetailResponsePaymentProgress } from "./projectDetailResponsePaymentProgress";
+import type { ProjectDetailResponseRecruitment } from "./projectDetailResponseRecruitment";
+import type { ProjectDetailResponseSchedule } from "./projectDetailResponseSchedule";
+import type { ProjectDetailResponseShipping } from "./projectDetailResponseShipping";
 import type { ProjectDetailResponseStatus } from "./projectDetailResponseStatus";
-import type { Recruitment } from "./recruitment";
-import type { Schedule } from "./schedule";
-import type { Shipping } from "./shipping";
+import type { ProjectPriceTier } from "./projectPriceTier";
+import type { TranslationBlock } from "./translationBlock";
 
 export interface ProjectDetailResponse {
   projectId?: number;
   title?: string;
   status?: ProjectDetailResponseStatus;
-  artist?: ArtistSummary;
+  artist?: ProjectDetailResponseArtistSummary;
   imageUrls?: string[];
   unitPrice?: number;
-  priceTiers?: PriceTier[];
-  recruitment?: Recruitment;
-  schedule?: Schedule;
-  shipping?: Shipping;
-  goodsInfo?: GoodsInfo;
+  priceTiers?: ProjectPriceTier[];
+  recruitment?: ProjectDetailResponseRecruitment;
+  schedule?: ProjectDetailResponseSchedule;
+  shipping?: ProjectDetailResponseShipping;
+  goodsInfo?: ProjectDetailResponseGoodsInfo;
   maxQuantityPerPerson?: number;
   kStory?: string;
   likeCount?: number;
   liked?: boolean;
   inquiryCount?: number;
-  paymentProgress?: PaymentProgress;
+  paymentProgress?: ProjectDetailResponsePaymentProgress;
   /** 결제 진행 중 대기 인원입니다. */
   waitingCount?: number;
-  myParticipation?: Participation;
-  failure?: Failure;
+  myParticipation?: ProjectDetailResponseParticipation;
+  failure?: ProjectDetailResponseFailure;
   displayPrice?: PriceDisplay;
-  displayPriceTiers?: DisplayPriceTier[];
+  displayPriceTiers?: ProjectDetailResponseDisplayPriceTier[];
   /**
    * 내려간 배의 실제 환불 작업 상태. POLICY_PENDING은 대상 범위 확인 대기이며 완료가 아닙니다. 작업이 없으면 null
    * @nullable
    */
   refundStatus?: string | null;
+  translation?: TranslationBlock;
 }

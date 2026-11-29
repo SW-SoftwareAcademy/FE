@@ -5,12 +5,12 @@
  * 한국 문화 기반 굿즈 공동제작 플랫폼 JOGAKBO의 API 문서
  * OpenAPI spec version: v1
  */
-import type { Item } from "./item";
 import type { PageInfo } from "./pageInfo";
-import type { Summary } from "./summary";
+import type { ReviewPageItem } from "./reviewPageItem";
+import type { ReviewPageSummary } from "./reviewPageSummary";
 
 export interface ReviewPage {
-  summary?: Summary;
-  content?: Item[];
+  summary?: ReviewPageSummary;
+  content?: ReviewPageItem[];
   pageInfo?: PageInfo;
 }

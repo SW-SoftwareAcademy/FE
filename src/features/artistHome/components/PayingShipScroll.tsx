@@ -25,7 +25,7 @@ export default function PayingShipScroll({ ship, onPress }: PayingShipScrollProp
   const showToast = useToastStore((state) => state.show);
   const reminder = usePaymentReminder();
   // 전체·결제 인원은 관리 상세에서 받는다 (홈 할 일 응답에는 결제 대기 수만 있다)
-  const { data: counts } = useGetMyProject(Number(ship.id), {
+  const { data: counts } = useGetMyProject(Number(ship.id), undefined, {
     query: {
       staleTime: STALE_TIME.short,
       select: (detail) => ({

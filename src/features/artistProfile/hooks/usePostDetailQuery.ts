@@ -8,7 +8,7 @@ import { toServerId } from "@/shared/api/serverId";
 export default function usePostDetailQuery(postId: string) {
   const serverId = toServerId(postId);
 
-  return useGetPost(serverId ?? 0, {
+  return useGetPost(serverId ?? 0, undefined, {
     query: {
       enabled: serverId !== undefined,
       select: (post) => ({

@@ -5,7 +5,7 @@
  * 한국 문화 기반 굿즈 공동제작 플랫폼 JOGAKBO의 API 문서
  * OpenAPI spec version: v1
  */
-import type { RegistrationRate } from "./registrationRate";
+import type { ExchangeRatesRegistrationRate } from "./exchangeRatesRegistrationRate";
 import type { RegistrationShippingCountry } from "./registrationShippingCountry";
 
 export interface RegistrationPolicyResponse {
@@ -17,5 +17,5 @@ export interface RegistrationPolicyResponse {
    * 실제 설정에서 읽은 원화 대비 USD 표시 환율. 준비되지 않으면 null
    * @nullable
    */
-  displayExchangeRate?: RegistrationRate;
+  displayExchangeRate?: ExchangeRatesRegistrationRate;
 }

@@ -5,20 +5,20 @@
  * 한국 문화 기반 굿즈 공동제작 플랫폼 JOGAKBO의 API 문서
  * OpenAPI spec version: v1
  */
-import type { Amounts } from "./amounts";
-import type { Closure } from "./closure";
-import type { Delivery } from "./delivery";
-import type { Destination } from "./destination";
 import type { DisplayAmounts } from "./displayAmounts";
-import type { Payment } from "./payment";
-import type { PaymentProgress } from "./paymentProgress";
-import type { ProjectSummary } from "./projectSummary";
-import type { ProjectUpdate } from "./projectUpdate";
-import type { Share } from "./share";
+import type { TicketDetailsAmounts } from "./ticketDetailsAmounts";
+import type { TicketDetailsClosure } from "./ticketDetailsClosure";
+import type { TicketDetailsDelivery } from "./ticketDetailsDelivery";
+import type { TicketDetailsDestination } from "./ticketDetailsDestination";
 import type { TicketDetailsDisplayState } from "./ticketDetailsDisplayState";
+import type { TicketDetailsPayment } from "./ticketDetailsPayment";
+import type { TicketDetailsPaymentProgress } from "./ticketDetailsPaymentProgress";
+import type { TicketDetailsProjectSummary } from "./ticketDetailsProjectSummary";
+import type { TicketDetailsProjectUpdate } from "./ticketDetailsProjectUpdate";
+import type { TicketDetailsShare } from "./ticketDetailsShare";
 import type { TicketDetailsStatus } from "./ticketDetailsStatus";
+import type { TicketDetailsTimelineStep } from "./ticketDetailsTimelineStep";
 import type { TicketDetailsType } from "./ticketDetailsType";
-import type { TimelineStep } from "./timelineStep";
 
 export interface TicketDetails {
   participationId?: number;
@@ -35,20 +35,20 @@ export interface TicketDetails {
   status?: TicketDetailsStatus;
   boardingNumber?: number;
   waitingNumber?: number;
-  project?: ProjectSummary;
+  project?: TicketDetailsProjectSummary;
   countryCode?: string;
   quantity?: number;
   boardedAt?: string;
-  timeline?: TimelineStep[];
-  paymentProgress?: PaymentProgress;
-  destination?: Destination;
-  amounts?: Amounts;
-  payment?: Payment;
-  delivery?: Delivery;
-  closure?: Closure;
-  share?: Share;
+  timeline?: TicketDetailsTimelineStep[];
+  paymentProgress?: TicketDetailsPaymentProgress;
+  destination?: TicketDetailsDestination;
+  amounts?: TicketDetailsAmounts;
+  payment?: TicketDetailsPayment;
+  delivery?: TicketDetailsDelivery;
+  closure?: TicketDetailsClosure;
+  share?: TicketDetailsShare;
   displayState?: TicketDetailsDisplayState;
   displayAmounts?: DisplayAmounts;
   /** 이 공동제작에 연결된 작가의 최신 공개 게시물. 없으면 null */
-  latestProjectUpdate?: ProjectUpdate;
+  latestProjectUpdate?: TicketDetailsProjectUpdate;
 }

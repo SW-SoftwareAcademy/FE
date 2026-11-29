@@ -5,6 +5,7 @@
  * 한국 문화 기반 굿즈 공동제작 플랫폼 JOGAKBO의 API 문서
  * OpenAPI spec version: v1
  */
+import type { GetArtistPostsLang } from "./getArtistPostsLang";
 
 export type GetArtistPostsParams = {
   /**
@@ -18,4 +19,6 @@ export type GetArtistPostsParams = {
    * @maximum 100
    */
   size?: number;
+  /** 기계 번역 표시 언어. lang → 회원 저장 언어 → ko. fil은 기존 허용값이며 번역은 en. 기존 원문 필드가 기준입니다. */
+  lang?: GetArtistPostsLang;
 };

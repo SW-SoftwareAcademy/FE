@@ -5,6 +5,7 @@
  * 한국 문화 기반 굿즈 공동제작 플랫폼 JOGAKBO의 API 문서
  * OpenAPI spec version: v1
  */
+import type { SurveyImage } from "./surveyImage";
 import type { SurveyStudioCountry } from "./surveyStudioCountry";
 import type { SurveyStudioDetailAllowedActionsItem } from "./surveyStudioDetailAllowedActionsItem";
 import type { SurveyStudioDetailStatus } from "./surveyStudioDetailStatus";
@@ -16,6 +17,10 @@ export interface SurveyStudioDetail {
   version?: number;
   deadline?: string;
   closed?: boolean;
+  /** 굿즈 종류. 공동제작 등록 goodsType에 그대로 보냅니다 */
+  goodsType?: string;
+  /** 수요조사 사진과 파일 ID. 공동제작 등록 imageFileIds에 fileId를 보냅니다 */
+  images?: SurveyImage[];
   respondentCount?: number;
   requestedQuantity?: number;
   goalAmount?: number;

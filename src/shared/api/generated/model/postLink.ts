@@ -6,6 +6,7 @@
  * OpenAPI spec version: v1
  */
 import type { PostLinkType } from "./postLinkType";
+import type { TranslationBlock } from "./translationBlock";
 
 export interface PostLink {
   type?: PostLinkType;
@@ -13,4 +14,5 @@ export interface PostLink {
   title?: string;
   thumbnailUrl?: string;
   deadline?: string;
+  translation?: TranslationBlock;
 }

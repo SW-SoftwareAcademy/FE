@@ -5,13 +5,13 @@
  * 한국 문화 기반 굿즈 공동제작 플랫폼 JOGAKBO의 API 문서
  * OpenAPI spec version: v1
  */
-import type { ArtistApplication } from "./artistApplication";
-import type { DefaultAddress } from "./defaultAddress";
 import type { MemberMeResponseAgeGroup } from "./memberMeResponseAgeGroup";
+import type { MemberMeResponseArtistApplication } from "./memberMeResponseArtistApplication";
 import type { MemberMeResponseArtistStatus } from "./memberMeResponseArtistStatus";
+import type { MemberMeResponseDefaultAddress } from "./memberMeResponseDefaultAddress";
 import type { MemberMeResponseMemberType } from "./memberMeResponseMemberType";
-import type { PendingPayment } from "./pendingPayment";
-import type { Summary } from "./summary";
+import type { MemberMeResponsePendingPayment } from "./memberMeResponsePendingPayment";
+import type { MemberMeResponseSummary } from "./memberMeResponseSummary";
 
 export interface MemberMeResponse {
   memberId?: number;
@@ -25,9 +25,9 @@ export interface MemberMeResponse {
   displayCurrency?: string;
   joinedAt?: string;
   artistStatus?: MemberMeResponseArtistStatus;
-  defaultAddress?: DefaultAddress;
-  summary?: Summary;
-  pendingPayment?: PendingPayment;
+  defaultAddress?: MemberMeResponseDefaultAddress;
+  summary?: MemberMeResponseSummary;
+  pendingPayment?: MemberMeResponsePendingPayment;
   artistId?: number;
-  artistApplication?: ArtistApplication;
+  artistApplication?: MemberMeResponseArtistApplication;
 }

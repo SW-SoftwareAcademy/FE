@@ -7,7 +7,10 @@ import { clearSession } from "@/features/auth/lib/session";
 import { formatUsdc } from "@/features/wallet/lib/walletFormat";
 import { getApiErrorMessage, isApiError } from "@/shared/api/apiError";
 import { useCheckWithdrawal, useWithdrawMember } from "@/shared/api/generated/member/member";
-import type { Blockers, MemberWithdrawalRequestReason } from "@/shared/api/generated/model";
+import type {
+  MemberWithdrawalCheckBlockers as Blockers,
+  MemberWithdrawalRequestReason,
+} from "@/shared/api/generated/model";
 import { invalidateApi } from "@/shared/api/queryClient";
 import BackHeader from "@/shared/components/layout/BackHeader";
 import Button from "@/shared/components/ui/Button";

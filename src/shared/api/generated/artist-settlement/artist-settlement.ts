@@ -22,7 +22,11 @@ import type {
   UseQueryResult,
 } from "@tanstack/react-query";
 
-import type { GetMySettlement200, GetMySettlements200, GetMySettlementsParams } from "../model";
+import type {
+  ArtistSettlementDetail,
+  ArtistSettlementPage,
+  GetMySettlementsParams,
+} from "../model";
 
 import { apiClient } from "../../client";
 import type { ErrorType } from "../../client";
@@ -53,7 +57,7 @@ export const getMySettlements = (
   options?: SecondParameter<typeof apiClient>,
   signal?: AbortSignal,
 ) => {
-  return apiClient<GetMySettlements200>(
+  return apiClient<ArtistSettlementPage>(
     { url: `/api/v1/artists/me/settlements`, method: "GET", params, signal },
     options,
   );
@@ -365,7 +369,7 @@ export const getMySettlement = (
   options?: SecondParameter<typeof apiClient>,
   signal?: AbortSignal,
 ) => {
-  return apiClient<GetMySettlement200>(
+  return apiClient<ArtistSettlementDetail>(
     { url: `/api/v1/artists/me/settlements/${settlementId}`, method: "GET", signal },
     options,
   );

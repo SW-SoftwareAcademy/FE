@@ -26,12 +26,13 @@ import type {
 } from "@tanstack/react-query";
 
 import type {
+  GetMyProjectParams,
   GetMyProjectParticipantsParams,
   GetMyStudioItemsParams,
-  PageResponseParticipant,
+  PageResponseStudioProjectResponseParticipant,
   ProjectShipmentRequest,
+  ProjectShipmentResult,
   ProjectStatusUpdate,
-  Result,
   StudioProjectDetail,
   StudioProjectSearch,
 } from "../model";
@@ -73,7 +74,7 @@ export const shipProjectCountry = (
   options?: SecondParameter<typeof apiClient>,
   signal?: AbortSignal,
 ) => {
-  return apiClient<Result>(
+  return apiClient<ProjectShipmentResult>(
     {
       url: `/api/v1/projects/${projectId}/countries/${countryCode}/shipment`,
       method: "POST",
@@ -607,17 +608,18 @@ export function useGetMyStudioItems<
  */
 export const getMyProject = (
   projectId: number,
+  params?: GetMyProjectParams,
   options?: SecondParameter<typeof apiClient>,
   signal?: AbortSignal,
 ) => {
   return apiClient<StudioProjectDetail>(
-    { url: `/api/v1/artists/me/projects/${projectId}`, method: "GET", signal },
+    { url: `/api/v1/artists/me/projects/${projectId}`, method: "GET", params, signal },
     options,
   );
 };
 
-export const getGetMyProjectQueryKey = (projectId: number) => {
-  return [`/api/v1/artists/me/projects/${projectId}`] as const;
+export const getGetMyProjectQueryKey = (projectId: number, params?: GetMyProjectParams) => {
+  return [`/api/v1/artists/me/projects/${projectId}`, ...(params ? [params] : [])] as const;
 };
 
 export const getGetMyProjectQueryOptions = <
@@ -625,6 +627,7 @@ export const getGetMyProjectQueryOptions = <
   TError = ErrorType<unknown>,
 >(
   projectId: number,
+  params?: GetMyProjectParams,
   options?: {
     query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof getMyProject>>, TError, TData>>;
     request?: SecondParameter<typeof apiClient>;
@@ -632,10 +635,10 @@ export const getGetMyProjectQueryOptions = <
 ) => {
   const { query: queryOptions, request: requestOptions } = options ?? {};
 
-  const queryKey = queryOptions?.queryKey ?? getGetMyProjectQueryKey(projectId);
+  const queryKey = queryOptions?.queryKey ?? getGetMyProjectQueryKey(projectId, params);
 
   const queryFn: QueryFunction<Awaited<ReturnType<typeof getMyProject>>> = ({ signal }) =>
-    getMyProject(projectId, requestOptions, signal);
+    getMyProject(projectId, params, requestOptions, signal);
 
   return {
     queryKey,
@@ -660,6 +663,7 @@ export function useGetMyProject<
   TError = ErrorType<unknown>,
 >(
   projectId: number,
+  params: undefined | GetMyProjectParams,
   options: {
     query: Partial<UseQueryOptions<Awaited<ReturnType<typeof getMyProject>>, TError, TData>> &
       Pick<
@@ -684,6 +688,7 @@ export function useGetMyProject<
   TError = ErrorType<unknown>,
 >(
   projectId: number,
+  params?: GetMyProjectParams,
   options?: {
     query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof getMyProject>>, TError, TData>> &
       Pick<
@@ -708,6 +713,7 @@ export function useGetMyProject<
   TError = ErrorType<unknown>,
 >(
   projectId: number,
+  params?: GetMyProjectParams,
   options?: {
     query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof getMyProject>>, TError, TData>>;
     request?: SecondParameter<typeof apiClient>;
@@ -724,13 +730,14 @@ export function useGetMyProject<
   TError = ErrorType<unknown>,
 >(
   projectId: number,
+  params?: GetMyProjectParams,
   options?: {
     query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof getMyProject>>, TError, TData>>;
     request?: SecondParameter<typeof apiClient>;
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
-  const queryOptions = getGetMyProjectQueryOptions(projectId, options);
+  const queryOptions = getGetMyProjectQueryOptions(projectId, params, options);
 
   const query = useQuery(queryOptions, queryClient) as UseQueryResult<TData, TError> & {
     queryKey: DataTag<QueryKey, TData, TError>;
@@ -750,7 +757,7 @@ export const getMyProjectParticipants = (
   options?: SecondParameter<typeof apiClient>,
   signal?: AbortSignal,
 ) => {
-  return apiClient<PageResponseParticipant>(
+  return apiClient<PageResponseStudioProjectResponseParticipant>(
     {
       url: `/api/v1/artists/me/projects/${projectId}/participations`,
       method: "GET",

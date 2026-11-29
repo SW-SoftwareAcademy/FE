@@ -26,11 +26,11 @@ import type {
 } from "@tanstack/react-query";
 
 import type {
-  Create,
-  CreateSupportInquiry201,
-  GetMySupportInquiries200,
   GetMySupportInquiriesParams,
-  GetMySupportInquiry200,
+  SupportInquiryRequestsCreate,
+  SupportInquiryResponsesCreated,
+  SupportInquiryResponsesDetail,
+  SupportInquiryResponsesPage,
 } from "../model";
 
 import { apiClient } from "../../client";
@@ -58,16 +58,16 @@ const withQueryKey = <T extends object, K>(query: T, queryKey: K): T & { queryKe
  * @summary 고객센터 문의 작성
  */
 export const createSupportInquiry = (
-  create: BodyType<Create>,
+  supportInquiryRequestsCreate: BodyType<SupportInquiryRequestsCreate>,
   options?: SecondParameter<typeof apiClient>,
   signal?: AbortSignal,
 ) => {
-  return apiClient<CreateSupportInquiry201>(
+  return apiClient<SupportInquiryResponsesCreated>(
     {
       url: `/api/v1/support/inquiries`,
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      data: create,
+      data: supportInquiryRequestsCreate,
       signal,
     },
     options,
@@ -115,9 +115,11 @@ export const getCreateSupportInquiryMutationOptions = <
 export type CreateSupportInquiryMutationResult = NonNullable<
   Awaited<ReturnType<typeof createSupportInquiry>>
 >;
-export type CreateSupportInquiryMutationBody = BodyType<Create>;
+export type CreateSupportInquiryMutationBody = BodyType<SupportInquiryRequestsCreate>;
 export type CreateSupportInquiryMutationError = ErrorType<unknown>;
-export type CreateSupportInquiryMutationVariables = { data: BodyType<Create> };
+export type CreateSupportInquiryMutationVariables = {
+  data: BodyType<SupportInquiryRequestsCreate>;
+};
 
 /**
  * 답변 대기는 회원당 5건. SHIPPING/SETTLEMENT/PAYMENT만 허용하며 정산 문의는 작가만 가능합니다.
@@ -150,7 +152,7 @@ export const getMySupportInquiry = (
   options?: SecondParameter<typeof apiClient>,
   signal?: AbortSignal,
 ) => {
-  return apiClient<GetMySupportInquiry200>(
+  return apiClient<SupportInquiryResponsesDetail>(
     { url: `/api/v1/support/inquiries/${inquiryId}`, method: "GET", signal },
     options,
   );
@@ -283,7 +285,7 @@ export const getMySupportInquiries = (
   options?: SecondParameter<typeof apiClient>,
   signal?: AbortSignal,
 ) => {
-  return apiClient<GetMySupportInquiries200>(
+  return apiClient<SupportInquiryResponsesPage>(
     { url: `/api/v1/support/inquiries/me`, method: "GET", params, signal },
     options,
   );

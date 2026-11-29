@@ -5,13 +5,13 @@
  * 한국 문화 기반 굿즈 공동제작 플랫폼 JOGAKBO의 API 문서
  * OpenAPI spec version: v1
  */
-import type { OpenItems } from "./openItems";
 import type { PageInfo } from "./pageInfo";
+import type { PostFeedOpenItems } from "./postFeedOpenItems";
 import type { PostView } from "./postView";
 
 export interface PostFeed {
   followingCount?: number;
-  openItems?: OpenItems;
+  openItems?: PostFeedOpenItems;
   content?: PostView[];
   pageInfo?: PageInfo;
 }

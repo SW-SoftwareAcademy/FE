@@ -27,15 +27,19 @@ import type {
 
 import type {
   GetMyParticipationsParams,
+  GetParticipationParams,
+  GetParticipationPaymentParams,
+  RefundRequestsAccountSubmission,
   TicketCancellation,
   TicketDetails,
   TicketList,
   TicketPaymentDetails,
   TicketReceipt,
+  TicketRefund,
 } from "../model";
 
 import { apiClient } from "../../client";
-import type { ErrorType } from "../../client";
+import type { ErrorType, BodyType } from "../../client";
 
 type SecondParameter<T extends (...args: never) => unknown> = Parameters<T>[1];
 
@@ -54,6 +58,103 @@ const withQueryKey = <T extends object, K>(query: T, queryKey: K): T & { queryKe
   return result;
 };
 
+/**
+ * 카드로 자동 환불하지 못해 운영팀이 계좌 입력을 요청한 뱃표(결제 정보 refund.accountInputAvailable=true)에 환불받을 계좌를 제출합니다.
+ * 계좌번호는 암호화 저장하고 응답에는 끝 4자리만 보여 줍니다. 이체 완료 전까지 다시 제출해 고칠 수 있습니다.
+ * expectedVersion은 GET /api/v1/participations/{participationId}/payment 의 refund.version입니다.
+ * @summary 환불 계좌 제출
+ */
+export const submitRefundAccount = (
+  participationId: number,
+  refundRequestsAccountSubmission: BodyType<RefundRequestsAccountSubmission>,
+  options?: SecondParameter<typeof apiClient>,
+  signal?: AbortSignal,
+) => {
+  return apiClient<TicketRefund>(
+    {
+      url: `/api/v1/participations/${participationId}/refund-account`,
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      data: refundRequestsAccountSubmission,
+      signal,
+    },
+    options,
+  );
+};
+
+export const getSubmitRefundAccountMutationKey = () => ["submitRefundAccount"] as const;
+
+export const getSubmitRefundAccountMutationOptions = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof submitRefundAccount>>,
+    TError,
+    SubmitRefundAccountMutationVariables,
+    TContext
+  >;
+  request?: SecondParameter<typeof apiClient>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof submitRefundAccount>>,
+  TError,
+  SubmitRefundAccountMutationVariables,
+  TContext
+> => {
+  const mutationKey = getSubmitRefundAccountMutationKey();
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation && "mutationKey" in options.mutation && options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof submitRefundAccount>>,
+    SubmitRefundAccountMutationVariables
+  > = (props) => {
+    const { participationId, data } = props ?? {};
+
+    return submitRefundAccount(participationId, data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type SubmitRefundAccountMutationResult = NonNullable<
+  Awaited<ReturnType<typeof submitRefundAccount>>
+>;
+export type SubmitRefundAccountMutationBody = BodyType<RefundRequestsAccountSubmission>;
+export type SubmitRefundAccountMutationError = ErrorType<unknown>;
+export type SubmitRefundAccountMutationVariables = {
+  participationId: number;
+  data: BodyType<RefundRequestsAccountSubmission>;
+};
+
+/**
+ * 카드로 자동 환불하지 못해 운영팀이 계좌 입력을 요청한 뱃표(결제 정보 refund.accountInputAvailable=true)에 환불받을 계좌를 제출합니다.
+ * 계좌번호는 암호화 저장하고 응답에는 끝 4자리만 보여 줍니다. 이체 완료 전까지 다시 제출해 고칠 수 있습니다.
+ * expectedVersion은 GET /api/v1/participations/{participationId}/payment 의 refund.version입니다.
+ * @summary 환불 계좌 제출
+ */
+export const useSubmitRefundAccount = <TError = ErrorType<unknown>, TContext = unknown>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof submitRefundAccount>>,
+      TError,
+      SubmitRefundAccountMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof submitRefundAccount>>,
+  TError,
+  SubmitRefundAccountMutationVariables,
+  TContext
+> => {
+  return useMutation(getSubmitRefundAccountMutationOptions(options), queryClient);
+};
 /**
  * 실제 굿즈를 받은 팬 본인이 발송 완료 뱃표를 수령 완료로 확인합니다.
  * 이미 수령한 뱃표의 재요청은 같은 receivedAt을 반환합니다. 다른 팬의 뱃표는 404입니다.
@@ -148,6 +249,7 @@ export const useConfirmReceipt = <TError = ErrorType<unknown>, TContext = unknow
  * 상품·배송·세금의 원화 기준 내역은 `amounts`에서 확인합니다. 카드 주문 생성 후 `charge`는 저장된 실제 청구액입니다.
  * `displayAmounts`는 사용자 표시 통화의 참고 금액이며 실제 청구액이 아닙니다.
  * CARD는 `checkoutState`로 완료 확인과 같은 상태를 읽고 `canPay=true`일 때 POST로 결제창 준비를 요청합니다.
+ * 재시도용 `pgPayment.locale`은 회원 선택 국가에 따른 SDK 결제창 언어이며 POST 준비 응답과 같은 규칙을 사용합니다.
  * `REVIEW_REQUIRED`·`CANCELLED`·`PAID`·`REFUNDED`·`EXPIRED`는 다시 결제창을 열지 않습니다.
  * 개인 기한은 최초 배정/승격부터 최대 24시간이며 `paymentDeadline`은 전체 기한과 개인 기한 중 빠른 시각입니다.
  * 자동결제·저장 카드 등록·12시간 자동 재시도는 현재 단건 계약에 포함하지 않습니다.
@@ -155,17 +257,24 @@ export const useConfirmReceipt = <TError = ErrorType<unknown>, TContext = unknow
  */
 export const getParticipationPayment = (
   participationId: number,
+  params?: GetParticipationPaymentParams,
   options?: SecondParameter<typeof apiClient>,
   signal?: AbortSignal,
 ) => {
   return apiClient<TicketPaymentDetails>(
-    { url: `/api/v1/participations/${participationId}/payment`, method: "GET", signal },
+    { url: `/api/v1/participations/${participationId}/payment`, method: "GET", params, signal },
     options,
   );
 };
 
-export const getGetParticipationPaymentQueryKey = (participationId: number) => {
-  return [`/api/v1/participations/${participationId}/payment`] as const;
+export const getGetParticipationPaymentQueryKey = (
+  participationId: number,
+  params?: GetParticipationPaymentParams,
+) => {
+  return [
+    `/api/v1/participations/${participationId}/payment`,
+    ...(params ? [params] : []),
+  ] as const;
 };
 
 export const getGetParticipationPaymentQueryOptions = <
@@ -173,6 +282,7 @@ export const getGetParticipationPaymentQueryOptions = <
   TError = ErrorType<unknown>,
 >(
   participationId: number,
+  params?: GetParticipationPaymentParams,
   options?: {
     query?: Partial<
       UseQueryOptions<Awaited<ReturnType<typeof getParticipationPayment>>, TError, TData>
@@ -182,11 +292,12 @@ export const getGetParticipationPaymentQueryOptions = <
 ) => {
   const { query: queryOptions, request: requestOptions } = options ?? {};
 
-  const queryKey = queryOptions?.queryKey ?? getGetParticipationPaymentQueryKey(participationId);
+  const queryKey =
+    queryOptions?.queryKey ?? getGetParticipationPaymentQueryKey(participationId, params);
 
   const queryFn: QueryFunction<Awaited<ReturnType<typeof getParticipationPayment>>> = ({
     signal,
-  }) => getParticipationPayment(participationId, requestOptions, signal);
+  }) => getParticipationPayment(participationId, params, requestOptions, signal);
 
   return {
     queryKey,
@@ -210,6 +321,7 @@ export type GetParticipationPaymentQueryError = ErrorType<unknown>;
  * 상품·배송·세금의 원화 기준 내역은 `amounts`에서 확인합니다. 카드 주문 생성 후 `charge`는 저장된 실제 청구액입니다.
  * `displayAmounts`는 사용자 표시 통화의 참고 금액이며 실제 청구액이 아닙니다.
  * CARD는 `checkoutState`로 완료 확인과 같은 상태를 읽고 `canPay=true`일 때 POST로 결제창 준비를 요청합니다.
+ * 재시도용 `pgPayment.locale`은 회원 선택 국가에 따른 SDK 결제창 언어이며 POST 준비 응답과 같은 규칙을 사용합니다.
  * `REVIEW_REQUIRED`·`CANCELLED`·`PAID`·`REFUNDED`·`EXPIRED`는 다시 결제창을 열지 않습니다.
  * 개인 기한은 최초 배정/승격부터 최대 24시간이며 `paymentDeadline`은 전체 기한과 개인 기한 중 빠른 시각입니다.
  * 자동결제·저장 카드 등록·12시간 자동 재시도는 현재 단건 계약에 포함하지 않습니다.
@@ -220,6 +332,7 @@ export function useGetParticipationPayment<
   TError = ErrorType<unknown>,
 >(
   participationId: number,
+  params: undefined | GetParticipationPaymentParams,
   options: {
     query: Partial<
       UseQueryOptions<Awaited<ReturnType<typeof getParticipationPayment>>, TError, TData>
@@ -243,6 +356,7 @@ export function useGetParticipationPayment<
  * 상품·배송·세금의 원화 기준 내역은 `amounts`에서 확인합니다. 카드 주문 생성 후 `charge`는 저장된 실제 청구액입니다.
  * `displayAmounts`는 사용자 표시 통화의 참고 금액이며 실제 청구액이 아닙니다.
  * CARD는 `checkoutState`로 완료 확인과 같은 상태를 읽고 `canPay=true`일 때 POST로 결제창 준비를 요청합니다.
+ * 재시도용 `pgPayment.locale`은 회원 선택 국가에 따른 SDK 결제창 언어이며 POST 준비 응답과 같은 규칙을 사용합니다.
  * `REVIEW_REQUIRED`·`CANCELLED`·`PAID`·`REFUNDED`·`EXPIRED`는 다시 결제창을 열지 않습니다.
  * 개인 기한은 최초 배정/승격부터 최대 24시간이며 `paymentDeadline`은 전체 기한과 개인 기한 중 빠른 시각입니다.
  * 자동결제·저장 카드 등록·12시간 자동 재시도는 현재 단건 계약에 포함하지 않습니다.
@@ -253,6 +367,7 @@ export function useGetParticipationPayment<
   TError = ErrorType<unknown>,
 >(
   participationId: number,
+  params?: GetParticipationPaymentParams,
   options?: {
     query?: Partial<
       UseQueryOptions<Awaited<ReturnType<typeof getParticipationPayment>>, TError, TData>
@@ -276,6 +391,7 @@ export function useGetParticipationPayment<
  * 상품·배송·세금의 원화 기준 내역은 `amounts`에서 확인합니다. 카드 주문 생성 후 `charge`는 저장된 실제 청구액입니다.
  * `displayAmounts`는 사용자 표시 통화의 참고 금액이며 실제 청구액이 아닙니다.
  * CARD는 `checkoutState`로 완료 확인과 같은 상태를 읽고 `canPay=true`일 때 POST로 결제창 준비를 요청합니다.
+ * 재시도용 `pgPayment.locale`은 회원 선택 국가에 따른 SDK 결제창 언어이며 POST 준비 응답과 같은 규칙을 사용합니다.
  * `REVIEW_REQUIRED`·`CANCELLED`·`PAID`·`REFUNDED`·`EXPIRED`는 다시 결제창을 열지 않습니다.
  * 개인 기한은 최초 배정/승격부터 최대 24시간이며 `paymentDeadline`은 전체 기한과 개인 기한 중 빠른 시각입니다.
  * 자동결제·저장 카드 등록·12시간 자동 재시도는 현재 단건 계약에 포함하지 않습니다.
@@ -286,6 +402,7 @@ export function useGetParticipationPayment<
   TError = ErrorType<unknown>,
 >(
   participationId: number,
+  params?: GetParticipationPaymentParams,
   options?: {
     query?: Partial<
       UseQueryOptions<Awaited<ReturnType<typeof getParticipationPayment>>, TError, TData>
@@ -301,6 +418,7 @@ export function useGetParticipationPayment<
  * 상품·배송·세금의 원화 기준 내역은 `amounts`에서 확인합니다. 카드 주문 생성 후 `charge`는 저장된 실제 청구액입니다.
  * `displayAmounts`는 사용자 표시 통화의 참고 금액이며 실제 청구액이 아닙니다.
  * CARD는 `checkoutState`로 완료 확인과 같은 상태를 읽고 `canPay=true`일 때 POST로 결제창 준비를 요청합니다.
+ * 재시도용 `pgPayment.locale`은 회원 선택 국가에 따른 SDK 결제창 언어이며 POST 준비 응답과 같은 규칙을 사용합니다.
  * `REVIEW_REQUIRED`·`CANCELLED`·`PAID`·`REFUNDED`·`EXPIRED`는 다시 결제창을 열지 않습니다.
  * 개인 기한은 최초 배정/승격부터 최대 24시간이며 `paymentDeadline`은 전체 기한과 개인 기한 중 빠른 시각입니다.
  * 자동결제·저장 카드 등록·12시간 자동 재시도는 현재 단건 계약에 포함하지 않습니다.
@@ -311,6 +429,7 @@ export function useGetParticipationPayment<
   TError = ErrorType<unknown>,
 >(
   participationId: number,
+  params?: GetParticipationPaymentParams,
   options?: {
     query?: Partial<
       UseQueryOptions<Awaited<ReturnType<typeof getParticipationPayment>>, TError, TData>
@@ -319,7 +438,7 @@ export function useGetParticipationPayment<
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
-  const queryOptions = getGetParticipationPaymentQueryOptions(participationId, options);
+  const queryOptions = getGetParticipationPaymentQueryOptions(participationId, params, options);
 
   const query = useQuery(queryOptions, queryClient) as UseQueryResult<TData, TError> & {
     queryKey: DataTag<QueryKey, TData, TError>;
@@ -342,17 +461,21 @@ export function useGetParticipationPayment<
  */
 export const getParticipation = (
   participationId: number,
+  params?: GetParticipationParams,
   options?: SecondParameter<typeof apiClient>,
   signal?: AbortSignal,
 ) => {
   return apiClient<TicketDetails>(
-    { url: `/api/v1/participations/${participationId}`, method: "GET", signal },
+    { url: `/api/v1/participations/${participationId}`, method: "GET", params, signal },
     options,
   );
 };
 
-export const getGetParticipationQueryKey = (participationId: number) => {
-  return [`/api/v1/participations/${participationId}`] as const;
+export const getGetParticipationQueryKey = (
+  participationId: number,
+  params?: GetParticipationParams,
+) => {
+  return [`/api/v1/participations/${participationId}`, ...(params ? [params] : [])] as const;
 };
 
 export const getGetParticipationQueryOptions = <
@@ -360,6 +483,7 @@ export const getGetParticipationQueryOptions = <
   TError = ErrorType<unknown>,
 >(
   participationId: number,
+  params?: GetParticipationParams,
   options?: {
     query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof getParticipation>>, TError, TData>>;
     request?: SecondParameter<typeof apiClient>;
@@ -367,10 +491,10 @@ export const getGetParticipationQueryOptions = <
 ) => {
   const { query: queryOptions, request: requestOptions } = options ?? {};
 
-  const queryKey = queryOptions?.queryKey ?? getGetParticipationQueryKey(participationId);
+  const queryKey = queryOptions?.queryKey ?? getGetParticipationQueryKey(participationId, params);
 
   const queryFn: QueryFunction<Awaited<ReturnType<typeof getParticipation>>> = ({ signal }) =>
-    getParticipation(participationId, requestOptions, signal);
+    getParticipation(participationId, params, requestOptions, signal);
 
   return {
     queryKey,
@@ -402,6 +526,7 @@ export function useGetParticipation<
   TError = ErrorType<unknown>,
 >(
   participationId: number,
+  params: undefined | GetParticipationParams,
   options: {
     query: Partial<UseQueryOptions<Awaited<ReturnType<typeof getParticipation>>, TError, TData>> &
       Pick<
@@ -433,6 +558,7 @@ export function useGetParticipation<
   TError = ErrorType<unknown>,
 >(
   participationId: number,
+  params?: GetParticipationParams,
   options?: {
     query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof getParticipation>>, TError, TData>> &
       Pick<
@@ -464,6 +590,7 @@ export function useGetParticipation<
   TError = ErrorType<unknown>,
 >(
   participationId: number,
+  params?: GetParticipationParams,
   options?: {
     query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof getParticipation>>, TError, TData>>;
     request?: SecondParameter<typeof apiClient>;
@@ -487,13 +614,14 @@ export function useGetParticipation<
   TError = ErrorType<unknown>,
 >(
   participationId: number,
+  params?: GetParticipationParams,
   options?: {
     query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof getParticipation>>, TError, TData>>;
     request?: SecondParameter<typeof apiClient>;
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
-  const queryOptions = getGetParticipationQueryOptions(participationId, options);
+  const queryOptions = getGetParticipationQueryOptions(participationId, params, options);
 
   const query = useQuery(queryOptions, queryClient) as UseQueryResult<TData, TError> & {
     queryKey: DataTag<QueryKey, TData, TError>;

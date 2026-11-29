@@ -24,7 +24,7 @@ import type {
 
 import type {
   GetMySurveyRespondentsParams,
-  PageResponseRespondent,
+  PageResponseSurveyStudioRespondent,
   SurveyStudioDetail,
 } from "../model";
 
@@ -203,7 +203,7 @@ export const getMySurveyRespondents = (
   options?: SecondParameter<typeof apiClient>,
   signal?: AbortSignal,
 ) => {
-  return apiClient<PageResponseRespondent>(
+  return apiClient<PageResponseSurveyStudioRespondent>(
     { url: `/api/v1/artists/me/surveys/${surveyId}/responses`, method: "GET", params, signal },
     options,
   );

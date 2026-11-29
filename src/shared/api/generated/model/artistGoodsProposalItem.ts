@@ -8,12 +8,12 @@
 import type { ArtistGoodsProposalItemGoodsType } from "./artistGoodsProposalItemGoodsType";
 import type { ArtistGoodsProposalItemPriceRange } from "./artistGoodsProposalItemPriceRange";
 import type { ArtistGoodsProposalItemStatus } from "./artistGoodsProposalItemStatus";
-import type { Proposer } from "./proposer";
+import type { ArtistProposalsProposer } from "./artistProposalsProposer";
 
 export interface ArtistGoodsProposalItem {
   proposalId?: number;
   status?: ArtistGoodsProposalItemStatus;
-  proposer?: Proposer;
+  proposer?: ArtistProposalsProposer;
   goodsType?: ArtistGoodsProposalItemGoodsType;
   referencePostId?: number;
   referenceText?: string;

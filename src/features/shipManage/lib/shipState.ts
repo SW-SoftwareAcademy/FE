@@ -10,22 +10,13 @@ import type {
   Passenger,
   ShipCountry,
 } from "@/features/shipManage/types";
-import type { Participant } from "@/shared/api/generated/model/participant";
+import type { StudioProjectResponseParticipant as Participant } from "@/shared/api/generated/model/studioProjectResponseParticipant";
 import type { StudioProjectCountry } from "@/shared/api/generated/model/studioProjectCountry";
 import type { StudioProjectDetail } from "@/shared/api/generated/model/studioProjectDetail";
 import { resolveFileUrl } from "@/shared/api/fileUrl";
 import { parseServerDate } from "@/shared/api/serverDate";
 import { COUNTRY_LABEL } from "@/shared/constants/country";
 import { formatWon } from "@/shared/lib/currency";
-
-// Notion 명세(A04)에는 있고 Swagger 타입에는 빠진 값
-type CountryExtra = StudioProjectCountry & {
-  destination?: { hubName?: string; address?: string } | null;
-};
-type TierExtra = { minQuantity?: number; fromQuantity?: number; unitPrice?: number };
-type DetailExtra = {
-  nextReminderAvailableAt?: string | null;
-};
 
 const toStatus = (detail: StudioProjectDetail): ManagedStatus => {
   switch (detail.status) {
@@ -55,36 +46,33 @@ const feeLabel = (country: StudioProjectCountry) => {
 };
 
 export const toManagedShip = (detail: StudioProjectDetail): ManagedShip => {
-  const extra = detail as StudioProjectDetail & DetailExtra;
   const status = toStatus(detail);
   const paymentDeadline = parseServerDate(detail.paymentDeadline);
 
-  const countries = ((detail.countries ?? []) as CountryExtra[]).flatMap(
-    (country): ShipCountry[] => {
-      const code = toArrivalCountry(country.countryCode);
-      if (!code) return [];
-      return [
-        {
-          code,
-          feeLabel: feeLabel(country),
-          receiver: country.destination?.hubName ?? `${COUNTRY_LABEL[code]} 물류센터`,
-          receiverAddress: country.destination?.address?.trim() || undefined,
-          people: country.participantCount ?? 0,
-          quantity: country.quantity ?? 0,
-          shipPeople: country.shipmentParticipantCount ?? country.participantCount ?? 0,
-          shipQuantity: country.shipmentQuantity ?? country.quantity ?? 0,
-          shipment: country.trackingNumber
-            ? {
-                carrier: country.carrier ?? "",
-                tracking: country.trackingNumber,
-                link: country.trackingUrl ?? "",
-                shipped: country.shipmentStatus === "SHIPPED",
-              }
-            : undefined,
-        },
-      ];
-    },
-  );
+  const countries = (detail.countries ?? []).flatMap((country): ShipCountry[] => {
+    const code = toArrivalCountry(country.countryCode);
+    if (!code) return [];
+    return [
+      {
+        code,
+        feeLabel: feeLabel(country),
+        receiver: country.destination?.hubName ?? `${COUNTRY_LABEL[code]} 물류센터`,
+        receiverAddress: country.destination?.address?.trim() || undefined,
+        people: country.participantCount ?? 0,
+        quantity: country.quantity ?? 0,
+        shipPeople: country.shipmentParticipantCount ?? country.participantCount ?? 0,
+        shipQuantity: country.shipmentQuantity ?? country.quantity ?? 0,
+        shipment: country.trackingNumber
+          ? {
+              carrier: country.carrier ?? "",
+              tracking: country.trackingNumber,
+              link: country.trackingUrl ?? "",
+              shipped: country.shipmentStatus === "SHIPPED",
+            }
+          : undefined,
+      },
+    ];
+  });
 
   return {
     id: String(detail.projectId),
@@ -96,9 +84,9 @@ export const toManagedShip = (detail: StudioProjectDetail): ManagedShip => {
     maxPerPerson: detail.maxQuantityPerPerson ?? 0,
     targetAmount: detail.goalAmount ?? 0,
     fundedAmount: detail.fundedAmount ?? 0,
-    tiers: ((detail.priceTiers ?? []) as TierExtra[])
+    tiers: (detail.priceTiers ?? [])
       .map((tier) => ({
-        minQuantity: tier.minQuantity ?? tier.fromQuantity ?? 1,
+        minQuantity: tier.fromQuantity ?? 1,
         price: tier.unitPrice ?? 0,
       }))
       .filter((tier) => tier.minQuantity > 1),
@@ -121,7 +109,7 @@ export const toManagedShip = (detail: StudioProjectDetail): ManagedShip => {
     sampleDoneAt: monthDayLabel(detail.production?.sampleCompletedAt) || undefined,
     canShip: detail.production?.canShip ?? false,
     allowedActions: detail.allowedActions ?? [],
-    nextReminderAvailableAt: extra.nextReminderAvailableAt ?? undefined,
+    nextReminderAvailableAt: detail.nextReminderAvailableAt ?? undefined,
   };
 };
 

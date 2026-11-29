@@ -15,14 +15,19 @@ import type {
 } from "@/features/ticket/types";
 import { resolveFileUrl } from "@/shared/api/fileUrl";
 import type {
-  Amounts,
-  Item,
-  ItemDisplayState,
-  ItemStatus,
-  ProjectSummary,
+  TicketListItem as Item,
+  TicketListItemDisplayState as ItemDisplayState,
+  TicketListItemStatus as ItemStatus,
+  TicketDetailsAmounts,
+  TicketDetailsProjectSummary,
+  TicketListProjectSummary,
   TicketDetails,
-  TimelineStepStep,
+  TicketDetailsTimelineStepStep as TimelineStepStep,
 } from "@/shared/api/generated/model";
+
+// 목록 · 상세가 같은 모양의 프로젝트 요약 · 금액을 쓴다 (스키마 이름만 다름)
+type ProjectSummary = TicketListProjectSummary | TicketDetailsProjectSummary;
+type Amounts = TicketDetailsAmounts;
 
 const DISPLAY_STATUS: Record<ItemDisplayState, TicketStatus> = {
   BOARDING: "boarding",
@@ -99,7 +104,8 @@ const toTicketItem = (
   return {
     id: String(project?.projectId ?? ""),
     title: project?.title ?? "",
-    artistId: String(project?.artistId ?? ""),
+    // 목록 요약에는 artistId 가 없고 상세 요약에만 있다
+    artistId: String(project && "artistId" in project ? (project.artistId ?? "") : ""),
     artistName: project?.artistName ?? "",
     image: resolveFileUrl(project?.thumbnailUrl) ?? "",
     imageFit: "cover",

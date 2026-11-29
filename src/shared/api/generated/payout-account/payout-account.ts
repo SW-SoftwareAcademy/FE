@@ -21,7 +21,7 @@ import type {
   UseQueryResult,
 } from "@tanstack/react-query";
 
-import type { BankAccount, Destination, PayoutAccountRequest } from "../model";
+import type { PayoutAccountDestination, PayoutAccountRequest, PayoutBankAccount } from "../model";
 
 import { apiClient } from "../../client";
 import type { ErrorType, BodyType } from "../../client";
@@ -51,7 +51,7 @@ export const getMyPayoutAccount = (
   options?: SecondParameter<typeof apiClient>,
   signal?: AbortSignal,
 ) => {
-  return apiClient<Destination>(
+  return apiClient<PayoutAccountDestination>(
     { url: `/api/v1/artists/me/payout-account`, method: "GET", signal },
     options,
   );
@@ -179,7 +179,7 @@ export const saveMyPayoutAccount = (
   options?: SecondParameter<typeof apiClient>,
   signal?: AbortSignal,
 ) => {
-  return apiClient<BankAccount>(
+  return apiClient<PayoutBankAccount>(
     {
       url: `/api/v1/artists/me/payout-account`,
       method: "PUT",

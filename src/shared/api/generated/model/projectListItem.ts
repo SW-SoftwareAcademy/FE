@@ -8,19 +8,24 @@
 import type { PriceDisplay } from "./priceDisplay";
 import type { ProjectListItemStatus } from "./projectListItemStatus";
 import type { ProjectListItemType } from "./projectListItemType";
+import type { TranslationBlock } from "./translationBlock";
 
 export interface ProjectListItem {
   projectId?: number;
   title?: string;
   artistName?: string;
+  /** 작가 ID. 같은 이름의 작가를 구분할 때 사용합니다 */
+  artistId?: number;
   thumbnailUrl?: string;
   status?: ProjectListItemStatus;
   unitPrice?: number;
   achievementRate?: number;
   fundedAmount?: number;
   goalAmount?: number;
+  /** 공동제작은 현재 모인 수량, 수요조사는 희망 수량 합계 */
   currentQuantity?: number;
   deadline?: string;
+  /** 공동제작은 탑승 인원, 수요조사는 응답 인원 */
   participantCount?: number;
   paidCount?: number;
   paymentDeadline?: string;
@@ -30,4 +35,5 @@ export interface ProjectListItem {
   displayPrice?: PriceDisplay;
   displayFundedAmount?: PriceDisplay;
   displayGoalAmount?: PriceDisplay;
+  translation?: TranslationBlock;
 }

@@ -7,6 +7,7 @@
  */
 import type { PostArtistSummary } from "./postArtistSummary";
 import type { PostLink } from "./postLink";
+import type { TranslationBlock } from "./translationBlock";
 
 export interface PostView {
   postId?: number;
@@ -21,4 +22,5 @@ export interface PostView {
   commentCount?: number;
   /** 로그인한 팬 본인의 좋아요 여부 */
   liked?: boolean;
+  translation?: TranslationBlock;
 }

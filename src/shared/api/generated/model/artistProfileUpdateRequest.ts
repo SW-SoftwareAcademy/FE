@@ -5,9 +5,9 @@
  * 한국 문화 기반 굿즈 공동제작 플랫폼 JOGAKBO의 API 문서
  * OpenAPI spec version: v1
  */
+import type { ArtistCharacterProfile } from "./artistCharacterProfile";
+import type { ArtistProfileUpdateRequestChannelChanges } from "./artistProfileUpdateRequestChannelChanges";
 import type { ArtistProfileUpdateRequestGenresItem } from "./artistProfileUpdateRequestGenresItem";
-import type { ChannelChanges } from "./channelChanges";
-import type { CharacterProfile } from "./characterProfile";
 
 export interface ArtistProfileUpdateRequest {
   /**
@@ -40,7 +40,7 @@ export interface ArtistProfileUpdateRequest {
    * @minItems 0
    * @maxItems 5
    */
-  characters?: CharacterProfile[];
+  characters?: ArtistCharacterProfile[];
   /**
    * 작가의 주요 작업 장르
    * @minItems 0
@@ -48,7 +48,7 @@ export interface ArtistProfileUpdateRequest {
    */
   genres?: ArtistProfileUpdateRequestGenresItem[];
   /** 수정할 커뮤니티 채널 */
-  channels?: ChannelChanges;
+  channels?: ArtistProfileUpdateRequestChannelChanges;
   /**
    * 업로드한 ARTIST_PROFILE_IMAGE 파일 ID. null로 사진을 해제합니다.
    * @exclusiveMinimum 0

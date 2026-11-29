@@ -5,9 +5,9 @@
  * 한국 문화 기반 굿즈 공동제작 플랫폼 JOGAKBO의 API 문서
  * OpenAPI spec version: v1
  */
-import type { Blockers } from "./blockers";
+import type { MemberWithdrawalCheckBlockers } from "./memberWithdrawalCheckBlockers";
 
 export interface MemberWithdrawalCheck {
   withdrawable?: boolean;
-  blockers?: Blockers;
+  blockers?: MemberWithdrawalCheckBlockers;
 }

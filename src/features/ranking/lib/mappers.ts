@@ -8,11 +8,11 @@ import type {
 } from "@/features/ranking/types";
 import { resolveFileUrl } from "@/shared/api/fileUrl";
 import type {
-  ArtistRank,
-  Artists,
+  RankingResponsesArtistRank as ArtistRank,
+  RankingResponsesArtists as Artists,
   GetArtistRankingsCriteria,
   GetProjectRankingsPeriod,
-  Projects,
+  RankingResponsesProjects as Projects,
 } from "@/shared/api/generated/model";
 import { COUNTRY_LABEL, type CountryCode } from "@/shared/constants/country";
 import { formatCount } from "@/shared/lib/format";

@@ -27,10 +27,10 @@ import type {
 
 import type {
   ArtistGoodsProposalDetail,
-  Declined,
+  ArtistProposalsDeclined,
+  ArtistProposalsInbox,
   GetReceivedProposalsParams,
   GoodsProposalDeclineRequest,
-  Inbox,
 } from "../model";
 
 import { apiClient } from "../../client";
@@ -64,7 +64,7 @@ export const declineProposal = (
   options?: SecondParameter<typeof apiClient>,
   signal?: AbortSignal,
 ) => {
-  return apiClient<Declined>(
+  return apiClient<ArtistProposalsDeclined>(
     {
       url: `/api/v1/proposals/${proposalId}/decline`,
       method: "POST",
@@ -158,7 +158,7 @@ export const getReceivedProposals = (
   options?: SecondParameter<typeof apiClient>,
   signal?: AbortSignal,
 ) => {
-  return apiClient<Inbox>(
+  return apiClient<ArtistProposalsInbox>(
     { url: `/api/v1/artists/me/proposals`, method: "GET", params, signal },
     options,
   );

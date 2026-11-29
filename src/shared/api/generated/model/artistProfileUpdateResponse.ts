@@ -5,7 +5,7 @@
  * 한국 문화 기반 굿즈 공동제작 플랫폼 JOGAKBO의 API 문서
  * OpenAPI spec version: v1
  */
-import type { PendingChange } from "./pendingChange";
+import type { ArtistProfileUpdateResponsePendingChange } from "./artistProfileUpdateResponsePendingChange";
 
 export interface ArtistProfileUpdateResponse {
   artistId?: number;
@@ -14,5 +14,5 @@ export interface ArtistProfileUpdateResponse {
   coverImageUrl?: string;
   name?: string;
   romanizedName?: string;
-  pendingChangeRequest?: PendingChange;
+  pendingChangeRequest?: ArtistProfileUpdateResponsePendingChange;
 }

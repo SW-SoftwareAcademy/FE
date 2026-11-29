@@ -29,7 +29,7 @@ import type {
   GetMyProposalsParams,
   GoodsProposalCreated,
   GoodsProposalRequest,
-  PageResponseMyProposal,
+  PageResponseProposalResponsesMyProposal,
 } from "../model";
 
 import { apiClient } from "../../client";
@@ -156,7 +156,7 @@ export const getMyProposals = (
   options?: SecondParameter<typeof apiClient>,
   signal?: AbortSignal,
 ) => {
-  return apiClient<PageResponseMyProposal>(
+  return apiClient<PageResponseProposalResponsesMyProposal>(
     { url: `/api/v1/members/me/proposals`, method: "GET", params, signal },
     options,
   );

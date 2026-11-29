@@ -137,8 +137,8 @@ const toArtistShip = (boat: ArtistProjectBoat): ArtistShip | undefined => {
 
 const toArtistSurvey = (boat: ArtistSurveyBoat, artistId: string, artistName: string): Survey => {
   const tiers = (boat.priceTiers ?? []).map((tier) => ({
-    minQuantity: tier.minQuantity,
-    price: tier.unitPrice,
+    minQuantity: tier.minQuantity ?? 0,
+    price: tier.unitPrice ?? 0,
   }));
 
   return {

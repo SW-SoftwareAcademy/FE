@@ -5,7 +5,7 @@
  * 한국 문화 기반 굿즈 공동제작 플랫폼 JOGAKBO의 API 문서
  * OpenAPI spec version: v1
  */
-import type { MemberInfo } from "./memberInfo";
+import type { SessionResponseMemberInfo } from "./sessionResponseMemberInfo";
 
 export interface SessionResponse {
   accessToken?: string;
@@ -13,5 +13,5 @@ export interface SessionResponse {
   tokenType?: string;
   expiresInSeconds?: number;
   refreshExpiresInSeconds?: number;
-  member?: MemberInfo;
+  member?: SessionResponseMemberInfo;
 }

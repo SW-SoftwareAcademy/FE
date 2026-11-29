@@ -25,10 +25,13 @@ export interface StudioProjectItem {
   artistName?: string;
   achievementRate?: number;
   expectedShippingDate?: string;
+  /** 주의 사유 */
   attentionReasons?: string[];
   surveyDeadline?: string;
   /** 수요조사 응답 인원 */
   respondentCount?: number;
   /** 수요조사 희망 수량 합계 */
   requestedQuantity?: number;
+  /** 모집 마감 시각. 카드의 마감 D-n 표시에 씁니다. 수요조사는 surveyDeadline을 봅니다 */
+  fundingEndAt?: string;
 }

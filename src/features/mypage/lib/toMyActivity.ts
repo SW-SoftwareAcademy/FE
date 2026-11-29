@@ -5,7 +5,7 @@ import type {
   ResponseStatus,
 } from "@/features/mypage/types";
 import type {
-  MyProposal as ServerProposal,
+  ProposalResponsesMyProposal as ServerProposal,
   SurveyResponseHistory,
 } from "@/shared/api/generated/model";
 import { parseServerDate } from "@/shared/api/serverDate";

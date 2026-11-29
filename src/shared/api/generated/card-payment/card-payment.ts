@@ -21,7 +21,12 @@ import type {
   UseQueryResult,
 } from "@tanstack/react-query";
 
-import type { CardCheckout, PaymentReceipt, Result } from "../model";
+import type {
+  CardCheckout,
+  CardCheckoutResult,
+  GetPaymentReceiptParams,
+  PaymentReceipt,
+} from "../model";
 
 import { apiClient } from "../../client";
 import type { ErrorType } from "../../client";
@@ -60,7 +65,7 @@ export const completePayment = (
   options?: SecondParameter<typeof apiClient>,
   signal?: AbortSignal,
 ) => {
-  return apiClient<Result>(
+  return apiClient<CardCheckoutResult>(
     { url: `/api/v1/payments/${paymentId}/complete`, method: "POST", signal },
     options,
   );
@@ -151,7 +156,9 @@ export const useCompletePayment = <TError = ErrorType<unknown>, TContext = unkno
  *   여기서 `paymentId`는 포트원 주문 ID(`data.pgPayment.paymentId`)입니다.
  *   [포트원 V2 REST API 공식 문서](https://developers.portone.io/api/rest-v2/payment?v=v2)에서 ‘결제 정보 사전 등록’을 확인하세요.
  * - **결제창**은 앱에서 엑심베이 V2 SDK로 엽니다. 응답 `data.pgPayment`의 `storeId`, `channelKey`, `paymentId`,
- *   `orderName`, `totalAmount`, `currency`를 SDK에 전달하세요. 결제창을 열기 전에 실제 청구액을 표시하세요.
+ *   `orderName`, `totalAmount`, `currency`, `locale`을 SDK에 전달하세요. 결제창을 열기 전에 실제 청구액을 표시하세요.
+ *   `locale`은 회원이 선택한 국가 기준으로 KR은 KO_KR(한국어), JP는 JA_JP(일본어), 그 외·미설정은 EN_US(영어)입니다.
+ *   배송지·카드 발급 국가를 언어 지정 용도로 전달하지 않습니다. PG 사전 등록이 아닌 앱의 SDK 요청에 넣어야 적용됩니다.
  *   예를 들어 `USD`의 `2428`은 US$24.28입니다. 기존 `KRW` 주문의 단위는 원입니다.
  *   구매자 이름·이메일과 모바일 복귀 설정도 SDK에 전달합니다.
  *   카드 번호와 CVC는 결제창에서 입력합니다. Swagger로 이 API를 호출하면 결제창에 필요한 값까지 확인할 수 있습니다.
@@ -224,7 +231,9 @@ export type PreparePaymentMutationVariables = { participationId: number };
  *   여기서 `paymentId`는 포트원 주문 ID(`data.pgPayment.paymentId`)입니다.
  *   [포트원 V2 REST API 공식 문서](https://developers.portone.io/api/rest-v2/payment?v=v2)에서 ‘결제 정보 사전 등록’을 확인하세요.
  * - **결제창**은 앱에서 엑심베이 V2 SDK로 엽니다. 응답 `data.pgPayment`의 `storeId`, `channelKey`, `paymentId`,
- *   `orderName`, `totalAmount`, `currency`를 SDK에 전달하세요. 결제창을 열기 전에 실제 청구액을 표시하세요.
+ *   `orderName`, `totalAmount`, `currency`, `locale`을 SDK에 전달하세요. 결제창을 열기 전에 실제 청구액을 표시하세요.
+ *   `locale`은 회원이 선택한 국가 기준으로 KR은 KO_KR(한국어), JP는 JA_JP(일본어), 그 외·미설정은 EN_US(영어)입니다.
+ *   배송지·카드 발급 국가를 언어 지정 용도로 전달하지 않습니다. PG 사전 등록이 아닌 앱의 SDK 요청에 넣어야 적용됩니다.
  *   예를 들어 `USD`의 `2428`은 US$24.28입니다. 기존 `KRW` 주문의 단위는 원입니다.
  *   구매자 이름·이메일과 모바일 복귀 설정도 SDK에 전달합니다.
  *   카드 번호와 CVC는 결제창에서 입력합니다. Swagger로 이 API를 호출하면 결제창에 필요한 값까지 확인할 수 있습니다.
@@ -262,17 +271,21 @@ export const usePreparePayment = <TError = ErrorType<unknown>, TContext = unknow
  */
 export const getPaymentReceipt = (
   paymentId: number,
+  params?: GetPaymentReceiptParams,
   options?: SecondParameter<typeof apiClient>,
   signal?: AbortSignal,
 ) => {
   return apiClient<PaymentReceipt>(
-    { url: `/api/v1/payments/${paymentId}/receipt`, method: "GET", signal },
+    { url: `/api/v1/payments/${paymentId}/receipt`, method: "GET", params, signal },
     options,
   );
 };
 
-export const getGetPaymentReceiptQueryKey = (paymentId: number) => {
-  return [`/api/v1/payments/${paymentId}/receipt`] as const;
+export const getGetPaymentReceiptQueryKey = (
+  paymentId: number,
+  params?: GetPaymentReceiptParams,
+) => {
+  return [`/api/v1/payments/${paymentId}/receipt`, ...(params ? [params] : [])] as const;
 };
 
 export const getGetPaymentReceiptQueryOptions = <
@@ -280,6 +293,7 @@ export const getGetPaymentReceiptQueryOptions = <
   TError = ErrorType<unknown>,
 >(
   paymentId: number,
+  params?: GetPaymentReceiptParams,
   options?: {
     query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof getPaymentReceipt>>, TError, TData>>;
     request?: SecondParameter<typeof apiClient>;
@@ -287,10 +301,10 @@ export const getGetPaymentReceiptQueryOptions = <
 ) => {
   const { query: queryOptions, request: requestOptions } = options ?? {};
 
-  const queryKey = queryOptions?.queryKey ?? getGetPaymentReceiptQueryKey(paymentId);
+  const queryKey = queryOptions?.queryKey ?? getGetPaymentReceiptQueryKey(paymentId, params);
 
   const queryFn: QueryFunction<Awaited<ReturnType<typeof getPaymentReceipt>>> = ({ signal }) =>
-    getPaymentReceipt(paymentId, requestOptions, signal);
+    getPaymentReceipt(paymentId, params, requestOptions, signal);
 
   return {
     queryKey,
@@ -319,6 +333,7 @@ export function useGetPaymentReceipt<
   TError = ErrorType<unknown>,
 >(
   paymentId: number,
+  params: undefined | GetPaymentReceiptParams,
   options: {
     query: Partial<UseQueryOptions<Awaited<ReturnType<typeof getPaymentReceipt>>, TError, TData>> &
       Pick<
@@ -345,6 +360,7 @@ export function useGetPaymentReceipt<
   TError = ErrorType<unknown>,
 >(
   paymentId: number,
+  params?: GetPaymentReceiptParams,
   options?: {
     query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof getPaymentReceipt>>, TError, TData>> &
       Pick<
@@ -371,6 +387,7 @@ export function useGetPaymentReceipt<
   TError = ErrorType<unknown>,
 >(
   paymentId: number,
+  params?: GetPaymentReceiptParams,
   options?: {
     query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof getPaymentReceipt>>, TError, TData>>;
     request?: SecondParameter<typeof apiClient>;
@@ -389,13 +406,14 @@ export function useGetPaymentReceipt<
   TError = ErrorType<unknown>,
 >(
   paymentId: number,
+  params?: GetPaymentReceiptParams,
   options?: {
     query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof getPaymentReceipt>>, TError, TData>>;
     request?: SecondParameter<typeof apiClient>;
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
-  const queryOptions = getGetPaymentReceiptQueryOptions(paymentId, options);
+  const queryOptions = getGetPaymentReceiptQueryOptions(paymentId, params, options);
 
   const query = useQuery(queryOptions, queryClient) as UseQueryResult<TData, TError> & {
     queryKey: DataTag<QueryKey, TData, TError>;
