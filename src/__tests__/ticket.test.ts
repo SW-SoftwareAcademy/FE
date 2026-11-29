@@ -1,3 +1,4 @@
+import { type Address, buyerName } from "@/features/address/lib/address";
 import { formatCharge } from "@/features/ticket/lib/cardCharge";
 import { toDotDate, toMonthDay, toRemainingLabel } from "@/features/ticket/lib/ticketDate";
 import { toTicket, toTicketDetail } from "@/features/ticket/lib/toTicket";
@@ -93,5 +94,30 @@ describe("ticket 날짜·금액 표시", () => {
     expect(formatCharge(2428, "USD")).toBe("US$24.28");
     expect(formatCharge(12000, "KRW")).toBe("₩12,000");
     expect(formatCharge(undefined, "USD")).toBeUndefined();
+  });
+});
+
+describe("결제창 구매자 실명", () => {
+  const address = (receiver: string, isDefault = false): Address => ({
+    id: receiver,
+    label: "집",
+    receiver,
+    phone: "",
+    country: "JP",
+    address: "",
+    detail: "",
+    isDefault,
+  });
+
+  it("기본 배송지 받는 사람 이름을 쓴다", () => {
+    expect(buyerName([address("Sato Ken"), address("Tanaka Yui", true)], "조각팬")).toBe(
+      "Tanaka Yui",
+    );
+  });
+
+  it("기본 배송지가 없으면 첫 배송지, 배송지가 없으면 닉네임", () => {
+    expect(buyerName([address(" "), address("Sato Ken")], "조각팬")).toBe("Sato Ken");
+    expect(buyerName([], "조각팬")).toBe("조각팬");
+    expect(buyerName(undefined, "조각팬")).toBe("조각팬");
   });
 });
