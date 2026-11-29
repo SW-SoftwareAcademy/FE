@@ -10,13 +10,12 @@ import useArtistSurvey from "@/features/artistSurvey/hooks/useArtistSurvey";
 import type { ArtistSurvey } from "@/features/artistSurvey/types";
 import { toApproxUsd } from "@/features/coproduction/lib/boardingEstimate";
 import { toRegisterPlan } from "@/features/guide/lib/toRegisterPlan";
-import { useGuideRecord } from "@/features/guide/store/guideStore";
-import type { GuideRecord } from "@/features/guide/types";
+import { fetchGuideAnalysis, useGuideAnalysis } from "@/features/guide/hooks/useGuideApi";
+import type { GuideAnalysis, GuideListEntry } from "@/features/guide/types";
 import GuideLoadingCard from "@/features/shipRegister/components/GuideLoadingCard";
 import GuidePlanSheet from "@/features/shipRegister/components/GuidePlanSheet";
 import {
   ARRIVAL_COUNTRIES,
-  GUIDE_LOADING_MS,
   INTRO_LANG_LABEL,
   SHIP_PHOTO_MAX,
   SHIPPING_FEE_RANGE,
@@ -31,10 +30,7 @@ import {
   validateShipDraft,
 } from "@/features/shipRegister/lib/shipForm";
 import useRegisterShip from "@/features/shipRegister/hooks/useRegisterShip";
-import {
-  useShipPreviewStore,
-  useShipRegisterStore,
-} from "@/features/shipRegister/store/shipRegisterStore";
+import { useShipPreviewStore } from "@/features/shipRegister/store/shipRegisterStore";
 import type {
   ArrivalCountry,
   FilledField,
@@ -89,14 +85,15 @@ function SummaryRow({ label, value }: { label: string; value: string }) {
 export default function ArtistShipNew() {
   const { surveyId, planId } = useLocalSearchParams<{ surveyId?: string; planId?: string }>();
   const { data: survey, isPending } = useArtistSurvey(surveyId);
+  const planQuery = useGuideAnalysis(planId);
 
-  if (surveyId && isPending) return <SafeAreaView className="flex-1 bg-paper" />;
-  return <ShipNewForm survey={survey} planId={planId} />;
+  if ((surveyId && isPending) || (planId && planQuery.isPending)) {
+    return <SafeAreaView className="flex-1 bg-paper" />;
+  }
+  return <ShipNewForm survey={survey} plan={planQuery.data} />;
 }
 
-function ShipNewForm({ survey, planId }: { survey?: ArtistSurvey; planId?: string }) {
-  const planRecord = useGuideRecord(planId);
-  const markPlanRegistered = useShipRegisterStore((state) => state.markPlanRegistered);
+function ShipNewForm({ survey, plan }: { survey?: ArtistSurvey; plan?: GuideAnalysis }) {
   const registerShip = useRegisterShip();
   const showToast = useToastStore((state) => state.show);
   const setPreviewDraft = useShipPreviewStore((state) => state.setDraft);
@@ -104,8 +101,8 @@ function ShipNewForm({ survey, planId }: { survey?: ArtistSurvey; planId?: strin
   const [initial] = useState<ShipDraft>(() =>
     survey
       ? draftFromSurvey(survey)
-      : planRecord
-        ? draftFromPlan(emptyShipDraft(), toRegisterPlan(planRecord))
+      : plan
+        ? draftFromPlan(emptyShipDraft(), toRegisterPlan(plan))
         : emptyShipDraft(),
   );
   const [draft, setDraft] = useState<ShipDraft>(initial);
@@ -139,15 +136,18 @@ function ShipNewForm({ survey, planId }: { survey?: ArtistSurvey; planId?: strin
 
   const onBack = () => (dirty ? setLeaveOpen(true) : goBack());
 
-  const onSelectPlan = (record: GuideRecord) => {
-    const plan = toRegisterPlan(record);
+  const onSelectPlan = async (entry: GuideListEntry) => {
     setGuideOpen(false);
     setGuideLoading(true);
-    setTimeout(() => {
-      setDraft((prev) => draftFromPlan(prev, plan));
-      setGuideLoading(false);
+    try {
+      const loaded = await fetchGuideAnalysis(entry.id);
+      setDraft((prev) => draftFromPlan(prev, toRegisterPlan(loaded)));
       scrollRef.current?.scrollTo({ y: 0, animated: true });
-    }, GUIDE_LOADING_MS);
+    } catch (error) {
+      showToast(getApiErrorMessage(error, "조각비책을 불러오지 못했어요"));
+    } finally {
+      setGuideLoading(false);
+    }
   };
 
   const onSubmit = () => {
@@ -165,7 +165,6 @@ function ShipNewForm({ survey, planId }: { survey?: ArtistSurvey; planId?: strin
     if (!draft.goodsType || !draft.deadline || registerShip.isPending) return;
     try {
       const created = await registerShip.mutateAsync(draft);
-      if (draft.source?.kind === "guide") markPlanRegistered(draft.source.planId);
       setConfirmOpen(false);
       router.replace({
         pathname: "/artist/ship/launched",
