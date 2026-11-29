@@ -43,6 +43,9 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
   },
   plugins: [
     "expo-router",
+    // Circle 지갑 SDK: iOS Podfile 저장소(연결 방식은 dynamic 유지), Android GitHub Packages 저장소(인증은 PWSDK_MAVEN_* 환경변수)
+    "./plugins/withCirclePwPodSource",
+    "./plugins/withCirclePwMaven",
     [
       "expo-splash-screen",
       {
