@@ -31,9 +31,13 @@ function BottomButton({ label, onPress }: { label: string; onPress: () => void }
   );
 }
 
-// 환불 작업이 있거나 결제한 기록이 있으면 환불 안내를 보여 준다
+// 결제한 기록이 있으면 환불 안내를 보여 준다. 내림 환불은 아직 발송 전인 나라만 받고,
+// 이미 발송된 나라(NO_REFUND)는 굿즈를 받으니 환불하지 않는다
+const hasPaid = (item: CoproductionDetail) => Boolean(item.myPayment || item.myPaid);
 const hasRefund = (item: CoproductionDetail) =>
-  Boolean(item.refundStatus || item.myPayment || item.myPaid);
+  item.refundStatus !== "NO_REFUND" && Boolean(item.refundStatus || hasPaid(item));
+const alreadyShipped = (item: CoproductionDetail) =>
+  item.refundStatus === "NO_REFUND" && hasPaid(item);
 
 function RemovedBody({ item }: { item: CoproductionDetail }) {
   // COMPLETED 가 아니면 (POLICY_PENDING 포함) 아직 진행 중이다
@@ -56,6 +60,14 @@ function RemovedBody({ item }: { item: CoproductionDetail }) {
             <Text className="font-bold text-[15px]">결제한 금액은 자동으로 돌려드렸어요</Text>
             <Text className="mt-1 text-[13px] text-sub">지갑에서 확인할 수 있어요</Text>
           </Pressable>
+        )}
+        {alreadyShipped(item) && (
+          <View className="mt-14 w-full items-center rounded-xl bg-card px-4 py-4">
+            <Text className="font-bold text-[15px]">이미 발송된 굿즈는 환불되지 않아요</Text>
+            <Text className="mt-1 text-[13px] text-sub">
+              환불은 아직 발송 전인 나라에만 돌려드려요
+            </Text>
+          </View>
         )}
         {hasRefund(item) && !refunded && (
           <View className="mt-14 w-full items-center rounded-xl bg-card px-4 py-4">
