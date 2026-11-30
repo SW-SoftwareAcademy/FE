@@ -27,3 +27,14 @@ describe("다국어", () => {
     expect(Object.keys(enCommon).sort()).toEqual(Object.keys(jaCommon).sort());
   });
 });
+
+describe("다국어 문맥 구분", () => {
+  afterEach(() => setAppLanguage("ko"));
+
+  it("'선택'은 입력 칸 표시(선택 입력)와 버튼(고르기)을 나눈다", async () => {
+    expect(tr("선택", { context: "action" })).toBe("선택");
+    await setAppLanguage("en");
+    expect(tr("선택")).toBe("Optional");
+    expect(tr("선택", { context: "action" })).toBe("Select");
+  });
+});

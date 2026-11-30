@@ -37,6 +37,7 @@ import { formatWon } from "@/shared/lib/currency";
 import { copyText } from "@/shared/lib/copyText";
 import { useToastStore } from "@/shared/stores/toastStore";
 import { colors } from "@/shared/theme/colors";
+import { useT } from "@/shared/i18n";
 
 const openLink = (url?: string) => {
   if (url) void Linking.openURL(url);
@@ -90,6 +91,7 @@ function EvidenceToggle({
   result: GuideAnalysisResult;
   ids: (string | undefined)[];
 }) {
+  const t = useT();
   const [open, setOpen] = useState(false);
   const items = findEvidence(result, ids);
   if (items.length === 0) return null;
@@ -104,7 +106,7 @@ function EvidenceToggle({
         accessibilityRole="button"
         accessibilityState={{ expanded: open }}
       >
-        <Text className="text-[12px] text-sub">근거 {items.length}개</Text>
+        <Text className="text-[12px] text-sub">{t("근거 {{n}}개", { n: items.length })}</Text>
         <Icon size={14} color={colors.sub} />
       </Pressable>
       {open && (
@@ -132,6 +134,7 @@ function EvidenceToggle({
 }
 
 function MarketBars({ result }: { result: GuideAnalysisResult }) {
+  const t = useT();
   const max = Math.max(
     0,
     ...result.markets.flatMap((market) => [market.targetValue ?? 0, market.countryValue ?? 0]),
@@ -173,7 +176,10 @@ function MarketBars({ result }: { result: GuideAnalysisResult }) {
             )}
             {market.countryValue !== null && (
               <Text className="text-[12px] text-sub">
-                ┃ {countryName(market.countryCode)} 전체 {market.countryValue}
+                {t("┃ {{country}} 전체 {{value}}", {
+                  country: countryName(market.countryCode),
+                  value: market.countryValue,
+                })}
                 {market.unit}
               </Text>
             )}
@@ -192,6 +198,7 @@ function ResultBody({
   analysis: GuideAnalysis;
   result: GuideAnalysisResult;
 }) {
+  const t = useT();
   const showToast = useToastStore((state) => state.show);
   const tabs = introTabs(result);
   const [lang, setLang] = useState(tabs[0]);
@@ -212,7 +219,7 @@ function ResultBody({
     "수량 · 가격",
     ...(tabs.length > 0 ? ["해외 판매 문구"] : []),
   ];
-  const title = (name: string) => `${sections.indexOf(name) + 1}. ${name}`;
+  const title = (name: string) => `${sections.indexOf(name) + 1}. ${t(name)}`;
   const sectionProps = (name: string) => ({
     title: title(name),
     open: !closed[name],
@@ -235,15 +242,15 @@ function ResultBody({
           <View className="flex-1">
             <Text className="text-[13px] text-sub">
               {[
-                analysis.analyzedAt ? `${analysis.analyzedAt} 분석` : "",
+                analysis.analyzedAt ? t("{{date}} 분석", { date: analysis.analyzedAt }) : "",
                 draft.countries.map((code) => countryName(code)).join(" · "),
               ]
                 .filter(Boolean)
                 .join(" · ")}
-              {result.isDemo ? " · 예시 결과" : ""}
+              {result.isDemo ? t(" · 예시 결과") : ""}
             </Text>
             <Text className="font-bold text-[22px]" numberOfLines={1}>
-              {draft.artworkTitle} {goods} 비책
+              {t("{{title}} {{goods}} 비책", { title: draft.artworkTitle, goods: t(goods) })}
             </Text>
           </View>
         </View>
@@ -258,7 +265,7 @@ function ResultBody({
         {result.highlights.length > 0 && (
           <View className="mt-4 gap-3 rounded-[14px] bg-tint px-[18px] py-4">
             <Text className="font-bold text-[16px]">
-              이 기획의 핵심 {result.highlights.length}가지
+              {t("이 기획의 핵심 {{n}}가지", { n: result.highlights.length })}
             </Text>
             {result.highlights.map((item, index) => (
               <View key={`${item.text}-${index}`} className="gap-1">
@@ -308,7 +315,9 @@ function ResultBody({
                 ) : null}
               </Text>
               {motif.meaning && (
-                <Text className="text-[13px] leading-[20px] text-sub">뜻 · {motif.meaning}</Text>
+                <Text className="text-[13px] leading-[20px] text-sub">
+                  {t("뜻 · {{meaning}}", { meaning: motif.meaning })}
+                </Text>
               )}
               {motif.suggestion && (
                 <Text className="text-[14px] leading-[21px]">{motif.suggestion}</Text>
@@ -384,7 +393,7 @@ function ResultBody({
                 className="flex-row items-center gap-1 self-start"
                 hitSlop={8}
                 accessibilityRole="button"
-                accessibilityLabel="판매 문구 복사"
+                accessibilityLabel={t("판매 문구 복사")}
               >
                 <Copy size={14} color={colors.navy} />
                 <Text className="font-medium text-[13px] text-navy">복사</Text>
@@ -429,7 +438,7 @@ function ResultBody({
               accessibilityState={{ expanded: reportsOpen }}
             >
               <Text className="font-bold text-[14px]">
-                분석에 참고한 보고서 {result.reportReferences.length}
+                {t("분석에 참고한 보고서 {{n}}", { n: result.reportReferences.length })}
               </Text>
               {reportsOpen ? (
                 <ChevronDown size={16} color={colors.ink} />
@@ -457,7 +466,7 @@ function ResultBody({
                       {report.countryCode ? " · " : ""}
                       {report.title}
                       {report.page ? ` · ${report.page}` : ""}
-                      {report.pdfPage ? ` (PDF ${report.pdfPage}쪽)` : ""}
+                      {report.pdfPage ? t(" (PDF {{n}}쪽)", { n: report.pdfPage }) : ""}
                     </Text>
                     {report.url && <ChevronRight size={14} color={colors.sub} />}
                   </Pressable>

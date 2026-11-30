@@ -3,6 +3,7 @@ import type { FC } from "react";
 import { Pressable, View } from "react-native";
 import BottomSheet from "@/shared/components/ui/BottomSheet";
 import Text from "@/shared/components/ui/Text";
+import { useT } from "@/shared/i18n";
 import { colors } from "@/shared/theme/colors";
 
 export type CreateShipPath = "survey" | "guide" | "direct";
@@ -40,6 +41,7 @@ interface CreateShipSheetProps {
 }
 
 export default function CreateShipSheet({ visible, onClose, onSelect }: CreateShipSheetProps) {
+  const t = useT();
   return (
     <BottomSheet visible={visible} onClose={onClose}>
       <Text className="font-bold text-[20px]">새 공동제작 만들기</Text>
@@ -53,7 +55,7 @@ export default function CreateShipSheet({ visible, onClose, onSelect }: CreateSh
             onPress={() => onSelect(key)}
             className="flex-row items-center rounded-[14px] border border-line bg-paper px-4 py-4"
             accessibilityRole="button"
-            accessibilityLabel={title}
+            accessibilityLabel={t(title)}
           >
             <View className="h-10 w-10 items-center justify-center rounded-full bg-tint">
               <Icon size={20} color={colors.sub} />

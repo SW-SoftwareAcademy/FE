@@ -18,6 +18,7 @@ import { FormInput, FormSection } from "@/shared/components/ui/FormSection";
 import Text from "@/shared/components/ui/Text";
 import { useToastStore } from "@/shared/stores/toastStore";
 import { colors } from "@/shared/theme/colors";
+import { useT } from "@/shared/i18n";
 
 const MAX_CHARACTERS = 5;
 const MAX_GENRES = 2;
@@ -39,6 +40,7 @@ const pickImage = async () => {
 };
 
 function EditForm({ owner, version }: { owner: OwnerProfile; version: number }) {
+  const t = useT();
   const saveProfile = useSaveOwnerProfile();
   const showToast = useToastStore((state) => state.show);
   const [draft, setDraft] = useState<OwnerProfile>(owner);
@@ -53,11 +55,11 @@ function EditForm({ owner, version }: { owner: OwnerProfile; version: number }) 
     nameLength === 0
       ? "활동명을 입력해 주세요"
       : nameLength < NAME_MIN || nameLength > NAME_MAX
-        ? `활동명은 ${NAME_MIN}~${NAME_MAX}자로 입력해 주세요`
+        ? t("활동명은 {{min}}~{{max}}자로 입력해 주세요", { min: NAME_MIN, max: NAME_MAX })
         : undefined;
   const romanizedError =
     draft.romanizedName.length > ROMANIZED_MAX
-      ? `발음 표기는 ${ROMANIZED_MAX}자까지 입력할 수 있어요`
+      ? t("발음 표기는 {{n}}자까지 입력할 수 있어요", { n: ROMANIZED_MAX })
       : undefined;
   const valid = !nameError && !romanizedError && draft.introduction.trim().length > 0;
 
@@ -67,7 +69,7 @@ function EditForm({ owner, version }: { owner: OwnerProfile; version: number }) 
     } else if (draft.genres.length < MAX_GENRES) {
       update({ genres: [...draft.genres, genre] });
     } else {
-      showToast(`대표 장르는 ${MAX_GENRES}개까지 고를 수 있어요`);
+      showToast(t("대표 장르는 {{n}}개까지 고를 수 있어요", { n: MAX_GENRES }));
     }
   };
 
@@ -94,7 +96,7 @@ function EditForm({ owner, version }: { owner: OwnerProfile; version: number }) 
             }}
             className="-mt-10 ml-5 h-[84px] w-[84px]"
             accessibilityRole="button"
-            accessibilityLabel="프로필 사진 변경"
+            accessibilityLabel={t("프로필 사진 변경")}
           >
             <View className="h-[84px] w-[84px] overflow-hidden rounded-full border-4 border-[#F7F3EA]">
               <Image
@@ -114,7 +116,7 @@ function EditForm({ owner, version }: { owner: OwnerProfile; version: number }) 
             <FormInput
               value={draft.name}
               onChangeText={(name) => update({ name })}
-              accessibilityLabel="활동명"
+              accessibilityLabel={t("활동명")}
             />
           </FormSection>
           <FormSection
@@ -127,7 +129,7 @@ function EditForm({ owner, version }: { owner: OwnerProfile; version: number }) 
               value={draft.romanizedName}
               onChangeText={(romanizedName) => update({ romanizedName })}
               placeholder="예: ha-rin"
-              accessibilityLabel="발음 표기"
+              accessibilityLabel={t("발음 표기")}
             />
           </FormSection>
           <FormSection title="작가 소개" note="프로필 탭 맨 위에 보여요">
@@ -135,7 +137,7 @@ function EditForm({ owner, version }: { owner: OwnerProfile; version: number }) 
               value={draft.introduction}
               onChangeText={(introduction) => update({ introduction })}
               multiline
-              accessibilityLabel="작가 소개"
+              accessibilityLabel={t("작가 소개")}
             />
           </FormSection>
           <FormSection title="작품 세계관" required={false} note="선택">
@@ -143,10 +145,14 @@ function EditForm({ owner, version }: { owner: OwnerProfile; version: number }) 
               value={draft.worldview}
               onChangeText={(worldview) => update({ worldview })}
               multiline
-              accessibilityLabel="작품 세계관"
+              accessibilityLabel={t("작품 세계관")}
             />
           </FormSection>
-          <FormSection title="캐릭터" required={false} note={`선택 · 최대 ${MAX_CHARACTERS}개`}>
+          <FormSection
+            title="캐릭터"
+            required={false}
+            note={t("선택 · 최대 {{n}}개", { n: MAX_CHARACTERS })}
+          >
             <View className="gap-2">
               {draft.characters.map((character, index) => (
                 <View
@@ -162,7 +168,7 @@ function EditForm({ owner, version }: { owner: OwnerProfile; version: number }) 
                       update({ characters: draft.characters.filter((_, i) => i !== index) })
                     }
                     hitSlop={8}
-                    accessibilityLabel={`${character.title} 빼기`}
+                    accessibilityLabel={t("{{name}} 빼기", { name: character.title })}
                   >
                     <X size={16} color={colors.sub} />
                   </Pressable>
@@ -174,7 +180,7 @@ function EditForm({ owner, version }: { owner: OwnerProfile; version: number }) 
                     value={newCharacter.title}
                     onChangeText={(title) => setNewCharacter((prev) => ({ ...prev, title }))}
                     placeholder="캐릭터 이름"
-                    accessibilityLabel="캐릭터 이름"
+                    accessibilityLabel={t("캐릭터 이름")}
                   />
                   <FormInput
                     value={newCharacter.description}
@@ -182,7 +188,7 @@ function EditForm({ owner, version }: { owner: OwnerProfile; version: number }) 
                       setNewCharacter((prev) => ({ ...prev, description }))
                     }
                     placeholder="한 줄 설명"
-                    accessibilityLabel="캐릭터 설명"
+                    accessibilityLabel={t("캐릭터 설명")}
                   />
                   <Button
                     label="추가"
@@ -215,7 +221,11 @@ function EditForm({ owner, version }: { owner: OwnerProfile; version: number }) 
               )}
             </View>
           </FormSection>
-          <FormSection title="대표 장르" required={false} note={`최대 ${MAX_GENRES}개`}>
+          <FormSection
+            title="대표 장르"
+            required={false}
+            note={t("최대 {{n}}개", { n: MAX_GENRES })}
+          >
             <View className="flex-row flex-wrap gap-2">
               {(Object.keys(GENRE_LABEL) as ArtistGenre[]).map((genre) => (
                 <Chip
@@ -232,7 +242,7 @@ function EditForm({ owner, version }: { owner: OwnerProfile; version: number }) 
               value={draft.channelUrl}
               onChangeText={(channelUrl) => update({ channelUrl })}
               placeholder="예: discord.gg/ha-rin"
-              accessibilityLabel="연락 채널"
+              accessibilityLabel={t("연락 채널")}
             />
           </FormSection>
         </View>

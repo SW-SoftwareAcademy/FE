@@ -54,6 +54,7 @@ import Text from "@/shared/components/ui/Text";
 import { COUNTRY_LABEL } from "@/shared/constants/country";
 import { useToastStore } from "@/shared/stores/toastStore";
 import { colors } from "@/shared/theme/colors";
+import { tr, useT } from "@/shared/i18n";
 
 const INTRO_LANGS: IntroLang[] = ["ko", "ja", "en"];
 
@@ -67,7 +68,7 @@ const GOODS_INFO_ROWS = [
 
 const monthDayLabel = (key: string) => {
   const date = fromDateKey(key);
-  return `${date.getMonth() + 1}월 ${date.getDate()}일`;
+  return tr("{{month}}월 {{day}}일", { month: date.getMonth() + 1, day: date.getDate() });
 };
 
 function SummaryRow({ label, value }: { label: string; value: string }) {
@@ -94,6 +95,7 @@ export default function ArtistShipNew() {
 }
 
 function ShipNewForm({ survey, plan }: { survey?: ArtistSurvey; plan?: GuideAnalysis }) {
+  const t = useT();
   const registerShip = useRegisterShip();
   const showToast = useToastStore((state) => state.show);
   const setPreviewDraft = useShipPreviewStore((state) => state.setDraft);
@@ -194,7 +196,7 @@ function ShipNewForm({ survey, plan }: { survey?: ArtistSurvey; plan?: GuideAnal
           <Pressable
             onPress={() => setGuideOpen(true)}
             hitSlop={8}
-            accessibilityLabel="조각비책에서 불러오기"
+            accessibilityLabel={t("조각비책에서 불러오기")}
           >
             <FileDown size={24} color={colors.ink} />
           </Pressable>
@@ -233,7 +235,7 @@ function ShipNewForm({ survey, plan }: { survey?: ArtistSurvey; plan?: GuideAnal
             onChangeText={(title) => update({ title })}
             placeholder="예: 달토끼 아크릴 키링"
             error={Boolean(errors.title)}
-            accessibilityLabel="굿즈 이름"
+            accessibilityLabel={t("굿즈 이름")}
           />
         </FormSection>
 
@@ -269,7 +271,7 @@ function ShipNewForm({ survey, plan }: { survey?: ArtistSurvey; plan?: GuideAnal
             suffix={priceUsd}
             numeric
             error={Boolean(errors.price)}
-            accessibilityLabel="단가"
+            accessibilityLabel={t("단가")}
           />
         </FormSection>
 
@@ -288,7 +290,7 @@ function ShipNewForm({ survey, plan }: { survey?: ArtistSurvey; plan?: GuideAnal
             suffix={targetUsd}
             numeric
             error={Boolean(errors.targetAmount)}
-            accessibilityLabel="목표 금액"
+            accessibilityLabel={t("목표 금액")}
           />
         </FormSection>
 
@@ -304,7 +306,7 @@ function ShipNewForm({ survey, plan }: { survey?: ArtistSurvey; plan?: GuideAnal
             placeholder="예: 5"
             suffix="개"
             numeric
-            accessibilityLabel="1인 최대 수량"
+            accessibilityLabel={t("1인 최대 수량")}
           />
         </FormSection>
 
@@ -313,7 +315,7 @@ function ShipNewForm({ survey, plan }: { survey?: ArtistSurvey; plan?: GuideAnal
             onPress={() => setDateOpen(true)}
             className={`h-12 flex-row items-center justify-between rounded-xl border bg-card px-4 ${errors.deadline ? "border-terra" : "border-line"}`}
             accessibilityRole="button"
-            accessibilityLabel="모집 마감일 고르기"
+            accessibilityLabel={t("모집 마감일 고르기")}
           >
             <Text className={`text-[15px] ${draft.deadline ? "text-ink" : "text-sub"}`}>
               {draft.deadline ? formatDateKey(draft.deadline) : "날짜를 골라 주세요"}
@@ -364,7 +366,7 @@ function ShipNewForm({ survey, plan }: { survey?: ArtistSurvey; plan?: GuideAnal
                   placeholder={row.placeholder}
                   error={Boolean(errors.goodsInfo) && !draft[row.key].trim()}
                   className="flex-1"
-                  accessibilityLabel={row.label}
+                  accessibilityLabel={t(row.label)}
                 />
               </View>
             ))}
@@ -400,10 +402,10 @@ function ShipNewForm({ survey, plan }: { survey?: ArtistSurvey; plan?: GuideAnal
           <FormInput
             value={draft.intro[lang]}
             onChangeText={(value) => update({ intro: { ...draft.intro, [lang]: value } })}
-            placeholder={`${INTRO_LANG_LABEL[lang]} 소개 문구`}
+            placeholder={t("{{lang}} 소개 문구", { lang: INTRO_LANG_LABEL[lang] })}
             multiline
             className="mt-2"
-            accessibilityLabel={`${INTRO_LANG_LABEL[lang]} 소개 문구`}
+            accessibilityLabel={t("{{lang}} 소개 문구", { lang: INTRO_LANG_LABEL[lang] })}
           />
         </FormSection>
       </ScrollView>
@@ -457,11 +459,11 @@ function ShipNewForm({ survey, plan }: { survey?: ArtistSurvey; plan?: GuideAnal
           <SummaryRow label="단가" value={`₩${withComma(draft.price)}`} />
           <SummaryRow
             label="목표 금액"
-            value={`₩${withComma(draft.targetAmount)}${draft.maxPerPerson ? ` · 1인 최대 ${draft.maxPerPerson}개` : ""}`}
+            value={`₩${withComma(draft.targetAmount)}${draft.maxPerPerson ? t(" · 1인 최대 {{n}}개", { n: draft.maxPerPerson }) : ""}`}
           />
           <SummaryRow
             label="도착 나라"
-            value={draft.countries.map((code) => COUNTRY_LABEL[code]).join(" · ")}
+            value={draft.countries.map((code) => t(COUNTRY_LABEL[code])).join(" · ")}
           />
           <SummaryRow label="마감" value={draft.deadline ? monthDayLabel(draft.deadline) : ""} />
         </View>

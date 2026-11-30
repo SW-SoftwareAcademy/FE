@@ -5,6 +5,7 @@ import type { ReceivedProposal } from "@/features/studio/types";
 import BottomSheet from "@/shared/components/ui/BottomSheet";
 import Button from "@/shared/components/ui/Button";
 import Text from "@/shared/components/ui/Text";
+import { useT } from "@/shared/i18n";
 
 interface ProposalSheetProps {
   proposal: ReceivedProposal | null;
@@ -32,11 +33,14 @@ export default function ProposalSheet({
   onPlan,
   onReject,
 }: ProposalSheetProps) {
+  const t = useT();
   return (
     <BottomSheet visible={proposal !== null} onClose={onClose}>
       {proposal && (
         <>
-          <Text className="font-bold text-[20px]">{proposal.fanNickname}님의 제안</Text>
+          <Text className="font-bold text-[20px]">
+            {t("{{name}}님의 제안", { name: proposal.fanNickname })}
+          </Text>
           <Text className="mt-1 text-[13px] text-sub">
             {proposal.receivedAt} · {proposal.countryLabel}
           </Text>
@@ -72,10 +76,10 @@ export default function ProposalSheet({
             <View className="mt-5 rounded-xl border border-line px-4 py-3">
               <Text className="text-[13px] text-sub">
                 반려한 제안이에요
-                {proposal.rejectReason ? ` · ${REJECT_REASON_LABEL[proposal.rejectReason]}` : ""}
+                {proposal.rejectReason ? ` · ${t(REJECT_REASON_LABEL[proposal.rejectReason])}` : ""}
               </Text>
               <Text className="mt-1 text-[13px] text-sub">
-                팬에게는 {"'이번엔 어려워요'"}로만 보여요
+                {t("팬에게는 '이번엔 어려워요'로만 보여요")}
               </Text>
             </View>
           )}

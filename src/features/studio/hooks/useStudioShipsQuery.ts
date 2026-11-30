@@ -20,6 +20,7 @@ import { resolveFileUrl } from "@/shared/api/fileUrl";
 import { flattenPages, pageInfiniteOptions, totalCountOf } from "@/shared/api/pagination";
 import { STALE_TIME } from "@/shared/api/queryClient";
 import { formatWon } from "@/shared/lib/currency";
+import { tr } from "@/shared/i18n";
 
 export const STATUS_TO_DISPLAY_STATE: Record<StudioShipStatus, GetMyStudioItemsDisplayState> = {
   survey: "SURVEY",
@@ -64,7 +65,7 @@ const deadlineDetail = (value?: string) => {
   const key = dateKeyOf(value);
   if (!key) return "";
   const left = daysLeft(key);
-  return left <= 0 ? "오늘 마감" : `마감 D-${left}`;
+  return left <= 0 ? tr("오늘 마감") : tr("마감 D-{{n}}", { n: left });
 };
 
 export const toStudioShip = (item: StudioProjectItem): StudioShip => {
@@ -84,23 +85,36 @@ export const toStudioShip = (item: StudioProjectItem): StudioShip => {
       return {
         ...base,
         summary: fundedSummary(item),
-        detail: needsAttention ? "처리 필요" : deadlineDetail(item.fundingEndAt),
+        detail: needsAttention ? tr("처리 필요") : deadlineDetail(item.fundingEndAt),
         progress: ratio(item.fundedAmount, item.goalAmount),
       };
     case "survey":
       return {
         ...base,
-        summary: `응답 ${item.respondentCount ?? 0}명 · ${item.requestedQuantity ?? 0}개`,
+        summary: tr("응답 {{people}}명 · {{n}}개", {
+          people: item.respondentCount ?? 0,
+          n: item.requestedQuantity ?? 0,
+        }),
         detail:
-          item.displayState === "SURVEY_CLOSED" ? "결과 확인" : deadlineDetail(item.surveyDeadline),
+          item.displayState === "SURVEY_CLOSED"
+            ? tr("결과 확인")
+            : deadlineDetail(item.surveyDeadline),
         progress: ratio(item.fundedAmount, item.goalAmount),
       };
     case "paying": {
       const left = remainingLabel(item.paymentDeadline);
       return {
         ...base,
-        summary: `${item.paidCount ?? 0}/${item.participantCount ?? 0}명 결제`,
-        detail: left === "마감됨" ? "결제 마감 · 처리 필요" : left ? `${left} 남음` : "",
+        summary: tr("{{paid}}/{{total}}명 결제", {
+          paid: item.paidCount ?? 0,
+          total: item.participantCount ?? 0,
+        }),
+        detail:
+          left === tr("마감됨")
+            ? tr("결제 마감 · 처리 필요")
+            : left
+              ? tr("{{left}} 남음", { left })
+              : "",
         progress: ratio(item.paidCount, item.participantCount),
       };
     }
@@ -108,7 +122,7 @@ export const toStudioShip = (item: StudioProjectItem): StudioShip => {
       return {
         ...base,
         summary: fundedSummary(item),
-        detail: item.shipmentPending ? "송장 입력 전" : "",
+        detail: item.shipmentPending ? tr("송장 입력 전") : "",
         progress: ratio(item.fundedAmount, item.goalAmount),
       };
     case "paid":
@@ -118,7 +132,10 @@ export const toStudioShip = (item: StudioProjectItem): StudioShip => {
       return {
         ...base,
         summary: fundedSummary(item),
-        detail: status === "paid" ? "제작 시작 전" : shipDate && `발송 ${shipDate}`,
+        detail:
+          status === "paid"
+            ? tr("제작 시작 전")
+            : shipDate && tr("발송 {{date}}", { date: shipDate }),
         progress: ratio(item.fundedAmount, item.goalAmount),
       };
     }
@@ -126,7 +143,7 @@ export const toStudioShip = (item: StudioProjectItem): StudioShip => {
       return {
         ...base,
         summary: fundedSummary(item),
-        detail: needsAttention ? "처리 필요" : "",
+        detail: needsAttention ? tr("처리 필요") : "",
         progress: ratio(item.fundedAmount, item.goalAmount),
       };
   }

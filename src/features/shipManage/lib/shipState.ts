@@ -17,6 +17,7 @@ import { resolveFileUrl } from "@/shared/api/fileUrl";
 import { parseServerDate } from "@/shared/api/serverDate";
 import { COUNTRY_LABEL } from "@/shared/constants/country";
 import { formatWon } from "@/shared/lib/currency";
+import { tr } from "@/shared/i18n";
 
 const toStatus = (detail: StudioProjectDetail): ManagedStatus => {
   switch (detail.status) {
@@ -39,9 +40,13 @@ const toStatus = (detail: StudioProjectDetail): ManagedStatus => {
 const feeLabel = (country: StudioProjectCountry) => {
   if (!country.feePerUnit) return "";
   const next = country.nextShippingTier;
-  const base = `개당 ${formatWon(country.feePerUnit)} 구간`;
+  const base = tr("개당 {{fee}} 구간", { fee: formatWon(country.feePerUnit) });
   return next?.fromQuantity && next.feePerUnit
-    ? `${base} · ${next.fromQuantity}개부터 ${formatWon(next.feePerUnit)}`
+    ? tr("{{base}} · {{n}}개부터 {{fee}}", {
+        base,
+        n: next.fromQuantity,
+        fee: formatWon(next.feePerUnit),
+      })
     : base;
 };
 
@@ -56,7 +61,9 @@ export const toManagedShip = (detail: StudioProjectDetail): ManagedShip => {
       {
         code,
         feeLabel: feeLabel(country),
-        receiver: country.destination?.hubName ?? `${COUNTRY_LABEL[code]} 물류센터`,
+        receiver:
+          country.destination?.hubName ??
+          tr("{{country}} 물류센터", { country: tr(COUNTRY_LABEL[code]) }),
         receiverAddress: country.destination?.address?.trim() || undefined,
         people: country.participantCount ?? 0,
         quantity: country.quantity ?? 0,

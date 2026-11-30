@@ -27,6 +27,7 @@ import Text from "@/shared/components/ui/Text";
 import { formatWon } from "@/shared/lib/currency";
 import { useToastStore } from "@/shared/stores/toastStore";
 import { colors } from "@/shared/theme/colors";
+import { useT } from "@/shared/i18n";
 
 function Stat({
   label,
@@ -48,6 +49,7 @@ function Stat({
 }
 
 export default function ArtistSurveyDetail() {
+  const t = useT();
   const { surveyId } = useLocalSearchParams<{ surveyId: string }>();
   const { data: survey, isPending, error } = useArtistSurvey(surveyId);
   const cancelMutation = useCancelArtistSurvey();
@@ -99,7 +101,10 @@ export default function ArtistSurveyDetail() {
         };
   const countryHint =
     status === "closed" && summary
-      ? `${summary.countries}으로 열면 약 ${formatWon(suggested ?? 0)}이 모여요`
+      ? t("{{countries}}으로 열면 약 {{amount}}이 모여요", {
+          countries: summary.countries,
+          amount: formatWon(suggested ?? 0),
+        })
       : "배를 띄울 나라를 고를 때 참고해요";
 
   return (
@@ -118,14 +123,17 @@ export default function ArtistSurveyDetail() {
               {survey.title}
             </Text>
             <Text className="text-[13px] text-sub" numberOfLines={1}>
-              예상 단가 {priceRangeLabel(survey)} · 1인 최대 {survey.maxPerPerson}개
+              {t("예상 단가 {{price}} · 1인 최대 {{n}}개", {
+                price: priceRangeLabel(survey),
+                n: survey.maxPerPerson,
+              })}
             </Text>
           </View>
         </View>
 
         <View className="mt-5 flex-row rounded-2xl bg-tint px-4 py-4">
-          <Stat label="응답 인원" value={`${total.people}명`} />
-          <Stat label="응답 수량" value={`${total.quantity}개`} />
+          <Stat label="응답 인원" value={t("{{n}}명", { n: total.people })} />
+          <Stat label="응답 수량" value={t("{{n}}개", { n: total.quantity })} />
           <Stat label={thirdStat.label} value={thirdStat.value} accent />
         </View>
 
@@ -155,7 +163,7 @@ export default function ArtistSurveyDetail() {
                     {SURVEY_COUNTRY_LABEL[item.country] ?? item.country}
                   </Text>
                   <Text className="font-medium text-[15px]">
-                    {item.people}명 · {item.quantity}개
+                    {t("{{people}}명 · {{n}}개", { people: item.people, n: item.quantity })}
                   </Text>
                 </View>
                 {note && (
@@ -172,7 +180,9 @@ export default function ArtistSurveyDetail() {
             className="mt-4 h-12 flex-row items-center justify-between"
             accessibilityRole="button"
           >
-            <Text className="font-medium text-[15px]">응답한 팬 {total.people}명 보기</Text>
+            <Text className="font-medium text-[15px]">
+              {t("응답한 팬 {{n}}명 보기", { n: total.people })}
+            </Text>
             <ChevronRight size={20} color={colors.ink} />
           </Pressable>
         )}
@@ -202,7 +212,7 @@ export default function ArtistSurveyDetail() {
       <ConfirmDialog
         visible={cancelOpen}
         title="진행하지 않을까요?"
-        description={`응답한 ${total.people}명에게 알림이 가요\n결제된 금액은 없어요`}
+        description={t("응답한 {{n}}명에게 알림이 가요\n결제된 금액은 없어요", { n: total.people })}
         confirmLabel={cancelMutation.isPending ? "처리 중…" : "진행 안 함"}
         onCancel={() => setCancelOpen(false)}
         onConfirm={async () => {
@@ -214,7 +224,9 @@ export default function ArtistSurveyDetail() {
             });
             setCancelOpen(false);
             showToast(
-              `응답한 ${result.notifiedCount ?? total.people}명에게 진행하지 않는다고 알렸어요`,
+              t("응답한 {{n}}명에게 진행하지 않는다고 알렸어요", {
+                n: result.notifiedCount ?? total.people,
+              }),
             );
             goBack();
           } catch (cancelError) {

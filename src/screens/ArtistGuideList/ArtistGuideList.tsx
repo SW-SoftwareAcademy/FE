@@ -16,6 +16,7 @@ import Text from "@/shared/components/ui/Text";
 import { COUNTRY_LABEL } from "@/shared/constants/country";
 import { TAB_BAR_HEIGHT } from "@/shared/constants/layout";
 import { colors } from "@/shared/theme/colors";
+import { tr, useT } from "@/shared/i18n";
 
 type Filter = "all" | GuideStatus;
 
@@ -50,18 +51,22 @@ const openEntry = ({ id, status }: GuideListEntry) => {
 
 const entryDetail = (entry: GuideListEntry) => {
   if (entry.status === "draft" || entry.status === "failed") {
-    return `필수 ${entry.totalCount}칸 중 ${entry.filledCount}칸 입력`;
+    return tr("필수 {{total}}칸 중 {{filled}}칸 입력", {
+      total: entry.totalCount,
+      filled: entry.filledCount,
+    });
   }
   return [
-    entry.countries.map((code) => COUNTRY_LABEL[code]).join(" · "),
-    entry.genres.map((genre) => GENRE_LABEL[genre]).join(" · "),
-    entry.projectId !== undefined ? "공동제작 등록함" : "",
+    entry.countries.map((code) => tr(COUNTRY_LABEL[code])).join(" · "),
+    entry.genres.map((genre) => tr(GENRE_LABEL[genre])).join(" · "),
+    entry.projectId !== undefined ? tr("공동제작 등록함") : "",
   ]
     .filter(Boolean)
     .join(" · ");
 };
 
 function GuideRow({ entry }: { entry: GuideListEntry }) {
+  const t = useT();
   const goods = entry.goodsType ? GOODS_TYPE_LABEL[entry.goodsType] : "굿즈 미정";
   const tone = STATUS_TONE[entry.status];
 
@@ -86,7 +91,7 @@ function GuideRow({ entry }: { entry: GuideListEntry }) {
         onPress={() => openEntry(entry)}
         className="ml-3 h-[34px] items-center justify-center rounded-full bg-[#EFE9DC] px-3"
         accessibilityRole="button"
-        accessibilityLabel={`${entry.title} ${ACTION_LABEL[entry.status]}`}
+        accessibilityLabel={`${entry.title} ${t(ACTION_LABEL[entry.status])}`}
       >
         <Text className="font-medium text-[13px]">{ACTION_LABEL[entry.status]}</Text>
       </Pressable>
@@ -95,6 +100,7 @@ function GuideRow({ entry }: { entry: GuideListEntry }) {
 }
 
 export default function ArtistGuideList() {
+  const t = useT();
   const unreadCount = useUnreadNotificationCount();
   const [filter, setFilter] = useState<Filter>("all");
   const list = useGuideList(filter === "all" ? undefined : filter);
@@ -123,7 +129,7 @@ export default function ArtistGuideList() {
               (key) => (
                 <Chip
                   key={key}
-                  label={`${key === "all" ? "전체" : STATUS_LABEL[key]} ${counts[key]}`}
+                  label={`${t(key === "all" ? "전체" : STATUS_LABEL[key])} ${counts[key]}`}
                   selected={filter === key}
                   onPress={() => setFilter(key)}
                 />

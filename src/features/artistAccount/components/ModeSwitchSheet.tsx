@@ -3,6 +3,7 @@ import { Pressable, View } from "react-native";
 import BottomSheet from "@/shared/components/ui/BottomSheet";
 import Text from "@/shared/components/ui/Text";
 import { colors } from "@/shared/theme/colors";
+import { useT } from "@/shared/i18n";
 
 interface ModeSwitchSheetProps {
   visible: boolean;
@@ -45,6 +46,7 @@ export default function ModeSwitchSheet({
   onClose,
   onSelectFan,
 }: ModeSwitchSheetProps) {
+  const t = useT();
   return (
     <BottomSheet visible={visible} onClose={onClose}>
       <Text className="font-bold text-[20px]">어떤 모드로 볼까요</Text>
@@ -57,7 +59,7 @@ export default function ModeSwitchSheet({
         />
         <ModeRow
           title="구매자 모드"
-          description={`공동제작 둘러보기 · 내 뱃표${paymentWaitingCount > 0 ? ` · 결제 대기 ${paymentWaitingCount}` : ""}`}
+          description={`${t("공동제작 둘러보기 · 내 뱃표")}${paymentWaitingCount > 0 ? t(" · 결제 대기 {{n}}", { n: paymentWaitingCount }) : ""}`}
           selected={false}
           onPress={onSelectFan}
         />

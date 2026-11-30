@@ -7,8 +7,10 @@ import { getApiErrorMessage } from "@/shared/api/apiError";
 import BackHeader from "@/shared/components/layout/BackHeader";
 import Text from "@/shared/components/ui/Text";
 import { colors } from "@/shared/theme/colors";
+import { useT } from "@/shared/i18n";
 
 export default function ArtistSurveyRespondents() {
+  const t = useT();
   const { surveyId } = useLocalSearchParams<{ surveyId: string }>();
   const {
     respondents,
@@ -28,7 +30,7 @@ export default function ArtistSurveyRespondents() {
 
   return (
     <SafeAreaView edges={["top"]} className="flex-1 bg-paper">
-      <BackHeader title={`응답한 팬 ${totalCount}명`} />
+      <BackHeader title={t("응답한 팬 {{n}}명", { n: totalCount })} />
       <FlatList
         data={respondents}
         keyExtractor={(item) => item.id}
@@ -45,7 +47,7 @@ export default function ArtistSurveyRespondents() {
                 {SURVEY_COUNTRY_LABEL[item.country] ?? item.country}
               </Text>
             </View>
-            <Text className="font-bold text-[15px]">{item.quantity}개</Text>
+            <Text className="font-bold text-[15px]">{t("{{n}}개", { n: item.quantity })}</Text>
           </View>
         )}
         onEndReached={() => {

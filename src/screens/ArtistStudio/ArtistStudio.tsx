@@ -41,6 +41,7 @@ import Text from "@/shared/components/ui/Text";
 import { TAB_BAR_HEIGHT } from "@/shared/constants/layout";
 import { useToastStore } from "@/shared/stores/toastStore";
 import { colors } from "@/shared/theme/colors";
+import { useT } from "@/shared/i18n";
 
 type StudioTab = "ships" | "proposals";
 
@@ -75,6 +76,7 @@ function Separator() {
 }
 
 export default function ArtistStudio() {
+  const t = useT();
   const params = useLocalSearchParams<{ tab?: StudioTab }>();
   const [tab, setTab] = useState<StudioTab>(params.tab === "proposals" ? "proposals" : "ships");
   const [query, setQuery] = useState("");
@@ -181,7 +183,7 @@ export default function ArtistStudio() {
             onPress={() => setFilterOpen(true)}
             className={`h-[45px] w-12 items-center justify-center rounded-xl border ${filterActive ? "border-navy bg-navy" : "border-line bg-card"}`}
             accessibilityRole="button"
-            accessibilityLabel={filterActive ? "필터 적용됨" : "필터"}
+            accessibilityLabel={t(filterActive ? "필터 적용됨" : "필터")}
           >
             <FilterIcon width={22} height={22} color={filterActive ? "#FFFFFF" : colors.ink} />
             {filterActive && (
@@ -190,7 +192,9 @@ export default function ArtistStudio() {
           </Pressable>
         </View>
         <View className="h-11 flex-row items-center justify-between px-5">
-          <Text className="font-bold text-[13px] text-sub">전체 {totalCount}개</Text>
+          <Text className="font-bold text-[13px] text-sub">
+            {t("전체 {{n}}개", { n: totalCount })}
+          </Text>
           <SortMenu value={sort} labels={STUDIO_SORT_LABEL} onChange={setSort} bold />
         </View>
         {filterActive && (
@@ -287,7 +291,7 @@ export default function ArtistStudio() {
           }}
           ListEmptyComponent={
             <Text className="mt-16 text-center text-[14px] text-sub">
-              {PROPOSAL_BOX_LABEL[boxStatus]}이 비어 있어요
+              {t("{{label}}이 비어 있어요", { label: t(PROPOSAL_BOX_LABEL[boxStatus]) })}
             </Text>
           }
         />

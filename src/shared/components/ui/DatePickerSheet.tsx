@@ -120,7 +120,7 @@ export default function DatePickerSheet({
         })}
       </View>
       <Button
-        label="선택"
+        label={t("선택", { context: "action" })}
         className="mt-4"
         disabled={!draft}
         onPress={() => {

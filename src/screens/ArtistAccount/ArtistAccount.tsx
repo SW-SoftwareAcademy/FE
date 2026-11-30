@@ -16,8 +16,10 @@ import { TabContent } from "@/screens/ArtistProfile/ArtistProfile";
 import Text from "@/shared/components/ui/Text";
 import { TAB_BAR_HEIGHT } from "@/shared/constants/layout";
 import { colors } from "@/shared/theme/colors";
+import { useT } from "@/shared/i18n";
 
 export default function ArtistAccount() {
+  const t = useT();
   const { profile, owner } = useOwnerProfile();
   const readIds = useArtistAccountStore((state) => state.readNotificationIds);
   const { tickets } = useMyTickets();
@@ -34,7 +36,7 @@ export default function ArtistAccount() {
           onPress={() => setModeOpen(true)}
           className="flex-row items-center gap-1.5"
           accessibilityRole="button"
-          accessibilityLabel="모드 전환"
+          accessibilityLabel={t("모드 전환")}
         >
           <Text className="font-bold text-[18px]">{owner?.name ?? ""}</Text>
           <Text className="font-medium text-[13px] text-navy">작가 모드</Text>
@@ -44,7 +46,7 @@ export default function ArtistAccount() {
           <Pressable
             onPress={() => router.push("/artist/notifications")}
             hitSlop={6}
-            accessibilityLabel="알림"
+            accessibilityLabel={t("알림")}
           >
             <Bell size={24} color={colors.ink} />
             {hasUnread && <View className="absolute right-0 top-0 h-2 w-2 rounded-full bg-terra" />}
@@ -52,7 +54,7 @@ export default function ArtistAccount() {
           <Pressable
             onPress={() => router.push("/artist/menu")}
             hitSlop={6}
-            accessibilityLabel="메뉴"
+            accessibilityLabel={t("메뉴")}
           >
             <Menu size={24} color={colors.ink} />
           </Pressable>
@@ -70,7 +72,7 @@ export default function ArtistAccount() {
             onFollowed={() => {}}
             onPressProposal={() => {}}
             onPressChannel={() => router.push("/artist/channel")}
-            channelLabel={`연락 채널 · ${owner.channelUrl}`}
+            channelLabel={t("연락 채널 · {{url}}", { url: owner.channelUrl })}
             actions={
               <View className="mt-4 flex-row gap-2">
                 <Pressable
@@ -84,7 +86,7 @@ export default function ArtistAccount() {
                   onPress={() => router.push("/artist/post/new")}
                   className="h-11 flex-1 flex-row items-center justify-center gap-1 rounded-[10px] bg-navy"
                   accessibilityRole="button"
-                  accessibilityLabel="게시물 올리기"
+                  accessibilityLabel={t("게시물 올리기")}
                 >
                   <Plus size={18} color="#FFFFFF" />
                   <Text className="font-bold text-[15px] text-white">게시물</Text>

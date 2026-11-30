@@ -7,8 +7,10 @@ import { getApiErrorMessage } from "@/shared/api/apiError";
 import BackHeader from "@/shared/components/layout/BackHeader";
 import Text from "@/shared/components/ui/Text";
 import { colors } from "@/shared/theme/colors";
+import { useT } from "@/shared/i18n";
 
 export default function ArtistShipPassengers() {
+  const t = useT();
   const { shipId } = useLocalSearchParams<{ shipId: string }>();
   const {
     passengers,
@@ -29,7 +31,7 @@ export default function ArtistShipPassengers() {
 
   return (
     <SafeAreaView edges={["top"]} className="flex-1 bg-paper">
-      <BackHeader title={`탑승자 ${totalCount}명`} />
+      <BackHeader title={t("탑승자 {{n}}명", { n: totalCount })} />
       <FlatList
         data={passengers}
         keyExtractor={(item) => item.id}

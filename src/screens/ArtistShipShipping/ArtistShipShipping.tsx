@@ -18,6 +18,7 @@ import { COUNTRY_LABEL } from "@/shared/constants/country";
 import { copyText } from "@/shared/lib/copyText";
 import { useToastStore } from "@/shared/stores/toastStore";
 import { colors } from "@/shared/theme/colors";
+import { useT } from "@/shared/i18n";
 
 const CARRIERS = ["우체국 EMS", "DHL", "FedEx", "UPS", "CJ대한통운 국제특송"];
 
@@ -26,6 +27,7 @@ const EMPTY: Shipment = { carrier: "", tracking: "", link: "", shipped: false };
 const isFilled = (shipment: Shipment) => Boolean(shipment.carrier && shipment.tracking.trim());
 
 export default function ArtistShipShipping() {
+  const t = useT();
   const { shipId } = useLocalSearchParams<{ shipId: string }>();
   const { data: ship } = useManagedShip(shipId);
   const shipping = useShipCountry(shipId);
@@ -60,7 +62,9 @@ export default function ArtistShipShipping() {
     else if (outcome === "failed") showToast("복사하지 못했어요");
   };
 
-  const countriesLabel = ship.countries.map((country) => COUNTRY_LABEL[country.code]).join(" · ");
+  const countriesLabel = ship.countries
+    .map((country) => t(COUNTRY_LABEL[country.code]))
+    .join(" · ");
 
   return (
     <SafeAreaView edges={["top", "bottom"]} className="flex-1 bg-paper">
@@ -73,16 +77,24 @@ export default function ArtistShipShipping() {
           image={ship.image}
           status={ship.status}
           title={ship.title}
-          sub={`₩${ship.price.toLocaleString("ko-KR")} · ${ship.paidQuantity}개 · ${countriesLabel}`}
+          sub={t("{{price}} · {{n}}개 · {{countries}}", {
+            price: `₩${ship.price.toLocaleString("ko-KR")}`,
+            n: ship.paidQuantity,
+            countries: countriesLabel,
+          })}
         />
         {ship.countries.map((country) => {
           const shipment = shipmentOf(country.code);
-          const label = COUNTRY_LABEL[country.code];
+          const label = t(COUNTRY_LABEL[country.code]);
           return (
             <View key={country.code} className="mt-8">
               <View className="flex-row items-center justify-between">
                 <Text className="font-bold text-[16px]">
-                  {label} 배 · {country.shipPeople}명 · {country.shipQuantity}개
+                  {t("{{country}} 배 · {{people}}명 · {{n}}개", {
+                    country: label,
+                    people: country.shipPeople,
+                    n: country.shipQuantity,
+                  })}
                 </Text>
                 <Text
                   className={`text-[13px] ${shipment.shipped || isFilled(shipment) ? "font-medium text-navy" : "text-sub"}`}
@@ -90,7 +102,9 @@ export default function ArtistShipShipping() {
                   {shipment.shipped ? "발송 완료" : isFilled(shipment) ? "입력 완료" : "입력 전"}
                 </Text>
               </View>
-              <Text className="mt-1 text-[12px] text-sub">받는 곳 · {country.receiver}</Text>
+              <Text className="mt-1 text-[12px] text-sub">
+                {t("받는 곳 · {{receiver}}", { receiver: country.receiver })}
+              </Text>
               {country.receiverAddress ? (
                 <View className="mt-1.5 flex-row items-start gap-2 rounded-xl bg-tint px-3.5 py-2.5">
                   <Text className="flex-1 text-[13px] leading-[19px]" selectable>
@@ -101,7 +115,7 @@ export default function ArtistShipShipping() {
                     hitSlop={8}
                     className="flex-row items-center gap-1 pt-0.5"
                     accessibilityRole="button"
-                    accessibilityLabel={`${label} 물류센터 주소 복사`}
+                    accessibilityLabel={t("{{country}} 물류센터 주소 복사", { country: label })}
                   >
                     <Copy size={14} color={colors.navy} />
                     <Text className="font-medium text-[12px] text-navy">복사</Text>
@@ -126,7 +140,7 @@ export default function ArtistShipShipping() {
                       onPress={() => setCarrierFor(country.code)}
                       className="h-12 w-[128px] flex-row items-center justify-between rounded-xl border border-line bg-card px-3"
                       accessibilityRole="button"
-                      accessibilityLabel={`${label} 택배사 고르기`}
+                      accessibilityLabel={t("{{country}} 택배사 고르기", { country: label })}
                     >
                       <Text
                         className={`text-[14px] ${shipment.carrier ? "text-ink" : "text-sub"}`}
@@ -141,7 +155,7 @@ export default function ArtistShipShipping() {
                       onChangeText={(tracking) => setDraft(country.code, { tracking })}
                       placeholder="송장 번호"
                       className="flex-1"
-                      accessibilityLabel={`${label} 송장 번호`}
+                      accessibilityLabel={t("{{country}} 송장 번호", { country: label })}
                     />
                   </View>
                   <FormInput
@@ -149,7 +163,7 @@ export default function ArtistShipShipping() {
                     onChangeText={(link) => setDraft(country.code, { link })}
                     placeholder="배송 조회 링크 (선택)"
                     className="mt-2"
-                    accessibilityLabel={`${label} 배송 조회 링크`}
+                    accessibilityLabel={t("{{country}} 배송 조회 링크", { country: label })}
                   />
                 </>
               )}
@@ -164,7 +178,7 @@ export default function ArtistShipShipping() {
       {next && (
         <View className="px-5 pb-3 pt-2">
           <Button
-            label={`${COUNTRY_LABEL[next.code]} 배 발송 완료 처리`}
+            label={t("{{country}} 배 발송 완료 처리", { country: t(COUNTRY_LABEL[next.code]) })}
             disabled={!isFilled(shipmentOf(next.code)) || !ship.canShip || shipping.isPending}
             onPress={() => setConfirmFor(next.code)}
           />
@@ -192,8 +206,15 @@ export default function ArtistShipShipping() {
 
       <ConfirmDialog
         visible={confirmFor !== null}
-        title={confirmFor ? `${COUNTRY_LABEL[confirmFor]} 배를 발송 완료로 바꿀까요` : ""}
-        description={`탑승자 ${confirmCountry?.shipPeople ?? 0}명에게 발송 알림과 배송 조회 링크가 가요\n바꾼 뒤에는 되돌릴 수 없어요`}
+        title={
+          confirmFor
+            ? t("{{country}} 배를 발송 완료로 바꿀까요", { country: t(COUNTRY_LABEL[confirmFor]) })
+            : ""
+        }
+        description={t(
+          "탑승자 {{n}}명에게 발송 알림과 배송 조회 링크가 가요\n바꾼 뒤에는 되돌릴 수 없어요",
+          { n: confirmCountry?.shipPeople ?? 0 },
+        )}
         confirmLabel={shipping.isPending ? "처리 중…" : "발송 완료"}
         onCancel={() => setConfirmFor(null)}
         onConfirm={async () => {
@@ -204,7 +225,9 @@ export default function ArtistShipShipping() {
             showToast(
               allDone
                 ? "모든 나라 배를 보냈어요 · 발송 완료로 바뀌었어요"
-                : `${COUNTRY_LABEL[confirmFor]} 배 탑승자에게 발송 알림을 보냈어요`,
+                : t("{{country}} 배 탑승자에게 발송 알림을 보냈어요", {
+                    country: t(COUNTRY_LABEL[confirmFor]),
+                  }),
             );
           } catch (error) {
             showToast(getApiErrorMessage(error, "발송 처리를 하지 못했어요"));

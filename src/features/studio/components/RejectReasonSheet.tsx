@@ -5,6 +5,7 @@ import type { RejectReason } from "@/features/studio/types";
 import BottomSheet from "@/shared/components/ui/BottomSheet";
 import Button from "@/shared/components/ui/Button";
 import Text from "@/shared/components/ui/Text";
+import { useT } from "@/shared/i18n";
 
 interface RejectReasonSheetProps {
   visible: boolean;
@@ -13,6 +14,7 @@ interface RejectReasonSheetProps {
 }
 
 export default function RejectReasonSheet({ visible, onClose, onConfirm }: RejectReasonSheetProps) {
+  const t = useT();
   const [reason, setReason] = useState<RejectReason | undefined>();
 
   return (
@@ -40,7 +42,9 @@ export default function RejectReasonSheet({ visible, onClose, onConfirm }: Rejec
           );
         })}
       </View>
-      <Text className="mt-3 text-[12px] text-sub">팬에게는 {"'이번엔 어려워요'"}로만 보여요</Text>
+      <Text className="mt-3 text-[12px] text-sub">
+        {t("팬에게는 '이번엔 어려워요'로만 보여요")}
+      </Text>
       <Button
         label="반려하기"
         className="mt-4"

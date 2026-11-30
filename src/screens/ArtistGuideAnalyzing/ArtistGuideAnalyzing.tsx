@@ -19,6 +19,7 @@ import Text from "@/shared/components/ui/Text";
 import { COUNTRY_LABEL } from "@/shared/constants/country";
 import { useToastStore } from "@/shared/stores/toastStore";
 import { colors } from "@/shared/theme/colors";
+import { useT } from "@/shared/i18n";
 
 const editPlan = (planId: string) =>
   router.replace({ pathname: "/artist/plan/new", params: { planId } });
@@ -64,7 +65,8 @@ function FailedView({ analysis }: { analysis: GuideAnalysis }) {
 
 // 분석 중 (K4): 진행률 숫자 없이 안내만. 화면을 닫아도 목록에서 이어 볼 수 있다
 function WaitingView({ analysis }: { analysis?: GuideAnalysis }) {
-  const countries = analysis?.draft.countries.map((code) => COUNTRY_LABEL[code]).join("·") ?? "";
+  const t = useT();
+  const countries = analysis?.draft.countries.map((code) => t(COUNTRY_LABEL[code])).join("·") ?? "";
 
   return (
     <SafeAreaView edges={["top", "bottom"]} className="flex-1 bg-paper">
@@ -73,7 +75,9 @@ function WaitingView({ analysis }: { analysis?: GuideAnalysis }) {
         <LatticeDoor scale={3.33} />
         <Text className="mt-10 font-medium text-[18px]">비책을 준비하고 있어요</Text>
         <Text className="mt-1.5 text-center text-[14px] leading-[21px] text-sub">
-          {`입력 자료를 확인하고\n${countries ? `${countries} ` : ""}비책을 쓰는 중이에요`}
+          {countries
+            ? t("입력 자료를 확인하고\n{{countries}} 비책을 쓰는 중이에요", { countries })
+            : t("입력 자료를 확인하고\n비책을 쓰는 중이에요")}
         </Text>
       </View>
       <View className="flex-row items-center justify-center gap-1.5 px-5 pb-6">

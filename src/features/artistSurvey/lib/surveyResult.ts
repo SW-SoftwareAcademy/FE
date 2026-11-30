@@ -6,6 +6,7 @@ import {
 import type { ArtistSurvey, SurveyCountryResponse } from "@/features/artistSurvey/types";
 import { getCurrentPrice } from "@/features/survey/lib/tier";
 import { toDateKey } from "@/shared/components/ui/DatePickerSheet";
+import { tr } from "@/shared/i18n";
 
 export const sumResponses = (responses: SurveyCountryResponse[]) =>
   responses.reduce(
@@ -37,7 +38,7 @@ export const openableSummary = (survey: ArtistSurvey) => {
   const { quantity } = sumResponses(openable);
   const amount = quantity * getCurrentPrice(survey.tiers, quantity);
   return {
-    countries: openable.map((item) => SURVEY_COUNTRY_LABEL[item.country]).join("·"),
+    countries: openable.map((item) => tr(SURVEY_COUNTRY_LABEL[item.country])).join("·"),
     countryCodes: openable.map((item) => item.country),
     quantity,
     amount,

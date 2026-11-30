@@ -14,6 +14,7 @@ import { FormInput } from "@/shared/components/ui/FormSection";
 import Text from "@/shared/components/ui/Text";
 import { useToastStore } from "@/shared/stores/toastStore";
 import { colors } from "@/shared/theme/colors";
+import { useT } from "@/shared/i18n";
 
 interface BankDraft {
   name: string;
@@ -25,6 +26,7 @@ interface BankDraft {
 const ACCOUNT_NUMBER = /^\d{8,20}$/;
 
 function PayoutForm({ payout }: { payout: PayoutAccounts }) {
+  const t = useT();
   const save = useSavePayoutAccount();
   const showToast = useToastStore((state) => state.show);
   const [draft, setDraft] = useState<BankDraft>({
@@ -76,7 +78,10 @@ function PayoutForm({ payout }: { payout: PayoutAccounts }) {
           </Text>
           {payout.bank && (
             <Text className="mt-2 text-[13px]">
-              지금 등록된 계좌 · {payout.bank.name} {payout.bank.masked}
+              {t("지금 등록된 계좌 · {{name}} {{masked}}", {
+                name: payout.bank.name,
+                masked: payout.bank.masked,
+              })}
             </Text>
           )}
           <View className="mt-3 gap-2">
@@ -84,20 +89,20 @@ function PayoutForm({ payout }: { payout: PayoutAccounts }) {
               value={draft.name}
               onChangeText={(name) => setBank({ name })}
               placeholder="은행"
-              accessibilityLabel="은행"
+              accessibilityLabel={t("은행")}
             />
             <FormInput
               value={draft.accountNumber}
               onChangeText={(value) => setBank({ accountNumber: value.replace(/\D/g, "") })}
               placeholder="계좌번호 (숫자만)"
               numeric
-              accessibilityLabel="계좌번호"
+              accessibilityLabel={t("계좌번호")}
             />
             <FormInput
               value={draft.holder}
               onChangeText={(holder) => setBank({ holder })}
               placeholder="예금주"
-              accessibilityLabel="예금주"
+              accessibilityLabel={t("예금주")}
             />
           </View>
         </View>

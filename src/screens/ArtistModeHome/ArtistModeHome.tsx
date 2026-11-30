@@ -13,12 +13,17 @@ import MainHeader from "@/shared/components/layout/MainHeader";
 import Skeleton from "@/shared/components/ui/Skeleton";
 import Text from "@/shared/components/ui/Text";
 import { TAB_BAR_HEIGHT } from "@/shared/constants/layout";
+import { tr, useT } from "@/shared/i18n";
 
 const WEEKDAYS = ["일요일", "월요일", "화요일", "수요일", "목요일", "금요일", "토요일"];
 
 const todayLabel = () => {
   const now = new Date();
-  return `${now.getMonth() + 1}월 ${now.getDate()}일 ${WEEKDAYS[now.getDay()]}`;
+  return tr("{{month}}월 {{day}}일 {{weekday}}", {
+    month: now.getMonth() + 1,
+    day: now.getDate(),
+    weekday: tr(WEEKDAYS[now.getDay()]),
+  });
 };
 
 function EmptyHome({
@@ -60,6 +65,7 @@ function HomeSkeleton() {
 }
 
 export default function ArtistModeHome() {
+  const t = useT();
   const { data, isPending, isError, error, refetch } = useArtistHomeQuery();
   const unreadCount = useUnreadNotificationCount();
   const newProposals = useNewProposalSummary();
@@ -130,7 +136,7 @@ export default function ArtistModeHome() {
               Icon={TodoShipIcon}
               tone="navy"
               tag="발송 차례"
-              title={`${shipping.countryLabel} 배를 보낼 차례예요`}
+              title={t("{{country}} 배를 보낼 차례예요", { country: t(shipping.countryLabel) })}
               description={shipping.title}
               onPress={() => router.push(`/artist/ship/${shipping.id}/shipping`)}
             />
@@ -140,7 +146,7 @@ export default function ArtistModeHome() {
               Icon={TodoProposalIcon}
               tone="terra"
               tag="새 제안"
-              title={`새 제안 ${proposals.count}건`}
+              title={t("새 제안 {{n}}건", { n: proposals.count })}
               description={proposals.breakdown}
               onPress={() => router.push("/artist/studio?tab=proposals")}
             />
