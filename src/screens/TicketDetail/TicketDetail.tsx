@@ -6,7 +6,8 @@ import { Linking, Pressable, ScrollView, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import OtherShipsRow from "@/features/coproduction/components/OtherShipsRow";
 import PaySheet from "@/features/coproduction/components/PaySheet";
-import { toApproxUsd } from "@/features/coproduction/lib/boardingEstimate";
+import useApproxWon from "@/shared/hooks/useApproxWon";
+import { withApprox } from "@/shared/lib/approxWon";
 import { BOAT_IMAGES } from "@/features/coproduction/lib/boatSprites";
 import {
   findPaymentMethod,
@@ -217,6 +218,7 @@ function PaymentProgress({ ticket }: { ticket: Ticket }) {
 
 function PaymentBreakdown({ ticket }: { ticket: Ticket }) {
   const t = useT();
+  const approx = useApproxWon();
   const estimate = ticket.amounts;
   const COUNTRY = t(ticketCountryLabel(ticket));
   if (!estimate) return null;
@@ -246,10 +248,7 @@ function PaymentBreakdown({ ticket }: { ticket: Ticket }) {
       <View className="flex-row justify-between">
         <Text className="text-[14px]">합계</Text>
         <Text className="font-bold text-[14px]">
-          {formatWon(estimate.total)} ·{" "}
-          {estimate.totalUsd
-            ? t("약 {{text}}", { text: `$${estimate.totalUsd}` })
-            : toApproxUsd(estimate.total)}
+          {withApprox(formatWon(estimate.total), approx(estimate.total, estimate.totalUsd))}
         </Text>
       </View>
     </View>

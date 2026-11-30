@@ -4,7 +4,8 @@ import { Pressable, ScrollView, View } from "react-native";
 import BoatScene from "@/features/coproduction/components/BoatScene";
 import OtherShipsRow from "@/features/coproduction/components/OtherShipsRow";
 import { BOAT_SEAT_COUNT } from "@/features/coproduction/constants";
-import { toApproxUsd } from "@/features/coproduction/lib/boardingEstimate";
+import useApproxWon from "@/shared/hooks/useApproxWon";
+import { withApprox } from "@/shared/lib/approxWon";
 import { amountProgress } from "@/features/coproduction/lib/status";
 import type { CoproductionDetail } from "@/features/coproduction/types";
 import { useFollowStore } from "@/features/follow/store/followStore";
@@ -14,7 +15,8 @@ import { formatWon } from "@/shared/lib/currency";
 import { useToastStore } from "@/shared/stores/toastStore";
 import { useT } from "@/shared/i18n";
 
-const showWalletToast = () => useToastStore.getState().show("지갑 화면은 준비 중이에요");
+// 돌려받은 금액은 지갑 거래 기록에서 확인한다
+const openWallet = () => router.push("/wallet");
 
 function BottomButton({ label, onPress }: { label: string; onPress: () => void }) {
   return (
@@ -48,7 +50,7 @@ function RemovedBody({ item }: { item: CoproductionDetail }) {
         </Text>
         {hasRefund(item) && refunded && (
           <Pressable
-            onPress={showWalletToast}
+            onPress={openWallet}
             className="mt-14 w-full items-center rounded-xl bg-card px-4 py-4"
           >
             <Text className="font-bold text-[15px]">결제한 금액은 자동으로 돌려드렸어요</Text>
@@ -71,6 +73,7 @@ function RemovedBody({ item }: { item: CoproductionDetail }) {
 
 function FailedBody({ item }: { item: CoproductionDetail }) {
   const t = useT();
+  const approx = useApproxWon();
   const followingIds = useFollowStore((state) => state.followingIds);
   const toggleFollow = useFollowStore((state) => state.toggleFollow);
   const unpaid = item.closed === "unpaid";
@@ -124,19 +127,15 @@ function FailedBody({ item }: { item: CoproductionDetail }) {
             <CircleCheck size={22} color="#FFFFFF" fill="#C9A23A" />
             <View className="flex-1">
               <Text className="font-bold text-[15px] leading-[22px]">
-                {t("결제한 금액 {{amount}}({{usd}})은", {
-                  amount: formatWon(refundAmount),
-                  usd: toApproxUsd(refundAmount),
+                {t("결제한 금액 {{amount}}은", {
+                  amount: withApprox(formatWon(refundAmount), approx(refundAmount)),
                 })}
                 {/* 실제 환불이 끝나기 전에는 '돌려드렸어요'라고 하지 않는다 */}
                 {"\n"}
                 {refunded ? "자동으로 돌려드렸어요" : "돌려드리고 있어요 · 끝나면 알려드려요"}
               </Text>
               {refunded && (
-                <Pressable
-                  onPress={showWalletToast}
-                  className="mt-1 flex-row items-center self-end"
-                >
+                <Pressable onPress={openWallet} className="mt-1 flex-row items-center self-end">
                   <Text className="text-[13px] text-navy">지갑에서 확인</Text>
                   <ChevronRight size={14} color="#3F4A7C" />
                 </Pressable>

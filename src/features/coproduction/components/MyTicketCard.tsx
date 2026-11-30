@@ -1,6 +1,7 @@
 import { Check } from "lucide-react-native";
 import { View } from "react-native";
-import { toApproxUsd } from "@/features/coproduction/lib/boardingEstimate";
+import useApproxWon from "@/shared/hooks/useApproxWon";
+import { withApprox } from "@/shared/lib/approxWon";
 import Text from "@/shared/components/ui/Text";
 import { formatWon } from "@/shared/lib/currency";
 import { useT } from "@/shared/i18n";
@@ -16,6 +17,7 @@ export const formatShortDate = (iso: string) =>
 
 export default function MyTicketCard({ boardingNumber, amount, badge }: MyTicketCardProps) {
   const t = useT();
+  const approx = useApproxWon();
   return (
     <View className="rounded-2xl border-[1.5px] border-navy bg-card px-4 py-4">
       <View className="flex-row items-center justify-between">
@@ -27,7 +29,7 @@ export default function MyTicketCard({ boardingNumber, amount, badge }: MyTicket
       <View className="mt-3 flex-row items-center gap-4">
         <Text className="text-[13px] text-sub">결제 금액</Text>
         <Text className="font-bold text-[15px]">
-          {formatWon(amount)} · {toApproxUsd(amount)}
+          {withApprox(formatWon(amount), approx(amount))}
         </Text>
       </View>
       <View className="mt-3 flex-row">

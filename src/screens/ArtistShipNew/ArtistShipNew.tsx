@@ -8,7 +8,7 @@ import type { GoodsType } from "@/features/artist/types";
 import { onlyDigits, withComma } from "@/features/artistSurvey/lib/surveyForm";
 import useArtistSurvey from "@/features/artistSurvey/hooks/useArtistSurvey";
 import type { ArtistSurvey } from "@/features/artistSurvey/types";
-import { toApproxUsd } from "@/features/coproduction/lib/boardingEstimate";
+import useApproxWon from "@/shared/hooks/useApproxWon";
 import { toRegisterPlan } from "@/features/guide/lib/toRegisterPlan";
 import { fetchGuideAnalysis, useGuideAnalysis } from "@/features/guide/hooks/useGuideApi";
 import type { GuideAnalysis, GuideListEntry } from "@/features/guide/types";
@@ -96,6 +96,7 @@ export default function ArtistShipNew() {
 
 function ShipNewForm({ survey, plan }: { survey?: ArtistSurvey; plan?: GuideAnalysis }) {
   const t = useT();
+  const approx = useApproxWon("USD");
   const registerShip = useRegisterShip();
   const showToast = useToastStore((state) => state.show);
   const setPreviewDraft = useShipPreviewStore((state) => state.setDraft);
@@ -182,9 +183,9 @@ function ShipNewForm({ survey, plan }: { survey?: ArtistSurvey; plan?: GuideAnal
     }
   };
 
-  const priceUsd = Number(draft.price) ? toApproxUsd(Number(draft.price)) : "USD 자동";
+  const priceUsd = Number(draft.price) ? (approx(Number(draft.price)) ?? "USD 자동") : "USD 자동";
   const targetUsd = Number(draft.targetAmount)
-    ? toApproxUsd(Number(draft.targetAmount))
+    ? (approx(Number(draft.targetAmount)) ?? "USD 자동")
     : "USD 자동";
 
   return (

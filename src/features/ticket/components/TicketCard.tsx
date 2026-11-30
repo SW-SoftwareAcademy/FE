@@ -1,7 +1,8 @@
 import { Image } from "expo-image";
 import { ChevronRight } from "lucide-react-native";
 import { Linking, Pressable, StyleSheet, View } from "react-native";
-import { toApproxUsd } from "@/features/coproduction/lib/boardingEstimate";
+import useApproxWon from "@/shared/hooks/useApproxWon";
+import { withApprox } from "@/shared/lib/approxWon";
 import TicketStamp from "@/features/ticket/components/TicketStamp";
 import type { Ticket, TicketStatus } from "@/features/ticket/types";
 import Text from "@/shared/components/ui/Text";
@@ -92,6 +93,7 @@ interface TicketCardProps {
 
 export default function TicketCard({ ticket, onPress }: TicketCardProps) {
   const t = useT();
+  const approx = useApproxWon();
   const { item, status, meta } = ticket;
   const past = PAST_STATUSES.includes(status);
   const waiting = status === "waiting" || status === "waitEnded";
@@ -143,7 +145,7 @@ export default function TicketCard({ ticket, onPress }: TicketCardProps) {
         {refund !== undefined && (
           <View className="mt-2 self-end rounded-md bg-[#E4EEE6] px-2 py-1">
             <Text className="font-medium text-[12px] text-[#4F7A5A]">
-              {t("{{won}} · {{usd}} 환불", { won: formatWon(refund), usd: toApproxUsd(refund) })}
+              {t("{{won}} 환불", { won: withApprox(formatWon(refund), approx(refund)) })}
             </Text>
           </View>
         )}

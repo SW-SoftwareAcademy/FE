@@ -5,7 +5,6 @@ import { Pressable, ScrollView, StyleSheet, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import useAddresses from "@/features/address/hooks/useAddresses";
 import { buyerName } from "@/features/address/lib/address";
-import { toApproxUsd } from "@/features/coproduction/lib/boardingEstimate";
 import useCardCheckout, {
   type CardCheckout,
   type CheckoutResult,
@@ -25,6 +24,8 @@ import Text from "@/shared/components/ui/Text";
 import { useT } from "@/shared/i18n";
 import { COUNTRY_LABEL, type CountryCode } from "@/shared/constants/country";
 import { formatWon } from "@/shared/lib/currency";
+import useApproxWon from "@/shared/hooks/useApproxWon";
+import { withApprox } from "@/shared/lib/approxWon";
 import { approxDisplay } from "@/shared/lib/priceDisplay";
 import { paymentConfig } from "@/shared/lib/payment";
 import { useToastStore } from "@/shared/stores/toastStore";
@@ -84,6 +85,7 @@ function CheckoutBody({
   payment: TicketPaymentDetails;
 }) {
   const t = useT();
+  const approx = useApproxWon();
   const { start, finish, isPending } = useCardCheckout(participationId);
   const { data: me } = useGetMe({ query: { staleTime: STALE_TIME.long } });
   const { data: addresses } = useAddresses();
@@ -201,12 +203,11 @@ function CheckoutBody({
         <View className="my-5 h-px bg-line" />
         <Row
           label="합계"
-          value={`${formatWon(amounts?.totalAmount ?? 0)} · ${
+          value={withApprox(
+            formatWon(amounts?.totalAmount ?? 0),
             approxDisplay(payment.displayAmounts?.totalAmount) ??
-            (amounts?.totalAmountUsd
-              ? t("약 {{text}}", { text: `$${amounts.totalAmountUsd}` })
-              : toApproxUsd(amounts?.totalAmount ?? 0))
-          }`}
+              approx(amounts?.totalAmount ?? 0, amounts?.totalAmountUsd),
+          )}
           bold
         />
         {charge && (

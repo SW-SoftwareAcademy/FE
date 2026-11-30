@@ -4,7 +4,7 @@ import { router } from "expo-router";
 import { Pressable, View } from "react-native";
 import QuantityStepper from "@/features/coproduction/components/QuantityStepper";
 import useBoardingQuote from "@/features/coproduction/hooks/useBoardingQuote";
-import { estimateBoarding, toApproxUsd } from "@/features/coproduction/lib/boardingEstimate";
+import { estimateBoarding } from "@/features/coproduction/lib/boardingEstimate";
 import { usePaymentMethodStore } from "@/features/coproduction/store/paymentMethodStore";
 import type {
   CoproductionDetail,
@@ -19,6 +19,7 @@ import { useNotificationStore } from "@/shared/stores/notificationStore";
 import { colors } from "@/shared/theme/colors";
 import useMyCountry from "@/shared/hooks/useMyCountry";
 import { useT } from "@/shared/i18n";
+import useApproxWon from "@/shared/hooks/useApproxWon";
 
 export interface BoardingInput {
   quantity: number;
@@ -148,6 +149,7 @@ export default function BoardingSheet({
   onConfirm,
 }: BoardingSheetProps) {
   const t = useT();
+  const approx = useApproxWon();
   const isWaitlist = mode === "waitlist";
   const title = isWaitlist ? "대기 탑승하기" : "탑승하기";
   const [quantity, setQuantity] = useState(0);
@@ -257,12 +259,11 @@ export default function BoardingSheet({
               {hasQuantity ? (
                 <View className="items-end">
                   <Text className="font-bold text-[22px]">{formatWon(amounts.total)}</Text>
-                  <Text className="text-[12px] text-sub">
-                    {quote?.approxTotal ??
-                      (quote?.totalUsd !== undefined
-                        ? t("약 {{text}}", { text: `$${quote.totalUsd}` })
-                        : toApproxUsd(amounts.total))}
-                  </Text>
+                  {(quote?.approxTotal ?? approx(amounts.total, quote?.totalUsd)) && (
+                    <Text className="text-[12px] text-sub">
+                      {quote?.approxTotal ?? approx(amounts.total, quote?.totalUsd)}
+                    </Text>
+                  )}
                 </View>
               ) : (
                 <Text className="text-[14px] text-sub">수량을 골라 주세요</Text>
