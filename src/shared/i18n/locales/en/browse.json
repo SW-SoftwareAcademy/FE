@@ -418,5 +418,7 @@
   "수요조사를 불러오지 못했어요": "Couldn't load the survey",
   "수요조사를 찾을 수 없어요": "Couldn't find this survey",
   "나라별 응답": "Responses by country",
-  "예상 사양": "Expected specs"
+  "예상 사양": "Expected specs",
+  "이미 발송된 굿즈는 환불되지 않아요": "Goods that already shipped aren't refunded",
+  "환불은 아직 발송 전인 나라에만 돌려드려요": "Refunds go only to countries that haven't shipped yet"
 }
