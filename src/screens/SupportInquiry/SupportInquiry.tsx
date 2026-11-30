@@ -21,6 +21,7 @@ import { getApiErrorMessage } from "@/shared/api/apiError";
 import BackHeader from "@/shared/components/layout/BackHeader";
 import Chip from "@/shared/components/ui/Chip";
 import Text from "@/shared/components/ui/Text";
+import { useT } from "@/shared/i18n";
 import { useSessionStore } from "@/shared/stores/sessionStore";
 import { useToastStore } from "@/shared/stores/toastStore";
 import { colors, fonts } from "@/shared/theme/colors";
@@ -96,6 +97,7 @@ function ChatRow({ entry }: { entry: ChatEntry }) {
 }
 
 function Composer() {
+  const t = useT();
   const isArtist = useSessionStore((state) => state.user?.artistReview === "approved");
   const { send, sending } = useSendInquiry();
   const [category, setCategory] = useState<InquiryCategory>();
@@ -136,12 +138,12 @@ function Composer() {
         <TextInput
           value={text}
           onChangeText={(value) => setText(value.slice(0, INQUIRY_CONTENT_MAX))}
-          placeholder={category ? "문의 내용을 입력해 주세요" : "먼저 문의 종류를 골라 주세요"}
+          placeholder={t(category ? "문의 내용을 입력해 주세요" : "먼저 문의 종류를 골라 주세요")}
           placeholderTextColor="#A8A8A8"
           multiline
           className="max-h-[120px] min-h-[40px] flex-1 rounded-[20px] border border-line bg-card px-4 py-2.5 text-[15px] text-ink"
           style={{ fontFamily: fonts.regular }}
-          accessibilityLabel="문의 내용"
+          accessibilityLabel={t("문의 내용")}
         />
         <Pressable
           onPress={submit}
@@ -150,7 +152,7 @@ function Composer() {
             ready ? "bg-navy" : "bg-line"
           }`}
           accessibilityRole="button"
-          accessibilityLabel="문의 보내기"
+          accessibilityLabel={t("문의 보내기")}
         >
           {sending ? (
             <ActivityIndicator size="small" color="#FFFFFF" />

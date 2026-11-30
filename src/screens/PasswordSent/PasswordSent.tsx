@@ -7,9 +7,11 @@ import { RESEND_SECONDS } from "@/features/auth/constants";
 import useCountdown from "@/features/auth/hooks/useCountdown";
 import BackHeader from "@/shared/components/layout/BackHeader";
 import Text from "@/shared/components/ui/Text";
+import { useT } from "@/shared/i18n";
 import { useToastStore } from "@/shared/stores/toastStore";
 
 export default function PasswordSent() {
+  const t = useT();
   const { email = "" } = useLocalSearchParams<{ email?: string }>();
   const { seconds, restart } = useCountdown(RESEND_SECONDS);
 
@@ -19,7 +21,7 @@ export default function PasswordSent() {
       <View className="flex-1 items-center justify-center px-5 pb-20">
         <Text className="font-bold text-[20px]">메일을 보냈어요</Text>
         <Text className="mt-3 text-center text-[14px] leading-[22px] text-sub">
-          {email} 으로 보낸 링크에서{"\n"}새 비밀번호를 설정해 주세요
+          {t("{{email}} 으로 보낸 링크에서\n새 비밀번호를 설정해 주세요", { email })}
         </Text>
         <Pressable
           onPress={async () => {
@@ -29,7 +31,7 @@ export default function PasswordSent() {
                 .getState()
                 .show(
                   result.reason === "limited" && result.retryAfterSeconds
-                    ? `${result.retryAfterSeconds}초 뒤에 다시 보낼 수 있어요`
+                    ? t("{{n}}초 뒤에 다시 보낼 수 있어요", { n: result.retryAfterSeconds })
                     : (result.reason === "rejected" && result.message) ||
                         "연결이 불안정해요. 잠시 후 다시 시도해 주세요",
                 );
@@ -43,7 +45,7 @@ export default function PasswordSent() {
           className="mt-8"
         >
           <Text className={`font-medium text-[14px] underline ${seconds > 0 ? "text-sub" : ""}`}>
-            메일 다시 보내기{seconds > 0 ? ` (${seconds}초)` : ""}
+            {seconds > 0 ? t("메일 다시 보내기 ({{n}}초)", { n: seconds }) : "메일 다시 보내기"}
           </Text>
         </Pressable>
       </View>

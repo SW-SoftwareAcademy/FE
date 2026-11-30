@@ -6,6 +6,7 @@ import Checkbox from "@/shared/components/ui/Checkbox";
 import BottomSheet from "@/shared/components/ui/BottomSheet";
 import Button from "@/shared/components/ui/Button";
 import Text from "@/shared/components/ui/Text";
+import { useT } from "@/shared/i18n";
 import { colors } from "@/shared/theme/colors";
 
 interface TermsAgreementProps {
@@ -29,6 +30,7 @@ export default function TermsAgreement({
   title = "약관에 동의해 주세요",
   description = "필수 항목에 모두 동의하면 가입할 수 있어요",
 }: TermsAgreementProps) {
+  const t = useT();
   const [viewing, setViewing] = useState<SignupTerm | null>(null);
   const allAgreed = terms.length > 0 && terms.every(({ key }) => agreed.includes(key));
   const toggle = (key: string) =>
@@ -81,7 +83,11 @@ export default function TermsAgreement({
         {viewing && (
           <View>
             <View className="flex-row items-center">
-              <Pressable onPress={() => setViewing(null)} hitSlop={8} accessibilityLabel="닫기">
+              <Pressable
+                onPress={() => setViewing(null)}
+                hitSlop={8}
+                accessibilityLabel={t("닫기")}
+              >
                 <X size={22} color={colors.ink} />
               </Pressable>
               <Text className="flex-1 pr-[22px] text-center font-bold text-[16px]">

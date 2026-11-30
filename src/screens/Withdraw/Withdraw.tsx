@@ -18,6 +18,7 @@ import Chip from "@/shared/components/ui/Chip";
 import ConfirmDialog from "@/shared/components/ui/ConfirmDialog";
 import QueryErrorView from "@/shared/components/ui/QueryErrorView";
 import Text from "@/shared/components/ui/Text";
+import { tr, useT } from "@/shared/i18n";
 import { useToastStore } from "@/shared/stores/toastStore";
 import { colors, fonts } from "@/shared/theme/colors";
 
@@ -51,12 +52,20 @@ const toBlockerRows = (blockers: Blockers = {}) => {
     const count = Number(blockers[blocker.key] ?? 0);
     if (count === 0) return [];
     return [
-      { label: blocker.label, value: blocker.hint ? `${count}장 · ${blocker.hint}` : `${count}장` },
+      {
+        label: blocker.label,
+        value: blocker.hint
+          ? tr("{{n}}장 · {{hint}}", { n: count, hint: tr(blocker.hint) })
+          : tr("{{n}}장", { n: count }),
+      },
     ];
   });
   const walletBalance = Number(blockers.walletBalanceUsdc ?? 0);
   if (walletBalance > 0) {
-    rows.push({ label: "지갑 잔액", value: `${formatUsdc(walletBalance)} · 출금 후 탈퇴` });
+    rows.push({
+      label: "지갑 잔액",
+      value: tr("{{amount}} · 출금 후 탈퇴", { amount: formatUsdc(walletBalance) }),
+    });
   }
 
   return rows;
@@ -95,6 +104,7 @@ function Blocked({ rows }: { rows: { label: string; value: string }[] }) {
 }
 
 function WithdrawForm() {
+  const t = useT();
   const [reason, setReason] = useState<MemberWithdrawalRequestReason>();
   const [memo, setMemo] = useState("");
   const [agreed, setAgreed] = useState(false);
@@ -145,7 +155,7 @@ function WithdrawForm() {
           value={memo}
           onChangeText={(text) => setMemo(text.slice(0, MEMO_MAX))}
           multiline
-          placeholder="더 하고 싶은 말이 있다면 적어 주세요"
+          placeholder={t("더 하고 싶은 말이 있다면 적어 주세요")}
           placeholderTextColor="#A29A83"
           className="mt-5 min-h-[56px] rounded-xl border border-line bg-card px-4 py-3.5 text-[14px] text-ink"
           style={{ fontFamily: fonts.regular, textAlignVertical: "top" }}

@@ -14,6 +14,7 @@ import useGoogleSignIn from "@/features/auth/hooks/useGoogleSignIn";
 import { isEmail } from "@/features/auth/lib/validators";
 import ConfirmDialog from "@/shared/components/ui/ConfirmDialog";
 import Text from "@/shared/components/ui/Text";
+import { useT } from "@/shared/i18n";
 import { useToastStore } from "@/shared/stores/toastStore";
 import { colors } from "@/shared/theme/colors";
 
@@ -26,6 +27,7 @@ function TextLink({ label, onPress }: { label: string; onPress: () => void }) {
 }
 
 export default function Login() {
+  const t = useT();
   const params = useLocalSearchParams<{ email?: string; back?: string }>();
   const [email, setEmail] = useState(params.email ?? "");
   const [password, setPassword] = useState("");
@@ -76,7 +78,7 @@ export default function Login() {
     <SafeAreaView edges={["top", "bottom"]} className="flex-1 bg-paper">
       <View className="h-14 flex-row items-center justify-between px-4">
         {canGoBack ? (
-          <Pressable onPress={() => router.back()} hitSlop={8} accessibilityLabel="뒤로 가기">
+          <Pressable onPress={() => router.back()} hitSlop={8} accessibilityLabel={t("뒤로 가기")}>
             <ChevronLeft size={26} color={colors.ink} />
           </Pressable>
         ) : (
@@ -162,7 +164,10 @@ export default function Login() {
       <ConfirmDialog
         visible={lockMinutes !== undefined}
         title="로그인을 잠시 멈췄어요"
-        description={`${LOGIN_LOCK_COUNT}회 연속으로 맞지 않아\n${lockMinutes ?? LOGIN_LOCK_MINUTES}분 뒤에 다시 시도할 수 있어요`}
+        description={t("{{n}}회 연속으로 맞지 않아\n{{minutes}}분 뒤에 다시 시도할 수 있어요", {
+          n: LOGIN_LOCK_COUNT,
+          minutes: lockMinutes ?? LOGIN_LOCK_MINUTES,
+        })}
         cancelLabel="닫기"
         confirmLabel="비밀번호 찾기"
         onCancel={() => setLockMinutes(undefined)}

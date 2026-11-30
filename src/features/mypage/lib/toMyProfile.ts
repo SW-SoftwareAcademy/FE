@@ -5,6 +5,7 @@ import { CURRENCIES, LANGUAGES } from "@/features/settings/constants";
 import type { MemberMeResponse } from "@/shared/api/generated/model";
 import { parseServerDate } from "@/shared/api/serverDate";
 import { COUNTRY_LABEL, type CountryCode } from "@/shared/constants/country";
+import { tr } from "@/shared/i18n";
 
 // REVOKED(승인 취소)는 세션(toSessionUser)과 같이 반려로 보고 다시 신청하게 한다
 const APPLY_STATUS: Record<string, ArtistApplyStatus> = {
@@ -29,7 +30,9 @@ export const countryLabel = (code?: string) =>
 
 const joinedLabel = (value?: string) => {
   const date = parseServerDate(value);
-  return date ? `${date.getFullYear()}년 ${date.getMonth() + 1}월 가입` : "";
+  return date
+    ? tr("{{year}}년 {{month}}월 가입", { year: date.getFullYear(), month: date.getMonth() + 1 })
+    : "";
 };
 
 // 신청 배너는 최근 작가 신청(artistApplication)으로 만든다 · 팬은 artistStatus 가 null 일 수 있다

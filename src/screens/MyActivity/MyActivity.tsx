@@ -15,6 +15,7 @@ import BackHeader from "@/shared/components/layout/BackHeader";
 import TopTabs from "@/shared/components/layout/TopTabs";
 import QueryErrorView from "@/shared/components/ui/QueryErrorView";
 import Text from "@/shared/components/ui/Text";
+import { useT } from "@/shared/i18n";
 import { colors } from "@/shared/theme/colors";
 
 type TabKey = "responses" | "proposals";
@@ -109,12 +110,13 @@ function ListFooter({ loading }: { loading: boolean }) {
 }
 
 export default function MyActivity() {
+  const t = useT();
   const { tab: tabParam } = useLocalSearchParams<{ tab?: string }>();
   const [tab, setTab] = useState<TabKey>(tabParam === "proposals" ? "proposals" : "responses");
   const { proposals, responses } = useMyActivity();
   const tabs = [
-    { key: "responses", label: `응답 ${responses.data?.total ?? 0}` },
-    { key: "proposals", label: `제안 ${proposals.data?.total ?? 0}` },
+    { key: "responses", label: t("응답 {{n}}", { n: responses.data?.total ?? 0 }) },
+    { key: "proposals", label: t("제안 {{n}}", { n: proposals.data?.total ?? 0 }) },
   ] as const;
   const current = tab === "responses" ? responses : proposals;
 
@@ -147,9 +149,15 @@ export default function MyActivity() {
           ListFooterComponent={<ListFooter loading={responses.isFetchingNextPage} />}
           renderItem={({ item: response }) => (
             <ActivityItem
-              meta={`${response.artistName} 작가 · ${response.kindLabel}`}
+              meta={t("{{name}} 작가 · {{kind}}", {
+                name: response.artistName,
+                kind: t(response.kindLabel),
+              })}
               date={response.respondedAt}
-              title={`${response.title} · 내 응답 ${response.quantity}개`}
+              title={t("{{title}} · 내 응답 {{n}}개", {
+                title: response.title,
+                n: response.quantity,
+              })}
               status={RESPONSE_STATUS[response.status]}
               action={responseAction(response)}
             />
@@ -166,12 +174,17 @@ export default function MyActivity() {
           ListFooterComponent={<ListFooter loading={proposals.isFetchingNextPage} />}
           renderItem={({ item: proposal }) => (
             <ActivityItem
-              meta={`${proposal.artistName} 작가님께 · ${proposal.goodsLabel}`}
+              meta={t("{{name}} 작가님께 · {{goods}}", {
+                name: proposal.artistName,
+                goods: t(proposal.goodsLabel),
+              })}
               date={proposal.sentAt}
               title={proposal.title}
               status={PROPOSAL_STATUS[proposal.status]}
               action={proposalAction(proposal)}
-              note={proposal.reply ? `작가 답변 · ${proposal.reply}` : undefined}
+              note={
+                proposal.reply ? t("작가 답변 · {{reply}}", { reply: proposal.reply }) : undefined
+              }
             />
           )}
         />

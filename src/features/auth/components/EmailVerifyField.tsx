@@ -7,6 +7,7 @@ import { CODE_LENGTH, CODE_MAX_TRIES, CODE_SECONDS } from "@/features/auth/const
 import useCountdown from "@/features/auth/hooks/useCountdown";
 import { formatTimer, isEmail } from "@/features/auth/lib/validators";
 import Text from "@/shared/components/ui/Text";
+import { tr, useT } from "@/shared/i18n";
 import { useToastStore } from "@/shared/stores/toastStore";
 
 // 서버가 같은 이메일은 60초에 한 번만 보낸다 (AUTH429_02)
@@ -15,7 +16,7 @@ const RESEND_AFTER = 60;
 // 발송 제한 안내: 짧으면 남은 초, 길면 하루 한도(10회)에 걸린 것
 const limitMessage = (retryAfterSeconds?: number) =>
   retryAfterSeconds !== undefined && retryAfterSeconds <= RESEND_AFTER
-    ? `${retryAfterSeconds}초 뒤에 다시 보낼 수 있어요`
+    ? tr("{{n}}초 뒤에 다시 보낼 수 있어요", { n: retryAfterSeconds })
     : "오늘은 인증 메일을 더 보낼 수 없어요. 내일 다시 시도해 주세요";
 const showError = (message?: string) =>
   useToastStore.getState().show(message || "연결이 불안정해요. 잠시 후 다시 시도해 주세요");
@@ -33,6 +34,7 @@ export default function EmailVerifyField({
   onChange,
   onVerified,
 }: EmailVerifyFieldProps) {
+  const t = useT();
   const [sentTo, setSentTo] = useState<string>();
   const [code, setCode] = useState("");
   const [tries, setTries] = useState(0);
@@ -95,8 +97,11 @@ export default function EmailVerifyField({
     setTries(nextTries);
     setCodeError(
       nextTries >= CODE_MAX_TRIES
-        ? `${CODE_MAX_TRIES}번 틀렸어요. 재전송으로 새 인증번호를 받아 주세요`
-        : `인증번호가 맞지 않아요 (${nextTries}/${CODE_MAX_TRIES})`,
+        ? t("{{n}}번 틀렸어요. 재전송으로 새 인증번호를 받아 주세요", { n: CODE_MAX_TRIES })
+        : t("인증번호가 맞지 않아요 ({{tries}}/{{max}})", {
+            tries: nextTries,
+            max: CODE_MAX_TRIES,
+          }),
     );
   };
 
@@ -126,7 +131,7 @@ export default function EmailVerifyField({
     ) : emailError === "format" ? (
       "이메일 형식이 맞지 않아요"
     ) : sentTo ? (
-      `${sentTo}으로 인증번호를 보냈어요`
+      t("{{email}}으로 인증번호를 보냈어요", { email: sentTo })
     ) : undefined;
 
   return (
@@ -160,7 +165,7 @@ export default function EmailVerifyField({
               setCodeError(undefined);
               setCode(text.replace(/\D/g, "").slice(0, CODE_LENGTH));
             }}
-            placeholder={`${CODE_LENGTH}자리 숫자`}
+            placeholder={t("{{n}}자리 숫자", { n: CODE_LENGTH })}
             keyboardType="number-pad"
             status={codeError || expired ? "error" : undefined}
             right={

@@ -85,7 +85,7 @@ export default function AuthInput({
             <Pressable
               onPress={() => setVisible((prev) => !prev)}
               hitSlop={8}
-              accessibilityLabel={visible ? "비밀번호 숨기기" : "비밀번호 보기"}
+              accessibilityLabel={t(visible ? "비밀번호 숨기기" : "비밀번호 보기")}
             >
               {visible ? (
                 <Eye size={20} color={colors.sub} />

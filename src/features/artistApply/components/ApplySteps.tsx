@@ -11,6 +11,7 @@ import { checkName } from "@/shared/api/generated/auth/auth";
 import { uploadRuleError } from "@/shared/api/upload";
 import RadioCard from "@/shared/components/ui/RadioCard";
 import Text from "@/shared/components/ui/Text";
+import { tr, useT } from "@/shared/i18n";
 import { useToastStore } from "@/shared/stores/toastStore";
 import { colors, fonts } from "@/shared/theme/colors";
 
@@ -24,7 +25,7 @@ const NAME_PATTERN = /^[가-힣A-Za-z0-9]+( [가-힣A-Za-z0-9]+)*$/;
 
 export const artistNameError = (name: string) => {
   if (name.length < NAME_MIN || name.length > NAME_MAX) {
-    return `활동명은 ${NAME_MIN}~${NAME_MAX}자로 써 주세요`;
+    return tr("활동명은 {{min}}~{{max}}자로 써 주세요", { min: NAME_MIN, max: NAME_MAX });
   }
   if (!NAME_PATTERN.test(name)) return "한글·영문·숫자와 단어 사이 공백 하나만 쓸 수 있어요";
   return undefined;
@@ -77,6 +78,7 @@ export function StepBasic({
   onChangeName: (name: string) => void;
   onChecked: (name: string) => void;
 }) {
+  const t = useT();
   const email = useMyProfileQuery().data?.email ?? "";
   const [checking, setChecking] = useState(false);
   const [error, setError] = useState<string>();
@@ -122,7 +124,7 @@ export function StepBasic({
               setError(undefined);
               onChangeName(text.slice(0, NAME_MAX));
             }}
-            placeholder="팬들에게 보일 이름"
+            placeholder={t("팬들에게 보일 이름")}
             placeholderTextColor={PLACEHOLDER}
             className="flex-1 text-[16px] text-ink"
             style={inputStyle}
@@ -185,11 +187,12 @@ export function StepPortfolio({
   value: PortfolioValue;
   onChange: (value: PortfolioValue) => void;
 }) {
+  const t = useT();
   const remaining = FILE_MAX - value.files.length;
 
   const pickFiles = async () => {
     if (remaining <= 0) {
-      useToastStore.getState().show(`파일은 ${FILE_MAX}개까지 올릴 수 있어요`);
+      useToastStore.getState().show(t("파일은 {{n}}개까지 올릴 수 있어요", { n: FILE_MAX }));
       return;
     }
     const result = await DocumentPicker.getDocumentAsync({
@@ -225,7 +228,7 @@ export function StepPortfolio({
         onChangeText={(sns) => onChange({ ...value, sns })}
         autoCapitalize="none"
         keyboardType="url"
-        placeholder="instagram.com/내계정"
+        placeholder={t("instagram.com/내계정")}
         placeholderTextColor={PLACEHOLDER}
         className={`mt-2.5 h-[52px] rounded-xl border bg-card px-4 text-[16px] text-ink ${
           value.sns ? "border-navy" : "border-line"
@@ -238,7 +241,7 @@ export function StepPortfolio({
         onChangeText={(portfolioUrl) => onChange({ ...value, portfolioUrl })}
         autoCapitalize="none"
         keyboardType="url"
-        placeholder="노션·비핸스·개인 사이트 주소"
+        placeholder={t("노션·비핸스·개인 사이트 주소")}
         placeholderTextColor={PLACEHOLDER}
         className={`mt-2.5 h-[52px] rounded-xl border bg-card px-4 text-[16px] text-ink ${
           value.portfolioUrl ? "border-navy" : "border-line"
@@ -247,7 +250,7 @@ export function StepPortfolio({
       />
       <Text className="mt-6 font-bold text-[14px]">포트폴리오 파일</Text>
       <Text className="mt-1 text-[12px] text-sub">
-        JPG·PNG·PDF · 파일당 50MB 이하 · 최대 {FILE_MAX}개
+        {t("JPG·PNG·PDF · 파일당 50MB 이하 · 최대 {{n}}개", { n: FILE_MAX })}
       </Text>
       <View className="mt-2.5 gap-2.5">
         {value.files.map((file) => (
@@ -274,7 +277,7 @@ export function StepPortfolio({
                 onChange({ ...value, files: value.files.filter((item) => item.uri !== file.uri) })
               }
               hitSlop={8}
-              accessibilityLabel={`${file.name} 빼기`}
+              accessibilityLabel={t("{{name}} 빼기", { name: file.name })}
             >
               <X size={18} color={colors.sub} />
             </Pressable>

@@ -12,17 +12,19 @@ import BottomSheet from "@/shared/components/ui/BottomSheet";
 import Button from "@/shared/components/ui/Button";
 import QueryErrorView from "@/shared/components/ui/QueryErrorView";
 import Text from "@/shared/components/ui/Text";
+import { useT } from "@/shared/i18n";
 import { useSessionStore } from "@/shared/stores/sessionStore";
 import { colors } from "@/shared/theme/colors";
 
 // 약관 본문 보기 (회원가입 약관 보기 시트와 같은 모양, 동의 대신 닫기)
 function TermSheet({ term, onClose }: { term: PolicyTerm | null; onClose: () => void }) {
+  const t = useT();
   return (
     <BottomSheet visible={term !== null} onClose={onClose}>
       {term && (
         <View>
           <View className="flex-row items-center">
-            <Pressable onPress={onClose} hitSlop={8} accessibilityLabel="닫기">
+            <Pressable onPress={onClose} hitSlop={8} accessibilityLabel={t("닫기")}>
               <X size={22} color={colors.ink} />
             </Pressable>
             <Text className="flex-1 pr-[22px] text-center font-bold text-[16px]">{term.title}</Text>

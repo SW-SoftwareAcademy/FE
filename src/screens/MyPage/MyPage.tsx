@@ -27,6 +27,7 @@ import ConfirmDialog from "@/shared/components/ui/ConfirmDialog";
 import QueryErrorView from "@/shared/components/ui/QueryErrorView";
 import Skeleton from "@/shared/components/ui/Skeleton";
 import Text from "@/shared/components/ui/Text";
+import { useT } from "@/shared/i18n";
 import { resolveFileUrl } from "@/shared/api/fileUrl";
 import { TAB_BAR_HEIGHT } from "@/shared/constants/layout";
 import { useSessionStore } from "@/shared/stores/sessionStore";
@@ -62,6 +63,7 @@ function GuestBody() {
 }
 
 function MyPageBody({ profile }: { profile: MyProfile }) {
+  const t = useT();
   const [logoutVisible, setLogoutVisible] = useState(false);
   const [walletOpen, setWalletOpen] = useState(false);
   const wallet = usePaymentMethodStore((state) =>
@@ -103,7 +105,10 @@ function MyPageBody({ profile }: { profile: MyProfile }) {
         <View className="flex-1">
           <Text className="font-bold text-[18px]">{profile.nickname}</Text>
           <Text className="mt-1 text-[12px] text-sub">
-            팬 · {country} · {profile.joinedLabel}
+            {t("팬 · {{country}} · {{joined}}", {
+              country: t(country),
+              joined: profile.joinedLabel,
+            })}
           </Text>
         </View>
         <Pressable
@@ -161,12 +166,12 @@ function MyPageBody({ profile }: { profile: MyProfile }) {
         <MenuSection title="내 활동">
           <MenuRow
             label="팔로우한 작가"
-            value={`${followCount}명`}
+            value={t("{{n}}명", { n: followCount })}
             onPress={() => router.push("/following")}
           />
           <MenuRow
             label="내 제안·응답"
-            value={`${profile.proposalCount + profile.surveyResponseCount}건`}
+            value={t("{{n}}건", { n: profile.proposalCount + profile.surveyResponseCount })}
             onPress={() => router.push("/my-activity")}
           />
         </MenuSection>
@@ -175,7 +180,7 @@ function MyPageBody({ profile }: { profile: MyProfile }) {
           <MenuRow label="알림 설정" onPress={() => router.push("/settings/notifications")} />
           <MenuRow
             label="국가 · 언어 · 통화"
-            value={`${country} · ${LANGUAGE_LABEL[language]} · ${currency}`}
+            value={`${t(country)} · ${LANGUAGE_LABEL[language]} · ${currency}`}
             onPress={() => router.push("/settings/region")}
           />
           <MenuRow
@@ -192,7 +197,7 @@ function MyPageBody({ profile }: { profile: MyProfile }) {
           <MenuSection title="모드 전환">
             <MenuRow
               label="작가 모드 전환"
-              value={`${artist.artistName} · 할 일 ${artist.todoCount}`}
+              value={t("{{name}} · 할 일 {{n}}", { name: artist.artistName, n: artist.todoCount })}
               onPress={() => router.push("/artist/switching")}
             />
           </MenuSection>
@@ -202,7 +207,9 @@ function MyPageBody({ profile }: { profile: MyProfile }) {
           <MenuRow label="회원 탈퇴" muted onPress={() => router.push("/withdraw")} />
         </MenuSection>
         <View className="h-2 bg-[#F5F3EE]" />
-        <Text className="pt-8 text-center text-[12px] text-sub">앱 버전 {APP_VERSION}</Text>
+        <Text className="pt-8 text-center text-[12px] text-sub">
+          {t("앱 버전 {{version}}", { version: APP_VERSION })}
+        </Text>
       </View>
 
       <WalletCreateSheet visible={walletOpen} onClose={() => setWalletOpen(false)} />
