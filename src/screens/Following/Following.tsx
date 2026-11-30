@@ -19,12 +19,14 @@ import Text from "@/shared/components/ui/Text";
 import VerifiedBadge from "@/shared/components/ui/VerifiedBadge";
 import { useToastStore } from "@/shared/stores/toastStore";
 import { colors } from "@/shared/theme/colors";
+import { useT } from "@/shared/i18n";
 
 // 팔로잉 수는 내 정보 요약에도 나와서 함께 다시 불러온다
 const refreshFollowings = () => invalidateApi("/api/v1/members/me");
 
 function FollowingRow({ artist }: { artist: FollowingArtist }) {
   const [alertOn, setAlertOn] = useState(artist.alertOn);
+  const t = useT();
   const showToast = useToastStore((state) => state.show);
   const updateAlert = useUpdateFollowNotifications();
   const unfollow = useUnfollowArtist({ mutation: { onSuccess: refreshFollowings } });
@@ -39,7 +41,9 @@ function FollowingRow({ artist }: { artist: FollowingArtist }) {
       { artistId, data: { newProject: next, productionUpdate: next } },
       {
         onSuccess: () =>
-          showToast(next ? `${name} 작가 소식을 알려드릴게요` : `${name} 작가 알림을 껐어요`),
+          showToast(
+            t(next ? "{{name}} 작가 소식을 알려드릴게요" : "{{name}} 작가 알림을 껐어요", { name }),
+          ),
         onError: (error) => {
           setAlertOn(!next);
           showToast(getApiErrorMessage(error, "알림 설정을 바꾸지 못했어요"));
@@ -53,7 +57,7 @@ function FollowingRow({ artist }: { artist: FollowingArtist }) {
       { artistId },
       {
         onSuccess: () =>
-          showToast(`${name} 작가 팔로우를 취소했어요`, {
+          showToast(t("{{name}} 작가 팔로우를 취소했어요", { name }), {
             label: "되돌리기",
             onPress: () => follow.mutate({ artistId }),
           }),
@@ -81,7 +85,7 @@ function FollowingRow({ artist }: { artist: FollowingArtist }) {
         </View>
         <Text className="mt-0.5 text-[12px] text-sub">
           {artist.activeShipCount > 0
-            ? `진행 중인 배 ${artist.activeShipCount}척`
+            ? t("진행 중인 배 {{count}}척", { count: artist.activeShipCount })
             : "다음 배를 준비 중이에요"}
         </Text>
       </View>
@@ -89,7 +93,7 @@ function FollowingRow({ artist }: { artist: FollowingArtist }) {
         onPress={toggleAlert}
         disabled={updateAlert.isPending}
         hitSlop={8}
-        accessibilityLabel={alertOn ? "알림 끄기" : "알림 켜기"}
+        accessibilityLabel={t(alertOn ? "알림 끄기" : "알림 켜기")}
       >
         {alertOn ? (
           <Bell size={22} color={colors.navy} fill={colors.navy} />
@@ -135,11 +139,12 @@ export default function Following() {
     isFetchingNextPage,
     fetchNextPage,
   } = useMyFollowings();
+  const t = useT();
   const artists = data?.artists ?? [];
 
   return (
     <SafeAreaView edges={["top", "bottom"]} className="flex-1 bg-paper">
-      <BackHeader title={`팔로잉 작가 ${data?.total ?? 0}`} />
+      <BackHeader title={t("팔로잉 작가 {{count}}", { count: data?.total ?? 0 })} />
       {isPending ? (
         <ActivityIndicator className="pt-20" color={colors.sub} />
       ) : isError ? (

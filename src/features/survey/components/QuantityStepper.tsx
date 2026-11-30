@@ -2,6 +2,7 @@ import { Minus, Plus } from "lucide-react-native";
 import { Pressable, View } from "react-native";
 import Text from "@/shared/components/ui/Text";
 import { colors } from "@/shared/theme/colors";
+import { useT } from "@/shared/i18n";
 
 interface QuantityStepperProps {
   value: number;
@@ -21,11 +22,12 @@ function StepButton({
   label: string;
   children: React.ReactNode;
 }) {
+  const t = useT();
   return (
     <Pressable
       onPress={onPress}
       disabled={disabled}
-      accessibilityLabel={label}
+      accessibilityLabel={t(label)}
       className={`h-10 w-10 items-center justify-center rounded-full border border-line bg-card ${disabled ? "opacity-40" : ""}`}
     >
       {children}

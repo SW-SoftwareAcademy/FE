@@ -8,8 +8,10 @@ import { getCurrentPrice } from "@/features/survey/lib/tier";
 import type { Survey } from "@/features/survey/types";
 import Text from "@/shared/components/ui/Text";
 import { formatWon } from "@/shared/lib/currency";
+import { useT } from "@/shared/i18n";
 
 export default function SurveyCard({ survey }: { survey: Survey }) {
+  const t = useT();
   const { myQuantity, respondentCount, totalQuantity } = useSurveyTotals(survey);
   const openDetail = () =>
     router.push({ pathname: "/surveys/[surveyId]", params: { surveyId: survey.id } });
@@ -29,10 +31,12 @@ export default function SurveyCard({ survey }: { survey: Survey }) {
       <Text className="mt-1 text-[14px] leading-[21px]">{survey.description}</Text>
       <View className="mt-2 flex-row items-center justify-between">
         <Text className="font-medium text-[14px]">
-          {respondentCount}명이 {totalQuantity}개를 원해요
+          {t("{{people}}명이 {{n}}개를 원해요", { people: respondentCount, n: totalQuantity })}
         </Text>
         <Text className="font-medium text-[13px] text-navy">
-          지금 예상 단가 {formatWon(getCurrentPrice(survey.tiers, totalQuantity))}
+          {t("지금 예상 단가 {{price}}", {
+            price: formatWon(getCurrentPrice(survey.tiers, totalQuantity)),
+          })}
         </Text>
       </View>
       <View className="mt-2">

@@ -14,6 +14,7 @@ import Skeleton from "@/shared/components/ui/Skeleton";
 import Text from "@/shared/components/ui/Text";
 import { useToastStore } from "@/shared/stores/toastStore";
 import { colors } from "@/shared/theme/colors";
+import { useT } from "@/shared/i18n";
 
 const REASONS: { value: SubmitProjectReportReason; label: string }[] = [
   { value: "CHARACTER_THEFT", label: "다른 사람 캐릭터 도용 의심" },
@@ -42,6 +43,7 @@ export default function CoproductionReport() {
   const { data } = useCoproductionQuery(coproductionId);
   const [reason, setReason] = useState<SubmitProjectReportReason | null>(null);
   const [detail, setDetail] = useState("");
+  const t = useT();
   const report = useCreateReport();
   const canSubmit = reason !== null && !report.isPending;
 
@@ -98,7 +100,9 @@ export default function CoproductionReport() {
             />
             <View className="flex-1">
               <Text className="font-bold text-[15px]">{data.title}</Text>
-              <Text className="mt-0.5 text-[12px] text-sub">{data.artistName} 작가 · 공동제작</Text>
+              <Text className="mt-0.5 text-[12px] text-sub">
+                {t("{{name}} 작가 · 공동제작", { name: data.artistName })}
+              </Text>
             </View>
           </View>
         ) : (
@@ -134,7 +138,7 @@ export default function CoproductionReport() {
           onChangeText={setDetail}
           maxLength={DETAIL_MAX}
           multiline
-          placeholder="어떤 점이 문제인지 알려 주세요"
+          placeholder={t("어떤 점이 문제인지 알려 주세요")}
           placeholderTextColor={colors.muted}
           className="mt-3 min-h-[64px] rounded-xl border border-line bg-card px-3.5 py-3 font-regular text-[14px] text-ink"
           style={{ textAlignVertical: "top" }}

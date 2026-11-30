@@ -26,6 +26,7 @@ import { TAB_BAR_HEIGHT } from "@/shared/constants/layout";
 import { useToastStore } from "@/shared/stores/toastStore";
 import { colors } from "@/shared/theme/colors";
 import useMyCountry from "@/shared/hooks/useMyCountry";
+import { useT } from "@/shared/i18n";
 
 const searchEmptyRabbit = require("@/assets/images/main/explore/search-empty-rabbit.webp");
 
@@ -95,6 +96,7 @@ function SearchResult({ keyword }: { keyword: string }) {
   const suggested = useSuggestedArtistsQuery(3);
   const alert = useArtistAlertMutation(keyword);
   const showToast = useToastStore((state) => state.show);
+  const t = useT();
 
   if (isPending) {
     return (
@@ -143,7 +145,7 @@ function SearchResult({ keyword }: { keyword: string }) {
         />
         <Text className="mt-2 font-bold text-[22px]">아직 JOGAKBO에 없는 작가예요</Text>
         <Text className="mt-1 text-[13px] text-sub">
-          &apos;{keyword}&apos;님이 인증 작가로 들어오면 알려드릴게요
+          {t("'{{keyword}}'님이 인증 작가로 들어오면 알려드릴게요", { keyword })}
         </Text>
         <Button
           label={alertRequested ? "알림 신청했어요" : "들어오면 알림 받기"}
@@ -169,7 +171,7 @@ function SearchResult({ keyword }: { keyword: string }) {
         />
         <Text className="mt-3 text-[13px]">
           <Text className="font-bold text-[13px] text-coral">
-            {alertState?.waitingCount ?? 0}명
+            {t("{{n}}명", { n: alertState?.waitingCount ?? 0 })}
           </Text>
           이 이 작가를 기다리는 중
         </Text>

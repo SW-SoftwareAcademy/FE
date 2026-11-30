@@ -12,6 +12,7 @@ import Text from "@/shared/components/ui/Text";
 import { COUNTRY_LABEL } from "@/shared/constants/country";
 import { colors } from "@/shared/theme/colors";
 import useMyCountry from "@/shared/hooks/useMyCountry";
+import { useT } from "@/shared/i18n";
 
 const STAGE_ICON: Record<ProductionStatus, LucideIcon> = {
   paid: CreditCard,
@@ -27,6 +28,7 @@ export default function ProductionBody({
   item: CoproductionDetail;
   stage: ProductionStatus;
 }) {
+  const t = useT();
   const shipped = stage === "shipped";
   const myCountry = useMyCountry();
   const StageIcon = STAGE_ICON[stage];
@@ -44,7 +46,10 @@ export default function ProductionBody({
               <StageIcon size={14} color={colors.ink} />
               <Text className="font-bold text-[12px]">
                 {shipped
-                  ? `${PRODUCTION_LABEL.shipped} · ${COUNTRY_LABEL[myCountry]} 배`
+                  ? t("{{status}} · {{country}} 배", {
+                      status: t(PRODUCTION_LABEL.shipped),
+                      country: t(COUNTRY_LABEL[myCountry]),
+                    })
                   : PRODUCTION_LABEL[stage]}
               </Text>
             </View>
@@ -62,7 +67,7 @@ export default function ProductionBody({
             <MyTicketCard
               boardingNumber={item.boardingNumber}
               amount={payment.amount}
-              badge={`결제 완료 · ${formatShortDate(payment.paidAt)}`}
+              badge={t("결제 완료 · {{date}}", { date: formatShortDate(payment.paidAt) })}
             />
           </View>
         )}

@@ -4,8 +4,10 @@ import { Pressable, View } from "react-native";
 import RankBadge from "@/features/ranking/components/RankBadge";
 import type { CoproductionRankEntry } from "@/features/ranking/types";
 import Text from "@/shared/components/ui/Text";
+import { useT } from "@/shared/i18n";
 
 export default function CoproductionRankRow({ entry }: { entry: CoproductionRankEntry }) {
+  const t = useT();
   return (
     <Pressable
       onPress={() =>
@@ -30,8 +32,11 @@ export default function CoproductionRankRow({ entry }: { entry: CoproductionRank
         <Text className="font-bold text-[13px] text-navy">
           {entry.achievementRate !== undefined
             ? `${entry.achievementRate}%`
-            : `${entry.currentQuantity}/${entry.goalQuantity}개`}{" "}
-          · 마감 D-{entry.dDay}
+            : t("{{current}}/{{goal}}개", {
+                current: entry.currentQuantity,
+                goal: entry.goalQuantity,
+              })}{" "}
+          {t("· 마감 D-{{n}}", { n: entry.dDay })}
         </Text>
       </View>
     </Pressable>

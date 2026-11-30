@@ -4,6 +4,7 @@ import { Pressable, View } from "react-native";
 import usePostLike from "@/features/artistProfile/hooks/usePostLike";
 import Text from "@/shared/components/ui/Text";
 import { colors } from "@/shared/theme/colors";
+import { useT } from "@/shared/i18n";
 
 interface PostReactionsProps {
   likeCount: number;
@@ -19,6 +20,7 @@ export default function PostReactions({
   postId,
   liked = false,
 }: PostReactionsProps) {
+  const t = useT();
   const like = usePostLike(postId, { liked, likeCount });
   // 저장은 서버 API 가 없어 화면 안에서만 토글한다
   const [saved, setSaved] = useState(false);
@@ -29,7 +31,7 @@ export default function PostReactions({
         onPress={like.toggle}
         className="flex-row items-center gap-1.5"
         hitSlop={6}
-        accessibilityLabel={like.liked ? "좋아요 취소" : "좋아요"}
+        accessibilityLabel={t(like.liked ? "좋아요 취소" : "좋아요")}
       >
         <Heart
           size={22}
@@ -48,7 +50,7 @@ export default function PostReactions({
         onPress={() => setSaved((prev) => !prev)}
         className="ml-auto"
         hitSlop={6}
-        accessibilityLabel="저장"
+        accessibilityLabel={t("저장")}
       >
         <Bookmark size={22} color={colors.ink} fill={saved ? colors.ink : "transparent"} />
       </Pressable>

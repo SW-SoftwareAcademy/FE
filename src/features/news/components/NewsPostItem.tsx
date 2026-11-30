@@ -9,6 +9,7 @@ import Avatar from "@/shared/components/ui/Avatar";
 import Text from "@/shared/components/ui/Text";
 import { formatRelativeTime } from "@/shared/lib/format";
 import { colors } from "@/shared/theme/colors";
+import { useT } from "@/shared/i18n";
 
 function PostImages({
   images,
@@ -51,6 +52,7 @@ function PostImages({
 }
 
 export default function NewsPostItem({ post }: { post: NewsPost }) {
+  const t = useT();
   const like = usePostLike(post.id, { liked: post.liked ?? false, likeCount: post.likeCount });
 
   return (
@@ -75,7 +77,7 @@ export default function NewsPostItem({ post }: { post: NewsPost }) {
           onPress={like.toggle}
           className="flex-row items-center gap-1.5"
           hitSlop={6}
-          accessibilityLabel={like.liked ? "좋아요 취소" : "좋아요"}
+          accessibilityLabel={t(like.liked ? "좋아요 취소" : "좋아요")}
         >
           <Heart
             size={18}

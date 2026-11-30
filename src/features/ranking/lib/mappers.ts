@@ -16,6 +16,7 @@ import type {
 } from "@/shared/api/generated/model";
 import { COUNTRY_LABEL, type CountryCode } from "@/shared/constants/country";
 import { formatCount } from "@/shared/lib/format";
+import { tr } from "@/shared/i18n";
 
 export const RANKING_CRITERIA: Record<ArtistRankingType, GetArtistRankingsCriteria> = {
   followerGrowth: "FOLLOWER_GROWTH",
@@ -41,9 +42,9 @@ const toChange = (type?: string, value?: number): RankChange => {
 };
 
 const METRIC: Record<ArtistRankingType, (value: number) => string> = {
-  followerGrowth: (value) => `팔로워 +${formatCount(value)}`,
-  mostBoarded: (value) => `탑승 ${formatCount(value)}개`,
-  newcomer: (value) => `팔로워 +${formatCount(value)}`,
+  followerGrowth: (value) => tr("팔로워 +{{n}}", { n: formatCount(value) }),
+  mostBoarded: (value) => tr("탑승 {{n}}개", { n: formatCount(value) }),
+  newcomer: (value) => tr("팔로워 +{{n}}", { n: formatCount(value) }),
 };
 
 const toArtistEntry = (row: ArtistRank, type: ArtistRankingType) => ({
@@ -68,7 +69,7 @@ export const toArtistRanking = (data: Artists, type: ArtistRankingType): ArtistR
   return {
     requestedCountry: toCountry(data.requestedCountryCode),
     appliedCountry: toCountry(data.appliedCountryCode),
-    periodLabel: `${period}매주 월요일 갱신`,
+    periodLabel: tr("{{period}}매주 월요일 갱신", { period }),
     fallbackToAll: data.fallbackToAll ?? false,
     entries: (data.rankings ?? []).map((row) => toArtistEntry(row, type)),
   };

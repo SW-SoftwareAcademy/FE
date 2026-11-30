@@ -3,6 +3,7 @@ import { View } from "react-native";
 import { toApproxUsd } from "@/features/coproduction/lib/boardingEstimate";
 import Text from "@/shared/components/ui/Text";
 import { formatWon } from "@/shared/lib/currency";
+import { useT } from "@/shared/i18n";
 
 interface MyTicketCardProps {
   boardingNumber?: number;
@@ -14,11 +15,14 @@ export const formatShortDate = (iso: string) =>
   `${Number(iso.slice(5, 7))}.${Number(iso.slice(8, 10))}`;
 
 export default function MyTicketCard({ boardingNumber, amount, badge }: MyTicketCardProps) {
+  const t = useT();
   return (
     <View className="rounded-2xl border-[1.5px] border-navy bg-card px-4 py-4">
       <View className="flex-row items-center justify-between">
         <Text className="font-bold text-[16px]">내 뱃표</Text>
-        <Text className="font-bold text-[13px] text-navy">탑승 번호 No.{boardingNumber}</Text>
+        <Text className="font-bold text-[13px] text-navy">
+          {t("탑승 번호 No.{{n}}", { n: boardingNumber })}
+        </Text>
       </View>
       <View className="mt-3 flex-row items-center gap-4">
         <Text className="text-[13px] text-sub">결제 금액</Text>

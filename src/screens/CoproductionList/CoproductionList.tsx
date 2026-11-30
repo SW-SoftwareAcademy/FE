@@ -18,6 +18,7 @@ import SortMenu from "@/shared/components/ui/SortMenu";
 import Text from "@/shared/components/ui/Text";
 import { getApiErrorMessage } from "@/shared/api/apiError";
 import { TAB_BAR_HEIGHT } from "@/shared/constants/layout";
+import { useT } from "@/shared/i18n";
 
 const emptyMagpieBoat = require("@/assets/images/made/list/empty-magpie-boat.webp");
 
@@ -51,6 +52,7 @@ export default function CoproductionList() {
     fetchNextPage,
   } = useNaruterListQuery(filter);
   const unreadCount = useUnreadNotificationCount();
+  const t = useT();
 
   return (
     <SafeAreaView edges={["top"]} className="flex-1 bg-paper">
@@ -95,7 +97,7 @@ export default function CoproductionList() {
               title={
                 filter === "survey"
                   ? "지금 수요조사 중인 굿즈가 없어요"
-                  : `지금 ${EMPTY_FILTER_LABEL[filter]} 배가 없어요`
+                  : t(`지금 ${EMPTY_FILTER_LABEL[filter]} 배가 없어요`)
               }
               description={
                 filter === "survey"

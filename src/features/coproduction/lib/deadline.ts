@@ -1,4 +1,5 @@
 import { parseServerDate } from "@/shared/api/serverDate";
+import { tr } from "@/shared/i18n";
 
 const HOUR = 60 * 60 * 1000;
 const DAY = 24 * HOUR;
@@ -25,9 +26,9 @@ export const remainingLabel = (value?: string | null, now: Date = new Date()) =>
 
   const days = Math.floor(diff / DAY);
   const hours = Math.floor((diff % DAY) / HOUR);
-  if (days === 0) return `${Math.max(1, hours)}시간`;
+  if (days === 0) return tr("{{hours}}시간", { hours: Math.max(1, hours) });
 
-  return hours > 0 ? `${days}일 ${hours}시간` : `${days}일`;
+  return hours > 0 ? tr("{{days}}일 {{hours}}시간", { days, hours }) : tr("{{days}}일", { days });
 };
 
 const kstParts = (value?: string | null) => {
@@ -44,19 +45,25 @@ const pad = (value: number) => String(value).padStart(2, "0");
 // "1월"
 export const formatMonth = (value?: string | null) => {
   const parts = kstParts(value);
-  return parts ? `${parts.month}월` : "";
+  return parts ? tr("{{month}}월", { month: parts.month }) : "";
 };
 
 // "11월 22일"
 export const formatMonthDay = (value?: string | null) => {
   const parts = kstParts(value);
-  return parts ? `${parts.month}월 ${parts.day}일` : "";
+  return parts ? tr("{{month}}월 {{day}}일", { month: parts.month, day: parts.day }) : "";
 };
 
 // "2027년 1월 21일"
 export const formatFullDate = (value?: string | null) => {
   const parts = kstParts(value);
-  return parts ? `${parts.year}년 ${parts.month}월 ${parts.day}일` : "";
+  return parts
+    ? tr("{{year}}년 {{month}}월 {{day}}일", {
+        year: parts.year,
+        month: parts.month,
+        day: parts.day,
+      })
+    : "";
 };
 
 // "2026.11.16"

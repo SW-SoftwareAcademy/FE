@@ -6,8 +6,10 @@ import { getCurrentPrice } from "@/features/survey/lib/tier";
 import type { Survey } from "@/features/survey/types";
 import Text from "@/shared/components/ui/Text";
 import { formatWon } from "@/shared/lib/currency";
+import { useT } from "@/shared/i18n";
 
 export default function SurveyGridCard({ survey }: { survey: Survey }) {
+  const t = useT();
   const { respondentCount, totalQuantity } = useSurveyTotals(survey);
 
   return (
@@ -33,11 +35,11 @@ export default function SurveyGridCard({ survey }: { survey: Survey }) {
         {survey.title}
       </Text>
       <Text className="font-bold text-[14px]">
-        예상 {formatWon(getCurrentPrice(survey.tiers, totalQuantity))}
+        {t("예상 {{amount}}", { amount: formatWon(getCurrentPrice(survey.tiers, totalQuantity)) })}
       </Text>
       <View className="mt-2 flex-row justify-between">
         <Text className="font-bold text-[13px] text-navy">
-          {respondentCount}명 · {totalQuantity}개
+          {t("{{people}}명 · {{n}}개", { people: respondentCount, n: totalQuantity })}
         </Text>
         <Text className="text-[13px] text-sub">D-{survey.dDay}</Text>
       </View>

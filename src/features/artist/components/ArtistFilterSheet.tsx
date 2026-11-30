@@ -7,6 +7,7 @@ import BottomSheet from "@/shared/components/ui/BottomSheet";
 import Button from "@/shared/components/ui/Button";
 import Chip from "@/shared/components/ui/Chip";
 import Text from "@/shared/components/ui/Text";
+import { useT } from "@/shared/i18n";
 
 interface ArtistFilterSheetProps {
   visible: boolean;
@@ -24,6 +25,7 @@ export default function ArtistFilterSheet({
   onClose,
   onApply,
 }: ArtistFilterSheetProps) {
+  const t = useT();
   const [draft, setDraft] = useState<ArtistFilter>(value);
   const { data: count } = useArtistCountQuery(draft, visible);
 
@@ -84,7 +86,7 @@ export default function ArtistFilterSheet({
         </View>
       ))}
       <Button
-        label={count === undefined ? "작가 보기" : `작가 ${count}명 보기`}
+        label={count === undefined ? "작가 보기" : t("작가 {{count}}명 보기", { count })}
         className="mt-10"
         onPress={() => {
           onApply(draft);

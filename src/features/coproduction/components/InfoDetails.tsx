@@ -4,8 +4,10 @@ import type { CoproductionDetail } from "@/features/coproduction/types";
 import Text from "@/shared/components/ui/Text";
 import { formatWon } from "@/shared/lib/currency";
 import useMyCountry from "@/shared/hooks/useMyCountry";
+import { useT } from "@/shared/i18n";
 
 export function ShippingDetail({ item }: { item: CoproductionDetail }) {
+  const t = useT();
   const myCountry = useMyCountry();
   return (
     <View>
@@ -23,13 +25,19 @@ export function ShippingDetail({ item }: { item: CoproductionDetail }) {
                   {mine && <Text className="font-medium text-[12px] text-navy">현재 내 위치</Text>}
                 </View>
                 <Text className="font-bold text-[14px]">
-                  {country.peopleCount}명 · {country.quantity}개
+                  {t("{{people}}명 · {{n}}개", {
+                    people: country.peopleCount,
+                    n: country.quantity,
+                  })}
                 </Text>
               </View>
               <Text className="mt-1 text-[13px] text-sub">
-                개당 {formatWon(country.perUnitFee)}
+                {t("개당 {{fee}}", { fee: formatWon(country.perUnitFee) })}
                 {mine && myQuantity > 0
-                  ? ` · 내 몫(${myQuantity}개) ${formatWon(country.perUnitFee * myQuantity)}`
+                  ? t(" · 내 몫({{n}}개) {{amount}}", {
+                      n: myQuantity,
+                      amount: formatWon(country.perUnitFee * myQuantity),
+                    })
                   : country.note
                     ? ` · ${country.note}`
                     : ""}

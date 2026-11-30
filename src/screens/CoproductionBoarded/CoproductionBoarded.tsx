@@ -14,6 +14,7 @@ import Skeleton from "@/shared/components/ui/Skeleton";
 import Text from "@/shared/components/ui/Text";
 import { COUNTRY_LABEL, type CountryCode, MY_COUNTRY } from "@/shared/constants/country";
 import { shareMessage } from "@/shared/lib/share";
+import { useT } from "@/shared/i18n";
 
 interface ResultContent {
   title: string;
@@ -40,18 +41,20 @@ const getContent = (
   item: CoproductionDetail,
   result: BoardingResponse,
   isWaitlist: boolean,
+  t: ReturnType<typeof useT>,
 ): ResultContent => {
-  const countryLabel =
-    COUNTRY_LABEL[result.countryCode as CountryCode] ?? COUNTRY_LABEL[MY_COUNTRY];
+  const countryLabel = t(
+    COUNTRY_LABEL[result.countryCode as CountryCode] ?? COUNTRY_LABEL[MY_COUNTRY],
+  );
   const date = toDotDate(result.boardedAt) ?? "-";
   const estimatedTotal = result.estimatedAmount ?? 0;
 
   if (isWaitlist) {
     return {
-      title: `대기 ${result.waitingNumber}번이에요`,
-      badge: `대기 ${result.waitingNumber}`,
-      chip: `나 · 대기 ${result.waitingNumber}번`,
-      dateLabel: `대기일 ${date}`,
+      title: t("대기 {{n}}번이에요", { n: result.waitingNumber }),
+      badge: t("대기 {{n}}", { n: result.waitingNumber }),
+      chip: t("나 · 대기 {{n}}번", { n: result.waitingNumber }),
+      dateLabel: t("대기일 {{date}}", { date }),
       estimatedTotal,
       message: "자리가 나면 바로 알려드려요\n알림을 받으면 기한 안에 결제해 주세요",
     };
@@ -62,15 +65,15 @@ const getContent = (
     nextTier === undefined
       ? ""
       : nextTier > 0
-        ? `\n${nextTier}개만 더 모이면 묶음 배송비가 내려가요`
-        : `\n${countryLabel} 배가 가장 낮은 배송비 구간이에요`;
+        ? `\n${t("{{n}}개만 더 모이면 묶음 배송비가 내려가요", { n: nextTier })}`
+        : `\n${t("{{country}} 배가 가장 낮은 배송비 구간이에요", { country: countryLabel })}`;
 
   return {
     title: "탑승했어요",
     badge: `No.${result.boardingNumber}`,
-    dateLabel: `탑승일 ${date}`,
+    dateLabel: t("탑승일 {{date}}", { date }),
     estimatedTotal,
-    message: `${countryLabel} 배에 ${result.quantity ?? 0}개를 실었어요${tierMessage}`,
+    message: `${t("{{country}} 배에 {{n}}개를 실었어요", { country: countryLabel, n: result.quantity ?? 0 })}${tierMessage}`,
     mySeat: Math.max(0, getFilledSeats(item) - 1),
   };
 };
@@ -84,6 +87,7 @@ function ResultBody({
   result: BoardingResponse | undefined;
   isWaitlist: boolean;
 }) {
+  const t = useT();
   if (!result?.participationId) {
     return (
       <View className="flex-1 items-center justify-center">
@@ -94,9 +98,10 @@ function ResultBody({
     );
   }
 
-  const content = getContent(item, result, isWaitlist);
-  const countryLabel =
-    COUNTRY_LABEL[result.countryCode as CountryCode] ?? COUNTRY_LABEL[MY_COUNTRY];
+  const content = getContent(item, result, isWaitlist, t);
+  const countryLabel = t(
+    COUNTRY_LABEL[result.countryCode as CountryCode] ?? COUNTRY_LABEL[MY_COUNTRY],
+  );
 
   return (
     <View className="flex-1 px-5">
@@ -113,7 +118,11 @@ function ResultBody({
         <BoardingPassCard
           badge={content.badge}
           title={result.projectTitle ?? item.title}
-          caption={`${result.artistName ?? item.artistName} 작가 · ${countryLabel} · ${result.quantity ?? 0}개`}
+          caption={t("{{name}} 작가 · {{country}} · {{n}}개", {
+            name: result.artistName ?? item.artistName,
+            country: countryLabel,
+            n: result.quantity ?? 0,
+          })}
           dateLabel={content.dateLabel}
           estimatedTotal={content.estimatedTotal}
         />
@@ -121,7 +130,9 @@ function ResultBody({
       <View className="mt-4 flex-row items-center rounded-xl bg-card px-3 py-3">
         <Text className="flex-1 font-medium text-[13px] leading-[20px]">{content.message}</Text>
         <Pressable
-          onPress={() => shareMessage(`JOGAKBO 공동제작 · ${item.title} 같이 타요`)}
+          onPress={() =>
+            shareMessage(t("JOGAKBO 공동제작 · {{title}} 같이 타요", { title: item.title }))
+          }
           className="h-9 items-center justify-center rounded-full bg-navy px-5"
         >
           <Text className="font-bold text-[12px] text-white">공유하기</Text>

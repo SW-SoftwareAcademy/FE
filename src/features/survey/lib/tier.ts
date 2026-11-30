@@ -1,10 +1,11 @@
 import type { Survey, SurveyTier } from "@/features/survey/types";
+import { tr } from "@/shared/i18n";
 
 // 1인 최대 수량이 없으면 서버 검증에 맡긴다
 export const NO_LIMIT = 99;
 
 export const maxPerPersonLabel = (survey: Pick<Survey, "maxPerPerson">) =>
-  survey.maxPerPerson ? `1인 최대 ${survey.maxPerPerson}개` : "1인 제한 없음";
+  survey.maxPerPerson ? tr("1인 최대 {{n}}개", { n: survey.maxPerPerson }) : tr("1인 제한 없음");
 
 const clamp = (value: number) => Math.max(0, Math.min(1, value));
 

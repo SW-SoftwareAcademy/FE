@@ -7,8 +7,10 @@ import PaymentItemSummary from "@/features/coproduction/components/PaymentItemSu
 import type { CoproductionDetail } from "@/features/coproduction/types";
 import Text from "@/shared/components/ui/Text";
 import { colors } from "@/shared/theme/colors";
+import { useT } from "@/shared/i18n";
 
 export default function PaymentExpiredBody({ item }: { item: CoproductionDetail }) {
+  const t = useT();
   return (
     <View className="flex-1">
       <PaymentHeader title={item.title} />
@@ -28,7 +30,7 @@ export default function PaymentExpiredBody({ item }: { item: CoproductionDetail 
           />
           <View className="mt-5 rounded-xl border border-line bg-card px-4 py-3.5">
             <Text className="font-bold text-[15px]">
-              내 자리(No.{item.boardingNumber})가 다른 분께 넘어갔어요
+              {t("내 자리(No.{{n}})가 다른 분께 넘어갔어요", { n: item.boardingNumber })}
             </Text>
             <Text className="mt-1.5 text-[13px] leading-[20px] text-sub">
               결제 기한(24시간) 안에 결제하지 않아 자동으로 취소됐어요. 결제한 금액은 없어요.
@@ -63,7 +65,7 @@ export default function PaymentExpiredBody({ item }: { item: CoproductionDetail 
           className="h-[52px] items-center justify-center rounded-[10px] bg-navy"
         >
           <Text className="font-bold text-[16px] text-white">
-            {item.artistName} 작가 다른 배 보기
+            {t("{{name}} 작가 다른 배 보기", { name: item.artistName })}
           </Text>
         </Pressable>
       </View>
