@@ -38,6 +38,7 @@ import type {
   GoodsAnalysisListItem,
 } from "@/shared/api/generated/model";
 import { parseServerDate } from "@/shared/api/serverDate";
+import { tr } from "@/shared/i18n";
 
 type Json = Record<string, unknown>;
 
@@ -137,12 +138,12 @@ export const pricingError = (draft: GuideDraft) => {
   const filled = pricingFilled(draft);
   if (filled === 0) {
     return draft.fixedCost !== ""
-      ? "판 제작비를 넣으려면 제작 원가 · 판매 가격 · 최소 수량도 넣어 주세요"
+      ? tr("판 제작비를 넣으려면 제작 원가 · 판매 가격 · 최소 수량도 넣어 주세요")
       : undefined;
   }
-  if (filled < 3) return "제작 원가 · 판매 가격 · 최소 수량을 모두 넣거나 모두 비워 주세요";
+  if (filled < 3) return tr("제작 원가 · 판매 가격 · 최소 수량을 모두 넣거나 모두 비워 주세요");
   if ([draft.cost, draft.price, draft.minQuantity].some((value) => Number(value) < 1)) {
-    return "제작 원가 · 판매 가격 · 최소 수량은 1 이상으로 넣어 주세요";
+    return tr("제작 원가 · 판매 가격 · 최소 수량은 1 이상으로 넣어 주세요");
   }
   return undefined;
 };
@@ -342,7 +343,9 @@ export const toGuideResult = (value: unknown): GuideAnalysisResult | undefined =
 // '11월 9일'
 export const formatGuideDate = (value?: string | null) => {
   const date = parseServerDate(value);
-  return date ? `${date.getMonth() + 1}월 ${date.getDate()}일` : "";
+  return date
+    ? tr("{{month}}월 {{day}}일", { month: date.getMonth() + 1, day: date.getDate() })
+    : "";
 };
 
 export const toGuideAnalysis = (detail: GoodsAnalysisDetail): GuideAnalysis => {

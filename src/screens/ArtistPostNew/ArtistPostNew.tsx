@@ -21,6 +21,7 @@ import Text from "@/shared/components/ui/Text";
 import Toggle from "@/shared/components/ui/Toggle";
 import { useToastStore } from "@/shared/stores/toastStore";
 import { colors, fonts } from "@/shared/theme/colors";
+import { useT } from "@/shared/i18n";
 
 // 사진은 10장까지 (서버 검증과 같음)
 const MAX_PHOTOS = 10;
@@ -47,6 +48,7 @@ const submitPost = async ({ photos, content, shipId, notify }: PostInput) => {
 };
 
 export default function ArtistPostNew() {
+  const t = useT();
   const params = useLocalSearchParams<{ shipId?: string }>();
   const { ships: studioShips } = useStudioShipsQuery("", EMPTY_STUDIO_FILTER);
   const showToast = useToastStore((state) => state.show);
@@ -73,7 +75,9 @@ export default function ArtistPostNew() {
       const created = await post.mutateAsync({ photos, content: content.trim(), shipId, notify });
       showToast(
         shipId && notify
-          ? `게시물을 올렸어요 · 탑승자 ${created.notifiedCount ?? passengerCount}명에게 소식이 갔어요`
+          ? t("게시물을 올렸어요 · 탑승자 {{n}}명에게 소식이 갔어요", {
+              n: created.notifiedCount ?? passengerCount,
+            })
           : "게시물을 올렸어요",
       );
       router.dismissTo("/artist/account");
@@ -93,11 +97,11 @@ export default function ArtistPostNew() {
           <TextInput
             value={content}
             onChangeText={setContent}
-            placeholder="팬에게 전할 이야기를 적어 주세요"
+            placeholder={t("팬에게 전할 이야기를 적어 주세요")}
             placeholderTextColor={colors.sub}
             multiline
             maxLength={POST_CONTENT_MAX}
-            accessibilityLabel="게시물 내용"
+            accessibilityLabel={t("게시물 내용")}
             className="text-[14px] leading-[21px] text-ink"
             style={{ fontFamily: fonts.regular, textAlignVertical: "top", minHeight: 72 }}
           />
@@ -112,7 +116,10 @@ export default function ArtistPostNew() {
                 {linked.title}
               </Text>
               <Text className="mt-0.5 text-[12px] text-sub">
-                {STUDIO_STATUS_LABEL[linked.status]} · 탑승자 {passengerCount}명
+                {t("{{status}} · 탑승자 {{n}}명", {
+                  status: t(STUDIO_STATUS_LABEL[linked.status]),
+                  n: passengerCount,
+                })}
               </Text>
             </View>
             <Pressable
@@ -121,7 +128,7 @@ export default function ArtistPostNew() {
                 setNotify(false);
               }}
               hitSlop={8}
-              accessibilityLabel="공동제작 연결 빼기"
+              accessibilityLabel={t("공동제작 연결 빼기")}
             >
               <X size={18} color={colors.sub} />
             </Pressable>
@@ -131,7 +138,7 @@ export default function ArtistPostNew() {
             onPress={() => setShipSheet(true)}
             className="mt-2.5 h-12 flex-row items-center justify-between rounded-xl border border-line bg-card px-4"
             accessibilityRole="button"
-            accessibilityLabel="공동제작 고르기"
+            accessibilityLabel={t("공동제작 고르기")}
           >
             <Text className="text-[14px] text-sub">
               선택 · 공동제작을 고르면 탑승자에게 알릴 수 있어요
@@ -145,13 +152,13 @@ export default function ArtistPostNew() {
             <View className="flex-1 pr-3">
               <Text className="font-bold text-[15px]">탑승자에게 소식으로 알리기</Text>
               <Text className="mt-0.5 text-[12px] text-sub">
-                {passengerCount}명에게 알림이 가고 제작 상세 소식에 올라가요
+                {t("{{n}}명에게 알림이 가고 제작 상세 소식에 올라가요", { n: passengerCount })}
               </Text>
             </View>
             <Toggle
               value={notify}
               onChange={setNotify}
-              accessibilityLabel="탑승자에게 소식으로 알리기"
+              accessibilityLabel={t("탑승자에게 소식으로 알리기")}
             />
           </View>
         )}

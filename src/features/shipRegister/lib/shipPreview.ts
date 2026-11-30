@@ -3,6 +3,7 @@ import { COPRODUCTIONS } from "@/features/coproduction/api/coproductionMock";
 import type { CoproductionDetail } from "@/features/coproduction/types";
 import { fromDateKey, toDateKey } from "@/shared/components/ui/DatePickerSheet";
 import type { ShipDraft } from "@/features/shipRegister/types";
+import { tr } from "@/shared/i18n";
 
 const PREVIEW_ARTIST_ID = "harin";
 
@@ -23,16 +24,16 @@ export const draftToPreview = (draft: ShipDraft, artistName: string): Coproducti
   );
   const image = draft.photos[0] ?? template.image;
   const goodsInfo = [
-    { label: "크기", value: draft.size || "-" },
-    { label: "소재", value: draft.material || "-" },
-    { label: "구성", value: draft.composition || "-" },
+    { label: tr("크기"), value: draft.size || "-" },
+    { label: tr("소재"), value: draft.material || "-" },
+    { label: tr("구성"), value: draft.composition || "-" },
   ];
 
   return {
     ...template,
     id: "preview",
     status: "recruiting",
-    title: draft.title || "굿즈 이름",
+    title: draft.title || tr("굿즈 이름"),
     artistId: ARTIST_BY_ID[PREVIEW_ARTIST_ID] ? PREVIEW_ARTIST_ID : template.artistId,
     artistName,
     image,
@@ -43,7 +44,7 @@ export const draftToPreview = (draft: ShipDraft, artistName: string): Coproducti
     goalQuantity: price > 0 ? Math.ceil(target / price) : 0,
     participantCount: 0,
     daysLeft,
-    remainingLabel: `${daysLeft}일`,
+    remainingLabel: tr("{{n}}일", { n: daysLeft }),
     createdAt: today,
     maxPerPerson: Number(draft.maxPerPerson) || 99,
     tiers: [],
@@ -54,7 +55,7 @@ export const draftToPreview = (draft: ShipDraft, artistName: string): Coproducti
     fundingPeriod: `${formatShort(today)} ~ ${formatShort(deadline)}`,
     goodsSummary: [draft.size, draft.material].filter(Boolean).join(" · ") || "-",
     goodsInfo,
-    kStory: { title: "이 굿즈에 담긴 한국 이야기", body: draft.kStory || "-" },
+    kStory: { title: tr("이 굿즈에 담긴 한국 이야기"), body: draft.kStory || "-" },
     likeCount: 0,
     shareCount: 0,
     boardingNumber: undefined,

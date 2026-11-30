@@ -11,8 +11,10 @@ import Skeleton from "@/shared/components/ui/Skeleton";
 import Text from "@/shared/components/ui/Text";
 import { formatWon } from "@/shared/lib/currency";
 import { colors } from "@/shared/theme/colors";
+import { useT } from "@/shared/i18n";
 
 function SettlementRow({ item }: { item: SettlementItem }) {
+  const t = useT();
   const { settlementId } = item;
   return (
     <Pressable
@@ -20,7 +22,7 @@ function SettlementRow({ item }: { item: SettlementItem }) {
       disabled={!settlementId}
       className="mt-4 flex-row items-center gap-3"
       accessibilityRole="button"
-      accessibilityLabel={`${item.title} 정산 상세`}
+      accessibilityLabel={t("{{title}} 정산 상세", { title: item.title })}
     >
       <Image source={item.image} style={{ width: 48, height: 48, borderRadius: 8 }} />
       <View className="flex-1">
@@ -44,6 +46,7 @@ function SettlementRow({ item }: { item: SettlementItem }) {
 }
 
 export default function ArtistSettlement() {
+  const t = useT();
   const {
     items,
     waitingAmount,
@@ -57,14 +60,15 @@ export default function ArtistSettlement() {
     isFetchingNextPage,
     fetchNextPage,
   } = useSettlements();
-  const thisMonth = `${month ? Number(month.slice(5, 7)) : new Date().getMonth() + 1}월`;
+  const thisMonth = month ? Number(month.slice(5, 7)) : new Date().getMonth() + 1;
   const destinationLabel =
     [
       destination?.bankAccountMasked,
-      destination?.walletAddressMasked && `USDC 지갑 ${destination.walletAddressMasked}`,
+      destination?.walletAddressMasked &&
+        t("USDC 지갑 {{address}}", { address: destination.walletAddressMasked }),
     ]
       .filter(Boolean)
-      .join(" · ") || "아직 등록하지 않았어요";
+      .join(" · ") || t("아직 등록하지 않았어요");
 
   const header = (
     <>
@@ -74,7 +78,9 @@ export default function ArtistSettlement() {
           <Text className="mt-1 font-bold text-[20px]">{formatWon(waitingAmount)}</Text>
         </View>
         <View className="flex-1">
-          <Text className="text-[13px] text-sub">{thisMonth} 정산 완료</Text>
+          <Text className="text-[13px] text-sub">
+            {t("{{month}}월 정산 완료", { month: thisMonth })}
+          </Text>
           <Text className="mt-1 font-bold text-[20px]">{formatWon(completedAmount)}</Text>
         </View>
       </View>
@@ -83,7 +89,7 @@ export default function ArtistSettlement() {
         onPress={() => router.push("/artist/settlement/payout")}
         className="mt-6 flex-row items-center"
         accessibilityRole="button"
-        accessibilityLabel="정산 받을 곳"
+        accessibilityLabel={t("정산 받을 곳")}
       >
         <View className="flex-1">
           <Text className="font-bold text-[15px]">정산 받을 곳</Text>

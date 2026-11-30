@@ -10,6 +10,7 @@ import Text from "@/shared/components/ui/Text";
 import { COUNTRY_LABEL } from "@/shared/constants/country";
 import { colors } from "@/shared/theme/colors";
 import type { ImageAsset } from "@/shared/types/image";
+import { useT } from "@/shared/i18n";
 
 export function ShipSummary({
   image,
@@ -88,12 +89,17 @@ export function ProgressBar({ value, color = colors.navy }: { value: number; col
 }
 
 export function PassengerRow({ passenger, showPaid }: { passenger: Passenger; showPaid: boolean }) {
+  const t = useT();
   return (
     <View className="h-[68px] flex-row items-center justify-between">
       <View className="flex-1">
         <Text className="font-medium text-[15px]">{passenger.nickname}</Text>
         <Text className="mt-0.5 text-[13px] text-sub">
-          {COUNTRY_LABEL[passenger.country]} · {passenger.quantity}개 · {passenger.boardedAt} 탑승
+          {t("{{country}} · {{n}}개 · {{date}} 탑승", {
+            country: t(COUNTRY_LABEL[passenger.country]),
+            n: passenger.quantity,
+            date: passenger.boardedAt,
+          })}
         </Text>
       </View>
       {showPaid && (

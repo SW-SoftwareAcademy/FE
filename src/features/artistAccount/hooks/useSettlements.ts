@@ -16,6 +16,7 @@ import {
 import { resolveFileUrl } from "@/shared/api/fileUrl";
 import { flattenPages, pageInfiniteOptions } from "@/shared/api/pagination";
 import { invalidateApi, STALE_TIME } from "@/shared/api/queryClient";
+import { tr } from "@/shared/i18n";
 
 // Swagger 응답 스키마가 Map·잘못된 타입이라 Notion 명세(A23·A24·A25) 응답 예시로 확정한 모양으로 읽는다
 interface SettlementRow {
@@ -66,11 +67,14 @@ interface PayoutResponse {
 const stateOf = (row: SettlementRow): Pick<SettlementItem, "state" | "stateLabel"> => {
   if (row.status === "COMPLETED") {
     const paid = monthDayLabel(row.bankPaidAt);
-    return { state: "done", stateLabel: paid ? `정산 완료 · ${paid}` : "정산 완료" };
+    return {
+      state: "done",
+      stateLabel: paid ? tr("정산 완료 · {{date}}", { date: paid }) : tr("정산 완료"),
+    };
   }
-  if (row.status === "ON_HOLD") return { state: "waiting", stateLabel: "정산 보류" };
-  if (row.status === "WAITING") return { state: "waiting", stateLabel: "정산 대기 · 발송 후" };
-  return { state: "notYet", stateLabel: "출항 후 계산" };
+  if (row.status === "ON_HOLD") return { state: "waiting", stateLabel: tr("정산 보류") };
+  if (row.status === "WAITING") return { state: "waiting", stateLabel: tr("정산 대기 · 발송 후") };
+  return { state: "notYet", stateLabel: tr("출항 후 계산") };
 };
 
 const toSettlementItem = (row: SettlementRow): SettlementItem => {
@@ -80,7 +84,9 @@ const toSettlementItem = (row: SettlementRow): SettlementItem => {
     settlementId: row.settlementId ? String(row.settlementId) : undefined,
     title: row.title ?? "",
     image: resolveFileUrl(row.thumbnailUrl) ?? "",
-    summary: departed ? `${row.paidQuantity ?? 0}개 · ${departed} 출항` : "모집 중",
+    summary: departed
+      ? tr("{{n}}개 · {{date}} 출항", { n: row.paidQuantity ?? 0, date: departed })
+      : tr("모집 중"),
     // 정산 생성 전에는 금액이 없다 (0원으로 보이지 않게)
     amount: row.netAmount ?? undefined,
     ...stateOf(row),
@@ -120,8 +126,10 @@ const toSettlementDetail = (raw: unknown): SettlementDetail => {
 
   return {
     title: detail.projectTitle ?? "",
-    summary: `${detail.paidQuantity ?? 0}개${departed ? ` · ${departed} 출항` : ""}`,
-    shippedLabel: shipped ? `${shipped} 발송 완료` : undefined,
+    summary: departed
+      ? tr("{{n}}개 · {{date}} 출항", { n: detail.paidQuantity ?? 0, date: departed })
+      : tr("{{n}}개", { n: detail.paidQuantity ?? 0 }),
+    shippedLabel: shipped ? tr("{{date}} 발송 완료", { date: shipped }) : undefined,
     cardAmount: detail.card?.grossAmount ?? 0,
     usdcAmount: detail.usdc?.grossAmount ?? 0,
     grossAmount: detail.grossAmount ?? 0,

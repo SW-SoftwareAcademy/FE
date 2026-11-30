@@ -22,7 +22,7 @@
   "다음 달": "Next month",
   "{{year}}년 {{month}}월": "{{month}}/{{year}}",
   "{{month}}월 {{day}}일": "{{month}}/{{day}}",
-  "선택": "Select",
+  "선택": "Optional",
   "닫기": "Close",
   "인증 작가": "Verified artist",
   "취소": "Cancel",
@@ -130,5 +130,6 @@
   "알림 설정을 바꾸지 못했어요": "Couldn't update notification settings",
   "출항": "Set sail",
   "지난 뱃표": "Past passes",
-  "공동제작 둘러보기": "Browse co-productions"
+  "공동제작 둘러보기": "Browse co-productions",
+  "선택_action": "Select"
 }

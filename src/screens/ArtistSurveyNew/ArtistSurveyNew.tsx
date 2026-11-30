@@ -34,6 +34,7 @@ import PhotoPicker from "@/shared/components/ui/PhotoPicker";
 import Text from "@/shared/components/ui/Text";
 import { useToastStore } from "@/shared/stores/toastStore";
 import { colors } from "@/shared/theme/colors";
+import { useT } from "@/shared/i18n";
 
 // 제안에서 시작하면 제안 내용을 받은 뒤 폼을 채운다
 export default function ArtistSurveyNew() {
@@ -45,6 +46,7 @@ export default function ArtistSurveyNew() {
 }
 
 function SurveyNewForm({ proposal }: { proposal: ReceivedProposal | undefined }) {
+  const t = useT();
   const openSurvey = useOpenSurvey();
   const showToast = useToastStore((state) => state.show);
 
@@ -95,11 +97,14 @@ function SurveyNewForm({ proposal }: { proposal: ReceivedProposal | undefined })
         {proposal && (
           <View className="mt-2 rounded-xl bg-tint px-4 py-3">
             <Text className="font-medium text-[14px]">
-              {proposal.fanNickname}님의 제안에서 채웠어요
+              {t("{{name}}님의 제안에서 채웠어요", { name: proposal.fanNickname })}
             </Text>
             <Text className="mt-0.5 text-[12px] text-sub">
-              {GOODS_TYPE_LABEL[proposal.goodsType]} · 희망 {proposal.priceLabel} ·{" "}
-              {proposal.countryLabel}
+              {t("{{goods}} · 희망 {{price}} · {{country}}", {
+                goods: t(GOODS_TYPE_LABEL[proposal.goodsType]),
+                price: proposal.priceLabel,
+                country: t(proposal.countryLabel),
+              })}
             </Text>
           </View>
         )}
@@ -117,7 +122,7 @@ function SurveyNewForm({ proposal }: { proposal: ReceivedProposal | undefined })
             value={draft.title}
             onChangeText={(title) => update({ title })}
             placeholder="예: 달토끼 키링"
-            accessibilityLabel="굿즈 이름"
+            accessibilityLabel={t("굿즈 이름")}
           />
         </FormSection>
 
@@ -148,7 +153,7 @@ function SurveyNewForm({ proposal }: { proposal: ReceivedProposal | undefined })
                   numeric
                   error={Boolean(errors[index]?.startsWith("수량"))}
                   className="w-[76px]"
-                  accessibilityLabel={`${index + 1}번째 구간 수량`}
+                  accessibilityLabel={t("{{n}}번째 구간 수량", { n: index + 1 })}
                 />
                 <Text className="text-[13px] text-sub">개부터</Text>
                 <FormInput
@@ -159,7 +164,7 @@ function SurveyNewForm({ proposal }: { proposal: ReceivedProposal | undefined })
                   numeric
                   error={Boolean(errors[index]?.startsWith("단가"))}
                   className="flex-1"
-                  accessibilityLabel={`${index + 1}번째 구간 단가`}
+                  accessibilityLabel={t("{{n}}번째 구간 단가", { n: index + 1 })}
                 />
               </View>
             ))}
@@ -177,7 +182,7 @@ function SurveyNewForm({ proposal }: { proposal: ReceivedProposal | undefined })
             prefix="₩"
             suffix={draft.targetAmount ? toApproxUsd(Number(draft.targetAmount)) : undefined}
             numeric
-            accessibilityLabel="목표 금액"
+            accessibilityLabel={t("목표 금액")}
           />
         </FormSection>
 
@@ -188,7 +193,7 @@ function SurveyNewForm({ proposal }: { proposal: ReceivedProposal | undefined })
             placeholder="예: 5"
             suffix="개"
             numeric
-            accessibilityLabel="1인 최대 수량"
+            accessibilityLabel={t("1인 최대 수량")}
           />
         </FormSection>
 
@@ -200,7 +205,7 @@ function SurveyNewForm({ proposal }: { proposal: ReceivedProposal | undefined })
             onPress={() => setDateOpen(true)}
             className="h-12 flex-row items-center justify-between rounded-xl border border-line bg-card px-4"
             accessibilityRole="button"
-            accessibilityLabel="마감일 고르기"
+            accessibilityLabel={t("마감일 고르기")}
           >
             <Text className={`text-[15px] ${draft.deadline ? "text-ink" : "text-sub"}`}>
               {draft.deadline ? formatDateKey(draft.deadline) : "날짜를 골라 주세요"}

@@ -1,6 +1,7 @@
 import type { GoodsType } from "@/features/artist/types";
 import type { ArrivalCountry } from "@/features/shipRegister/types";
 import { parseServerDate } from "@/shared/api/serverDate";
+import { tr } from "@/shared/i18n";
 
 // 작가 모드 화면이 공통으로 쓰는 서버 값 ↔ 화면 값 변환
 
@@ -39,11 +40,13 @@ export const remainingLabel = (value?: string | null, now = Date.now()) => {
   const date = parseServerDate(value);
   if (!date) return "";
   const minutes = Math.floor((date.getTime() - now) / (60 * 1000));
-  if (minutes <= 0) return "마감됨";
+  if (minutes <= 0) return tr("마감됨");
   const days = Math.floor(minutes / (24 * 60));
   const hours = Math.floor((minutes % (24 * 60)) / 60);
-  if (days > 0) return `${days}일 ${hours}시간`;
-  return hours > 0 ? `${hours}시간 ${minutes % 60}분` : `${minutes}분`;
+  if (days > 0) return tr("{{days}}일 {{hours}}시간", { days, hours });
+  return hours > 0
+    ? tr("{{hours}}시간 {{minutes}}분", { hours, minutes: minutes % 60 })
+    : tr("{{n}}분", { n: minutes });
 };
 
 // 서버 시각까지 남은 시간 (올림, 지났으면 0)
@@ -64,5 +67,5 @@ export const dateKeyOf = (value?: string | null) => {
 // "11월 3일" (KST 기준)
 export const monthDayLabel = (value?: string | null) => {
   const [, month, day] = dateKeyOf(value).split("-");
-  return month ? `${Number(month)}월 ${Number(day)}일` : "";
+  return month ? tr("{{month}}월 {{day}}일", { month: Number(month), day: Number(day) }) : "";
 };

@@ -4,6 +4,7 @@ import StudioStatusPill from "@/features/studio/components/StudioStatusPill";
 import { STUDIO_STATUS_LABEL, STUDIO_STATUS_TONE } from "@/features/studio/constants";
 import type { StudioShip } from "@/features/studio/types";
 import Text from "@/shared/components/ui/Text";
+import { useT } from "@/shared/i18n";
 
 interface StudioShipRowProps {
   ship: StudioShip;
@@ -11,6 +12,7 @@ interface StudioShipRowProps {
 }
 
 export default function StudioShipRow({ ship, onPressDetail }: StudioShipRowProps) {
+  const t = useT();
   const tone = STUDIO_STATUS_TONE[ship.status];
   const label = STUDIO_STATUS_LABEL[ship.status];
 
@@ -42,7 +44,7 @@ export default function StudioShipRow({ ship, onPressDetail }: StudioShipRowProp
         onPress={onPressDetail}
         className="ml-4 h-[34px] items-center justify-center rounded-full bg-[#EFE9DC] px-3"
         accessibilityRole="button"
-        accessibilityLabel={`${ship.title} 상세보기`}
+        accessibilityLabel={t("{{title}} 상세보기", { title: ship.title })}
       >
         <Text className="font-medium text-[13px]">상세보기</Text>
       </Pressable>

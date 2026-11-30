@@ -9,9 +9,11 @@ import BackHeader from "@/shared/components/layout/BackHeader";
 import ConfirmDialog from "@/shared/components/ui/ConfirmDialog";
 import { formatWon } from "@/shared/lib/currency";
 import { useToastStore } from "@/shared/stores/toastStore";
+import { useT } from "@/shared/i18n";
 
 export default function ArtistMenu() {
   const showToast = useToastStore((state) => state.show);
+  const t = useT();
   const [logoutOpen, setLogoutOpen] = useState(false);
   const { waitingAmount: waiting } = useSettlements();
 
@@ -22,7 +24,7 @@ export default function ArtistMenu() {
         <MenuSection title="작가 활동">
           <MenuRow
             label="판매 · 정산"
-            value={`정산 대기 ${formatWon(waiting)}`}
+            value={t("정산 대기 {{amount}}", { amount: formatWon(waiting) })}
             onPress={() => router.push("/artist/settlement")}
           />
           <MenuRow

@@ -16,6 +16,7 @@ import Text from "@/shared/components/ui/Text";
 import { TAB_BAR_HEIGHT } from "@/shared/constants/layout";
 import { isWithinHours } from "@/shared/lib/format";
 import { isNearBottom } from "@/shared/lib/scroll";
+import { useT } from "@/shared/i18n";
 
 const emptyTiger = require("@/assets/images/main/news/empty-tiger.webp");
 
@@ -71,6 +72,7 @@ const groupPosts = (posts: NewsPost[]) => [
 ];
 
 export default function ArtistNews() {
+  const t = useT();
   const { data, error, isPending, refetch, hasNextPage, isFetchingNextPage, fetchNextPage } =
     useNewsFeedQuery();
 
@@ -106,7 +108,7 @@ export default function ArtistNews() {
             <View className="mt-8">
               <NewsSectionHeader
                 title="지금 열려 있어요"
-                actionLabel={`${data.openItemTotalCount}개 모두 보기`}
+                actionLabel={t("{{n}}개 모두 보기", { n: data.openItemTotalCount })}
               />
               <View className="mt-2.5 gap-3">
                 {data.openItems.map((item) => (

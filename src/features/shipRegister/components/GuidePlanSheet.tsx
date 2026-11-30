@@ -7,6 +7,7 @@ import BottomSheet from "@/shared/components/ui/BottomSheet";
 import Text from "@/shared/components/ui/Text";
 import { COUNTRY_LABEL } from "@/shared/constants/country";
 import { colors } from "@/shared/theme/colors";
+import { useT } from "@/shared/i18n";
 
 interface GuidePlanSheetProps {
   visible: boolean;
@@ -16,6 +17,7 @@ interface GuidePlanSheetProps {
 
 // 배 등록 '조각비책에서 불러오기': 분석을 마친 기획만. 등록함은 서버 projectId 가 있을 때만
 export default function GuidePlanSheet({ visible, onClose, onSelect }: GuidePlanSheetProps) {
+  const t = useT();
   const { entries, isPending } = useGuideList("done");
 
   return (
@@ -35,17 +37,17 @@ export default function GuidePlanSheet({ visible, onClose, onSelect }: GuidePlan
                 onPress={() => onSelect(entry)}
                 className="flex-row items-center rounded-[14px] border border-line bg-paper px-4 py-4"
                 accessibilityRole="button"
-                accessibilityLabel={`${entry.title} 불러오기`}
+                accessibilityLabel={t("{{title}} 불러오기", { title: entry.title })}
               >
                 <View className="flex-1">
                   <Text className="font-bold text-[16px]" numberOfLines={1}>
                     {entry.title}
-                    {entry.goodsType ? ` · ${GOODS_TYPE_LABEL[entry.goodsType]}` : ""}
+                    {entry.goodsType ? ` · ${t(GOODS_TYPE_LABEL[entry.goodsType])}` : ""}
                   </Text>
                   <Text className="mt-1 text-[13px] text-sub" numberOfLines={1}>
                     {[
                       entry.updatedAt,
-                      entry.countries.map((code) => COUNTRY_LABEL[code]).join(" · "),
+                      entry.countries.map((code) => t(COUNTRY_LABEL[code])).join(" · "),
                     ]
                       .filter(Boolean)
                       .join(" · ")}

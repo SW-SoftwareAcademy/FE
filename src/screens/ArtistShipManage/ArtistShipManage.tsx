@@ -37,19 +37,21 @@ import { formatWon } from "@/shared/lib/currency";
 import { shareMessage } from "@/shared/lib/share";
 import { useToastStore } from "@/shared/stores/toastStore";
 import { colors } from "@/shared/theme/colors";
+import { tr, useT } from "@/shared/i18n";
 
 type Dialog = "startProduction" | "completeProduction" | "markFailed" | "confirmFailed" | null;
 type DateTarget = "payment" | "recruit" | null;
 
 const monthDay = (key: string) => {
   const date = fromDateKey(key);
-  return `${date.getMonth() + 1}월 ${date.getDate()}일`;
+  return tr("{{month}}월 {{day}}일", { month: date.getMonth() + 1, day: date.getDate() });
 };
 
 const unitPrice = (ship: ManagedShip, quantity: number) =>
   ship.tiers.length > 0 ? getCurrentPrice(ship.tiers, quantity) : ship.price;
 
 function CountryRows({ ship }: { ship: ManagedShip }) {
+  const t = useT();
   return (
     <>
       <View className="mt-7 flex-row items-center justify-between">
@@ -59,9 +61,11 @@ function CountryRows({ ship }: { ship: ManagedShip }) {
       {ship.countries.map((country) => (
         <View key={country.code} className="py-3">
           <View className="flex-row items-center justify-between">
-            <Text className="font-medium text-[15px]">{COUNTRY_LABEL[country.code]} 배</Text>
             <Text className="font-medium text-[15px]">
-              {country.people}명 · {country.quantity}개
+              {t("{{country}} 배", { country: t(COUNTRY_LABEL[country.code]) })}
+            </Text>
+            <Text className="font-medium text-[15px]">
+              {t("{{people}}명 · {{n}}개", { people: country.people, n: country.quantity })}
             </Text>
           </View>
           {country.feeLabel ? (
@@ -82,6 +86,7 @@ function Notice({ children }: { children: string }) {
 }
 
 function PayingPassengers({ ship }: { ship: ManagedShip }) {
+  const t = useT();
   const [filter, setFilter] = useState<PaidFilter>("all");
   const { passengers, isPending, hasNextPage, isFetchingNextPage, fetchNextPage } =
     useShipPassengers(ship.id, filter);
@@ -89,7 +94,7 @@ function PayingPassengers({ ship }: { ship: ManagedShip }) {
   return (
     <>
       <Text className="mt-7 font-bold text-[16px]">
-        탑승자 {ship.totalPeople}명 · {ship.totalQuantity}개
+        {t("탑승자 {{people}}명 · {{n}}개", { people: ship.totalPeople, n: ship.totalQuantity })}
       </Text>
       <PaidFilterChips
         value={filter}
@@ -121,6 +126,7 @@ function PayingPassengers({ ship }: { ship: ManagedShip }) {
 }
 
 export default function ArtistShipManage() {
+  const t = useT();
   const { shipId } = useLocalSearchParams<{ shipId: string }>();
   const { data: ship, isPending, isError, error, refetch } = useManagedShip(shipId);
   const showToast = useToastStore((state) => state.show);
@@ -165,20 +171,24 @@ export default function ArtistShipManage() {
   const percent = ship.targetAmount > 0 ? Math.round((amount / ship.targetAmount) * 100) : 0;
   const paidAmount = ship.paidQuantity * ship.price;
   const waitingQuantity = Math.max(0, ship.totalQuantity - ship.paidQuantity);
-  const maxLabel = ship.maxPerPerson > 0 ? `1인 최대 ${ship.maxPerPerson}개` : "1인 제한 없음";
+  const maxLabel =
+    ship.maxPerPerson > 0 ? t("1인 최대 {{n}}개", { n: ship.maxPerPerson }) : t("1인 제한 없음");
   const isProduction = ["paid", "making", "made", "shipped"].includes(ship.status);
   const nextReminder = reminder.data?.nextReminderAvailableAt ?? ship.nextReminderAvailableAt;
   const cooldown = hoursUntil(nextReminder) > 0 ? remainingLabel(nextReminder) : null;
   const busy = statusChange.isPending;
 
   const summarySub = isProduction
-    ? `₩${ship.price.toLocaleString("ko-KR")} · ${ship.paidQuantity}개 출항`
+    ? t("{{price}} · {{n}}개 출항", {
+        price: `₩${ship.price.toLocaleString("ko-KR")}`,
+        n: ship.paidQuantity,
+      })
     : `₩${price.toLocaleString("ko-KR")} · ${maxLabel}`;
 
   const left = ship.deadline ? daysLeft(ship.deadline) : 0;
   const recruitStats: StatItem[] = [
-    { label: `모인 금액 · ${percent}%`, value: formatWon(amount) },
-    { label: "탑승", value: `${ship.totalPeople}명` },
+    { label: t("모인 금액 · {{n}}%", { n: percent }), value: formatWon(amount) },
+    { label: "탑승", value: t("{{n}}명", { n: ship.totalPeople }) },
     ship.status === "failed"
       ? { label: "상태", value: "모집 실패", accent: true }
       : { label: "마감까지", value: left <= 0 ? "오늘" : `D-${left}`, accent: true },
@@ -200,7 +210,9 @@ export default function ArtistShipManage() {
     if (reminder.isPending) return;
     try {
       const result = await reminder.mutateAsync(ship.id);
-      showToast(`${result.notifiedCount ?? ship.pendingPeople}명에게 결제 알림을 보냈어요`);
+      showToast(
+        t("{{n}}명에게 결제 알림을 보냈어요", { n: result.notifiedCount ?? ship.pendingPeople }),
+      );
     } catch (remindError) {
       showToast(getApiErrorMessage(remindError, "알림을 보내지 못했어요"));
     }
@@ -228,7 +240,9 @@ export default function ArtistShipManage() {
           className="mt-4 h-12 flex-row items-center justify-between"
           accessibilityRole="button"
         >
-          <Text className="font-medium text-[15px]">탑승자 {ship.totalPeople}명 보기</Text>
+          <Text className="font-medium text-[15px]">
+            {t("탑승자 {{n}}명 보기", { n: ship.totalPeople })}
+          </Text>
           <ChevronRight size={20} color={colors.ink} />
         </Pressable>
       ) : (
@@ -241,10 +255,13 @@ export default function ArtistShipManage() {
     <>
       <StatBox
         items={[
-          { label: "결제한 탑승자", value: `${ship.paidPeople}/${ship.totalPeople}명` },
+          {
+            label: "결제한 탑승자",
+            value: t("{{paid}}/{{total}}명", { paid: ship.paidPeople, total: ship.totalPeople }),
+          },
           {
             label: "결제 대기",
-            value: `${ship.pendingPeople}명 · ${waitingQuantity}개`,
+            value: t("{{people}}명 · {{n}}개", { people: ship.pendingPeople, n: waitingQuantity }),
             accent: true,
           },
           { label: "결제 마감", value: ship.paymentDueLabel ?? "-", accent: true },
@@ -253,9 +270,14 @@ export default function ArtistShipManage() {
       <ProgressBar value={ship.totalPeople > 0 ? ship.paidPeople / ship.totalPeople : 0} />
       {ship.paymentExpired && (
         <Notice>
-          {`결제 마감이 지났어요 · 결제 ${formatWon(paidAmount)} · 목표의 ${
-            ship.targetAmount > 0 ? Math.round((paidAmount / ship.targetAmount) * 100) : 0
-          }%\n모집 실패로 처리하거나 결제 기한을 늘릴 수 있어요`}
+          {t(
+            "결제 마감이 지났어요 · 결제 {{amount}} · 목표의 {{percent}}%\n모집 실패로 처리하거나 결제 기한을 늘릴 수 있어요",
+            {
+              amount: formatWon(paidAmount),
+              percent:
+                ship.targetAmount > 0 ? Math.round((paidAmount / ship.targetAmount) * 100) : 0,
+            },
+          )}
         </Notice>
       )}
       <PayingPassengers ship={ship} />
@@ -271,7 +293,7 @@ export default function ArtistShipManage() {
       <>
         <StatBox
           items={[
-            { label: "결제 완료", value: `${ship.paidQuantity}개` },
+            { label: "결제 완료", value: t("{{n}}개", { n: ship.paidQuantity }) },
             { label: "출항일", value: ship.launchDate ?? "-" },
             { label: "예상 발송", value: ship.expectedShipDate ?? "미정" },
           ]}
@@ -283,7 +305,9 @@ export default function ArtistShipManage() {
             state={started ? "done" : "current"}
             description={
               started
-                ? `${ship.productionStartedAt ?? ""} 소식 올림`.trim()
+                ? ship.productionStartedAt
+                  ? t("{{date}} 소식 올림", { date: ship.productionStartedAt })
+                  : t("소식 올림")
                 : "누르면 탑승자에게 제작 시작을 알려요"
             }
             onPress={
@@ -295,7 +319,7 @@ export default function ArtistShipManage() {
             state={sampled ? "done" : started ? "current" : "locked"}
             description={
               sampled
-                ? `${ship.sampleDoneAt ?? "샘플"} 사진 올림`
+                ? t("{{date}} 사진 올림", { date: ship.sampleDoneAt ?? t("샘플") })
                 : started
                   ? "샘플 사진을 올리면 탑승자에게 알려요"
                   : "제작 시작 후 열려요"
@@ -333,7 +357,9 @@ export default function ArtistShipManage() {
             label="공유하기"
             variant="outline"
             className="w-[120px]"
-            onPress={() => shareMessage(`JOGAKBO 공동제작 · ${ship.title} 같이 타요`)}
+            onPress={() =>
+              shareMessage(t("JOGAKBO 공동제작 · {{title}} 같이 타요", { title: ship.title }))
+            }
           />
           <Button
             label="소식 올리기"
@@ -373,12 +399,12 @@ export default function ArtistShipManage() {
           {cooldown ? (
             <View className="h-[52px] items-center justify-center rounded-xl bg-[#E8E1D3]">
               <Text className="font-bold text-[15px] text-sub">
-                {cooldown} 뒤 다시 보낼 수 있어요
+                {t("{{left}} 뒤 다시 보낼 수 있어요", { left: cooldown })}
               </Text>
             </View>
           ) : (
             <Button
-              label={`결제 대기 ${ship.pendingPeople}명에게 다시 알리기`}
+              label={t("결제 대기 {{n}}명에게 다시 알리기", { n: ship.pendingPeople })}
               disabled={ship.pendingPeople === 0 || reminder.isPending}
               onPress={onRemind}
             />
@@ -435,13 +461,13 @@ export default function ArtistShipManage() {
       <ConfirmDialog
         visible={dialog === "startProduction"}
         title="제작을 시작할까요?"
-        description={`탑승자 ${ship.paidPeople}명에게 제작 시작 소식이 가요`}
+        description={t("탑승자 {{n}}명에게 제작 시작 소식이 가요", { n: ship.paidPeople })}
         confirmLabel={busy ? "처리 중…" : "제작 시작"}
         onCancel={() => setDialog(null)}
         onConfirm={async () => {
           await runAction(
             "START_PRODUCTION",
-            `탑승자 ${ship.paidPeople}명에게 제작 시작을 알렸어요`,
+            t("탑승자 {{n}}명에게 제작 시작을 알렸어요", { n: ship.paidPeople }),
           );
           setDialog(null);
         }}
@@ -461,9 +487,9 @@ export default function ArtistShipManage() {
       <ConfirmDialog
         visible={dialog === "markFailed" || dialog === "confirmFailed"}
         title="모집 실패로 처리할까요?"
-        description={`탑승자 ${ship.totalPeople}명에게 모집 실패 알림이 가요\n${
-          dialog === "markFailed" ? "결제된 금액은 모두 돌려드려요" : "결제된 금액은 없어요"
-        }`}
+        description={`${t("탑승자 {{n}}명에게 모집 실패 알림이 가요", { n: ship.totalPeople })}\n${t(
+          dialog === "markFailed" ? "결제된 금액은 모두 돌려드려요" : "결제된 금액은 없어요",
+        )}`}
         confirmLabel={busy ? "처리 중…" : "실패 처리"}
         destructive
         onCancel={() => setDialog(null)}
@@ -482,11 +508,15 @@ export default function ArtistShipManage() {
           const target = dateTarget;
           setDateTarget(null);
           if (target === "payment") {
-            await runAction("EXTEND_PAYMENT", `결제 기한을 ${monthDay(date)}까지 늘렸어요`, date);
+            await runAction(
+              "EXTEND_PAYMENT",
+              t("결제 기한을 {{date}}까지 늘렸어요", { date: monthDay(date) }),
+              date,
+            );
           } else {
             await runAction(
               "EXTEND_RECRUITMENT",
-              `모집 기간을 ${monthDay(date)}까지 늘렸어요`,
+              t("모집 기간을 {{date}}까지 늘렸어요", { date: monthDay(date) }),
               date,
             );
           }
@@ -503,7 +533,7 @@ export default function ArtistShipManage() {
           try {
             await sample.mutateAsync(photos);
             setSampleOpen(false);
-            showToast(`탑승자 ${ship.paidPeople}명에게 샘플 완료를 알렸어요`);
+            showToast(t("탑승자 {{n}}명에게 샘플 완료를 알렸어요", { n: ship.paidPeople }));
           } catch (sampleError) {
             showToast(getApiErrorMessage(sampleError, "샘플 사진을 올리지 못했어요"));
           }

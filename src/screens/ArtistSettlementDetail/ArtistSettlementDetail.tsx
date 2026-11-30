@@ -9,6 +9,7 @@ import Text from "@/shared/components/ui/Text";
 import { formatWon } from "@/shared/lib/currency";
 import { useToastStore } from "@/shared/stores/toastStore";
 import { colors } from "@/shared/theme/colors";
+import { useT } from "@/shared/i18n";
 
 function Row({ label, value, bold = false }: { label: string; value: string; bold?: boolean }) {
   return (
@@ -20,6 +21,7 @@ function Row({ label, value, bold = false }: { label: string; value: string; bol
 }
 
 export default function ArtistSettlementDetail() {
+  const t = useT();
   const { settlementId } = useLocalSearchParams<{ settlementId: string }>();
   const { data: item, isPending, error } = useSettlementDetail(settlementId);
   const showToast = useToastStore((state) => state.show);
@@ -53,7 +55,10 @@ export default function ArtistSettlementDetail() {
           <Row label="카드 결제" value={formatWon(item.cardAmount)} />
           <Row label="USDC 결제" value={formatWon(item.usdcAmount)} />
           <Row label="결제 총액 (상품 금액)" value={formatWon(item.grossAmount)} />
-          <Row label={`수수료 ${feePercent}%`} value={`−${formatWon(item.feeAmount)}`} />
+          <Row
+            label={t("수수료 {{n}}%", { n: feePercent })}
+            value={`−${formatWon(item.feeAmount)}`}
+          />
           <Row label="정산 금액" value={formatWon(item.netAmount)} bold />
         </View>
         <Text className="mt-3 text-[12px] text-sub">

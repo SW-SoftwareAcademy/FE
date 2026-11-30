@@ -42,6 +42,7 @@ import Text from "@/shared/components/ui/Text";
 import { COUNTRY_LABEL } from "@/shared/constants/country";
 import { useToastStore } from "@/shared/stores/toastStore";
 import { colors } from "@/shared/theme/colors";
+import { useT } from "@/shared/i18n";
 
 type GuideParams = { planId?: string; proposalId?: string; copyFrom?: string };
 
@@ -100,6 +101,7 @@ function GuideNewForm({
   copied?: GuideAnalysis;
   proposal?: ReceivedProposal;
 }) {
+  const t = useT();
   const save = useSaveGuide();
   const run = useRunGuide();
   // 서버 기획 id · version (처음 저장하면 생긴다)
@@ -137,7 +139,7 @@ function GuideNewForm({
   const toggleGenre = (genre: GuideDraft["genres"][number]) => {
     const next = toggle(draft.genres, genre, GENRE_MAX);
     if (next) update({ genres: next });
-    else toast(`장르는 ${GENRE_MAX}개까지 고를 수 있어요`);
+    else toast(t("장르는 {{n}}개까지 고를 수 있어요", { n: GENRE_MAX }));
   };
 
   const toggleAge = (age: GuideAgeGroup) => {
@@ -219,7 +221,7 @@ function GuideNewForm({
           <Pressable
             onPress={() => setLoadOpen(true)}
             hitSlop={8}
-            accessibilityLabel="지난 기획 불러오기"
+            accessibilityLabel={t("지난 기획 불러오기")}
           >
             <FileDown size={24} color={colors.ink} />
           </Pressable>
@@ -235,10 +237,13 @@ function GuideNewForm({
         {proposal && (
           <View className="mt-4 rounded-xl bg-tint px-4 py-3">
             <Text className="font-medium text-[14px]">
-              {proposal.fanNickname}님의 제안에서 채웠어요
+              {t("{{name}}님의 제안에서 채웠어요", { name: proposal.fanNickname })}
             </Text>
             <Text className="mt-0.5 text-[12px] text-sub">
-              {GOODS_TYPE_LABEL[proposal.goodsType]} · 희망 {proposal.priceLabel}
+              {t("{{goods}} · 희망 {{price}}", {
+                goods: t(GOODS_TYPE_LABEL[proposal.goodsType]),
+                price: proposal.priceLabel,
+              })}
             </Text>
           </View>
         )}
@@ -259,7 +264,7 @@ function GuideNewForm({
             value={draft.artworkTitle}
             onChangeText={(value) => update({ artworkTitle: value.slice(0, WORK_TITLE_MAX) })}
             placeholder="예: 달토끼"
-            accessibilityLabel="작품명"
+            accessibilityLabel={t("작품명")}
           />
         </FormSection>
 
@@ -273,7 +278,7 @@ function GuideNewForm({
             onChangeText={(value) => update({ description: value.slice(0, WORK_DESCRIPTION_MAX) })}
             placeholder="어떤 작품인지 한두 문장으로"
             multiline
-            accessibilityLabel="작품 설명"
+            accessibilityLabel={t("작품 설명")}
           />
         </FormSection>
 
@@ -296,7 +301,7 @@ function GuideNewForm({
 
         <FormSection
           title="작품 장르"
-          note={`최대 ${GENRE_MAX}개`}
+          note={t("최대 {{n}}개", { n: GENRE_MAX })}
           error={required(draft.genres.length > 0)}
         >
           <View className="flex-row flex-wrap gap-2">
@@ -316,7 +321,7 @@ function GuideNewForm({
             value={draft.concept}
             onChangeText={(value) => update({ concept: value.slice(0, CONCEPT_MAX) })}
             placeholder="예: 귀엽고 전통적인 분위기"
-            accessibilityLabel="콘셉트"
+            accessibilityLabel={t("콘셉트")}
           />
         </FormSection>
 
@@ -374,7 +379,7 @@ function GuideNewForm({
           className="mt-7 flex-row items-center justify-between"
           accessibilityRole="button"
           accessibilityState={{ expanded: priceOpen }}
-          accessibilityLabel="가격 · 수량도 검토받기"
+          accessibilityLabel={t("가격 · 수량도 검토받기")}
         >
           <View>
             <Text className="font-bold text-[15px]">가격 · 수량도 검토받기</Text>
@@ -397,7 +402,7 @@ function GuideNewForm({
                 placeholder="예: 5,000"
                 prefix="₩"
                 numeric
-                accessibilityLabel="제작 원가"
+                accessibilityLabel={t("제작 원가")}
               />
             </FormSection>
             <FormSection title="판매 가격 (개당)" required={false}>
@@ -407,7 +412,7 @@ function GuideNewForm({
                 placeholder="예: 12,000"
                 prefix="₩"
                 numeric
-                accessibilityLabel="판매 가격"
+                accessibilityLabel={t("판매 가격")}
               />
             </FormSection>
             <FormSection title="최소 제작 수량" required={false}>
@@ -417,7 +422,7 @@ function GuideNewForm({
                 placeholder="예: 30"
                 suffix="개"
                 numeric
-                accessibilityLabel="최소 제작 수량"
+                accessibilityLabel={t("최소 제작 수량")}
               />
             </FormSection>
             <FormSection
@@ -433,7 +438,7 @@ function GuideNewForm({
                 placeholder="예: 150,000"
                 prefix="₩"
                 numeric
-                accessibilityLabel="판 제작비"
+                accessibilityLabel={t("판 제작비")}
               />
             </FormSection>
           </>

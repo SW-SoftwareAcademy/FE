@@ -5,6 +5,7 @@ import StudioStatusPill from "@/features/studio/components/StudioStatusPill";
 import { PROPOSAL_BOX_LABEL } from "@/features/studio/constants";
 import type { ProposalBoxStatus, ReceivedProposal } from "@/features/studio/types";
 import Text from "@/shared/components/ui/Text";
+import { useT } from "@/shared/i18n";
 
 const TONE: Record<ProposalBoxStatus, { bg: string; text: string }> = {
   new: { bg: "#E6E8F1", text: "#3F4A7C" },
@@ -18,6 +19,7 @@ interface ProposalRowProps {
 }
 
 export default function ProposalRow({ proposal, onPressDetail }: ProposalRowProps) {
+  const t = useT();
   const tone = TONE[proposal.status];
 
   return (
@@ -37,13 +39,15 @@ export default function ProposalRow({ proposal, onPressDetail }: ProposalRowProp
         <Text className="mt-1 font-bold text-[15px]" numberOfLines={1}>
           {proposal.artworkTitle} {GOODS_TYPE_LABEL[proposal.goodsType]}
         </Text>
-        <Text className="mt-0.5 font-bold text-[13px]">희망 {proposal.priceLabel}</Text>
+        <Text className="mt-0.5 font-bold text-[13px]">
+          {t("희망 {{price}}", { price: proposal.priceLabel })}
+        </Text>
       </View>
       <Pressable
         onPress={onPressDetail}
         className="ml-4 h-[34px] items-center justify-center rounded-full bg-[#EFE9DC] px-3"
         accessibilityRole="button"
-        accessibilityLabel={`${proposal.fanNickname}님의 제안 상세보기`}
+        accessibilityLabel={t("{{name}}님의 제안 상세보기", { name: proposal.fanNickname })}
       >
         <Text className="font-medium text-[13px]">상세보기</Text>
       </Pressable>

@@ -9,6 +9,7 @@ import type {
 } from "@/features/guide/types";
 import { COUNTRY_LABEL, type CountryCode } from "@/shared/constants/country";
 import { formatWon } from "@/shared/lib/currency";
+import { tr } from "@/shared/i18n";
 
 export const LEVEL_LABEL: Record<GuideLevel, string> = {
   CAUTION: "주의",
@@ -26,7 +27,7 @@ export const LEVEL_TONE: Record<GuideLevel, { bg: string; text: string }> = {
 
 // 'GLOBAL' 등 앱이 모르는 코드는 그대로
 export const countryName = (code?: string) =>
-  code ? (COUNTRY_LABEL[code as CountryCode] ?? code) : "";
+  code ? tr(COUNTRY_LABEL[code as CountryCode] ?? code) : "";
 
 // '10·20대 · 여성 대상으로 봤어요' (서버가 짐작한 타깃일 때만)
 export const inferredTargetNote = (result: GuideAnalysisResult) => {
@@ -34,16 +35,16 @@ export const inferredTargetNote = (result: GuideAnalysisResult) => {
   if (!appliedTarget.inferred) return undefined;
   const ages = appliedTarget.ageGroups.map((age) => AGE_GROUP_LABEL[age].replace("대", ""));
   const parts = [
-    ages.length > 0 ? `${ages.join("·")}대` : "",
-    appliedTarget.gender ? GENDER_LABEL[appliedTarget.gender] : "",
+    ages.length > 0 ? tr("{{ages}}대", { ages: ages.join("·") }) : "",
+    appliedTarget.gender ? tr(GENDER_LABEL[appliedTarget.gender]) : "",
   ].filter(Boolean);
   return parts.length > 0
-    ? `타깃을 따로 고르지 않아 ${parts.join(" · ")} 대상으로 봤어요`
+    ? tr("타깃을 따로 고르지 않아 {{target}} 대상으로 봤어요", { target: parts.join(" · ") })
     : undefined;
 };
 
 const formatValue = (value: number | null, unit: string) =>
-  value === null ? "자료 없음" : `${value}${unit}`;
+  value === null ? tr("자료 없음") : `${value}${unit}`;
 
 // 근거 한 줄: '한국 캐릭터 경험률 (10·20대) 32.2% · 일본 전체 25.4% · 2026 해외한류실태조사 78쪽'
 export const evidenceLine = (evidence: GuideEvidence, sources: GuideSource[]) => {
@@ -81,28 +82,39 @@ export interface PricingView {
 export const pricingView = (pricing: GuidePricing): PricingView => {
   const { breakEvenQuantity, fixedCost, minProductionQuantity, verdict } = pricing;
   const rows = [
-    { label: "판매 가격 (개당)", value: formatWon(pricing.salePrice) },
-    { label: "제작 원가 (개당)", value: formatWon(pricing.productionCost) },
-    { label: "판 제작비 (한 번)", value: fixedCost === null ? "입력 안 함" : formatWon(fixedCost) },
-    { label: "최소 제작 수량", value: `${minProductionQuantity}개` },
+    { label: tr("판매 가격 (개당)"), value: formatWon(pricing.salePrice) },
+    { label: tr("제작 원가 (개당)"), value: formatWon(pricing.productionCost) },
+    {
+      label: tr("판 제작비 (한 번)"),
+      value: fixedCost === null ? tr("입력 안 함") : formatWon(fixedCost),
+    },
+    { label: tr("최소 제작 수량"), value: tr("{{n}}개", { n: minProductionQuantity }) },
   ];
 
   if (verdict === "LOSS") {
     return {
       rows,
-      note: "판매 가격이 제작 원가보다 낮거나 같아서 팔수록 손해예요. 가격을 다시 정해 주세요",
+      note: tr("판매 가격이 제작 원가보다 낮거나 같아서 팔수록 손해예요. 가격을 다시 정해 주세요"),
       warn: true,
     };
   }
   if (fixedCost === null || breakEvenQuantity === null) {
-    return { rows, note: "판 제작비를 넣으면 손익분기 수량을 계산해요", warn: false };
+    return { rows, note: tr("판 제작비를 넣으면 손익분기 수량을 계산해요"), warn: false };
   }
 
-  const breakEven = { label: "손익분기 수량", value: `${breakEvenQuantity}개`, bold: true };
-  const base = `입력한 제작비와 판매가 기준으로 ${breakEvenQuantity}개 판매 시 고정비를 회수할 수 있어요. 최소 제작 수량은 ${minProductionQuantity}개예요`;
+  const breakEven = {
+    label: tr("손익분기 수량"),
+    value: tr("{{n}}개", { n: breakEvenQuantity }),
+    bold: true,
+  };
+  const base = tr(
+    "입력한 제작비와 판매가 기준으로 {{breakEven}}개 판매 시 고정비를 회수할 수 있어요. 최소 제작 수량은 {{min}}개예요",
+    { breakEven: breakEvenQuantity, min: minProductionQuantity },
+  );
   return {
     rows: [...rows, breakEven],
-    note: verdict === "SHORT" ? `${base}. 최소 제작 수량이 손익분기보다 적어요` : base,
+    note:
+      verdict === "SHORT" ? tr("{{base}}. 최소 제작 수량이 손익분기보다 적어요", { base }) : base,
     warn: verdict === "SHORT",
   };
 };
@@ -117,7 +129,11 @@ const SIMILAR_STATUS: Record<string, string> = {
 };
 
 export const similarResult = (status: string, current: number, goal: number) =>
-  `${SIMILAR_STATUS[status] ?? status} · ${current}/${goal}개`;
+  tr("{{status}} · {{current}}/{{goal}}개", {
+    status: tr(SIMILAR_STATUS[status] ?? status),
+    current,
+    goal,
+  });
 
 // 판매 문구 탭: 응답에 있는 언어만 (JP → 日本語, US·PH → English)
 export const INTRO_TAB_LABEL = { ja: "日本語", en: "English" } as const;

@@ -9,6 +9,7 @@ import { useGetMyProject } from "@/shared/api/generated/artist-project-studio/ar
 import { STALE_TIME } from "@/shared/api/queryClient";
 import Text from "@/shared/components/ui/Text";
 import { useToastStore } from "@/shared/stores/toastStore";
+import { useT } from "@/shared/i18n";
 
 const FRAME_WIDTH = 371.875;
 const FRAME_HEIGHT = 224;
@@ -20,6 +21,7 @@ interface PayingShipScrollProps {
 }
 
 export default function PayingShipScroll({ ship, onPress }: PayingShipScrollProps) {
+  const t = useT();
   const [width, setWidth] = useState(FRAME_WIDTH);
   const height = (width * FRAME_HEIGHT) / FRAME_WIDTH;
   const showToast = useToastStore((state) => state.show);
@@ -42,13 +44,16 @@ export default function PayingShipScroll({ ship, onPress }: PayingShipScrollProp
   const cooldown = ship.canRemind ? 0 : hoursUntil(ship.nextReminderAvailableAt);
   const blocked = !ship.canRemind || reminder.isPending;
   const left = remainingLabel(ship.paymentDeadline);
-  const deadlineText = left === "마감됨" ? "결제 마감" : left ? `${left} 남음` : "";
+  const deadlineText =
+    left === t("마감됨") ? t("결제 마감") : left ? t("{{left}} 남음", { left }) : "";
 
   const onRemind = async () => {
     if (blocked) return;
     try {
       const result = await reminder.mutateAsync(ship.id);
-      showToast(`결제 대기 ${result.notifiedCount ?? waitingPeople}명에게 알림을 보냈어요`);
+      showToast(
+        t("결제 대기 {{n}}명에게 알림을 보냈어요", { n: result.notifiedCount ?? waitingPeople }),
+      );
     } catch (error) {
       showToast(getApiErrorMessage(error, "알림을 보내지 못했어요"));
     }
@@ -59,7 +64,7 @@ export default function PayingShipScroll({ ship, onPress }: PayingShipScrollProp
       onPress={onPress}
       onLayout={(event) => setWidth(event.nativeEvent.layout.width)}
       style={{ height }}
-      accessibilityLabel={`${ship.title} 결제 진행 중`}
+      accessibilityLabel={t("{{title}} 결제 진행 중", { title: ship.title })}
     >
       <ScrollFrame width={width} height={height} />
       <View
@@ -82,10 +87,13 @@ export default function PayingShipScroll({ ship, onPress }: PayingShipScrollProp
           </View>
           <View className="mt-1.5 flex-row items-center justify-between">
             <Text className="font-medium text-[14px]">
-              {totalPeople}명 중 {paidPeople}명 결제
+              {t("{{total}}명 중 {{paid}}명 결제", { total: totalPeople, paid: paidPeople })}
             </Text>
             <Text className="text-[13px] text-sub">
-              결제 대기 {waitingPeople}명 · {ship.pendingQuantity}개
+              {t("결제 대기 {{people}}명 · {{n}}개", {
+                people: waitingPeople,
+                n: ship.pendingQuantity,
+              })}
             </Text>
           </View>
         </View>
@@ -94,14 +102,16 @@ export default function PayingShipScroll({ ship, onPress }: PayingShipScrollProp
             onPress={onRemind}
             disabled={blocked}
             className={`h-[42px] items-center justify-center rounded-full ${blocked ? "bg-[#A9AECB]" : "bg-navy"}`}
-            accessibilityHint={`보낸 뒤 ${REMIND_COOLDOWN_HOURS}시간 동안은 다시 보낼 수 없어요`}
+            accessibilityHint={t("보낸 뒤 {{n}}시간 동안은 다시 보낼 수 없어요", {
+              n: REMIND_COOLDOWN_HOURS,
+            })}
           >
             <Text className="font-bold text-[12px] text-white">
               {cooldown > 0
-                ? `알림 보냈어요 · ${cooldown}시간 뒤 다시 보낼 수 있어요`
+                ? t("알림 보냈어요 · {{n}}시간 뒤 다시 보낼 수 있어요", { n: cooldown })
                 : !ship.canRemind
                   ? "지금은 다시 알릴 수 없어요"
-                  : `결제 대기 ${waitingPeople}명에게 다시 알리기`}
+                  : t("결제 대기 {{n}}명에게 다시 알리기", { n: waitingPeople })}
             </Text>
           </Pressable>
         )}

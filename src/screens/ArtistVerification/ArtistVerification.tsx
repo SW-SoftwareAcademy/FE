@@ -5,6 +5,7 @@ import useOwnerProfile from "@/features/artistAccount/hooks/useOwnerProfile";
 import BackHeader from "@/shared/components/layout/BackHeader";
 import Text from "@/shared/components/ui/Text";
 import VerifiedBadge from "@/shared/components/ui/VerifiedBadge";
+import { useT } from "@/shared/i18n";
 
 function Row({ label, value }: { label: string; value: string }) {
   return (
@@ -16,6 +17,7 @@ function Row({ label, value }: { label: string; value: string }) {
 }
 
 export default function ArtistVerification() {
+  const t = useT();
   const { owner } = useOwnerProfile();
   // 인증 이름은 정산 계좌 예금주로 보여준다 (작가 인증 정보 API 없음)
   const { data: payout } = usePayoutAccount();
@@ -39,7 +41,9 @@ export default function ArtistVerification() {
           <Row label="확인한 자료" value="포트폴리오 · SNS" />
         </View>
         <Text className="mt-4 text-[12px] leading-[18px] text-sub">
-          인증 이름은 정산 받을 계좌의 예금주와 같아야 해요{"\n"}바꾸려면 고객센터에 문의해 주세요
+          {t(
+            "인증 이름은 정산 받을 계좌의 예금주와 같아야 해요\n바꾸려면 고객센터에 문의해 주세요",
+          )}
         </Text>
       </View>
     </SafeAreaView>
