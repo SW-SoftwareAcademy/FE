@@ -6,8 +6,10 @@ import { amountProgress } from "@/features/coproduction/lib/status";
 import type { CoproductionSummary } from "@/features/coproduction/types";
 import Text from "@/shared/components/ui/Text";
 import { colors } from "@/shared/theme/colors";
+import { useT } from "@/shared/i18n";
 
 function OtherShipCard({ item }: { item: CoproductionSummary }) {
+  const t = useT();
   return (
     <Pressable
       onPress={() =>
@@ -28,7 +30,7 @@ function OtherShipCard({ item }: { item: CoproductionSummary }) {
           {item.title}
         </Text>
         <Text className="mt-1.5 font-medium text-[12px] text-navy">
-          {amountProgress(item).rate}% · 마감 D-{item.daysLeft}
+          {t("{{rate}}% · 마감 D-{{n}}", { rate: amountProgress(item).rate, n: item.daysLeft })}
         </Text>
       </View>
     </Pressable>
@@ -46,6 +48,7 @@ const isSameArtist = (other: CoproductionSummary, artistId: string, artistName: 
   other.artistId ? other.artistId === artistId : other.artistName === artistName;
 
 export default function OtherShipsRow({ artistId, artistName, excludeId }: OtherShipsRowProps) {
+  const t = useT();
   const { data } = useCoproductionsQuery();
   const others = (data ?? []).filter(
     (other) => isSameArtist(other, artistId, artistName) && other.id !== excludeId,
@@ -55,7 +58,9 @@ export default function OtherShipsRow({ artistId, artistName, excludeId }: Other
 
   return (
     <View>
-      <Text className="px-5 font-bold text-[17px]">{artistName} 작가의 다른 배</Text>
+      <Text className="px-5 font-bold text-[17px]">
+        {t("{{name}} 작가의 다른 배", { name: artistName })}
+      </Text>
       <ScrollView
         horizontal
         showsHorizontalScrollIndicator={false}

@@ -8,13 +8,28 @@ import { SURVEYS } from "@/features/survey/api/surveyMock";
 import { useMySurveyQuantity } from "@/features/survey/store/surveyResponseStore";
 import Text from "@/shared/components/ui/Text";
 import { colors } from "@/shared/theme/colors";
+import { useT } from "@/shared/i18n";
 
-const describe = (item: OpenItem, respondentCount?: number, requestedQuantity?: number) =>
+const describe = (
+  t: ReturnType<typeof useT>,
+  item: OpenItem,
+  respondentCount?: number,
+  requestedQuantity?: number,
+) =>
   item.kind === "survey"
-    ? `${item.artistName} · ${respondentCount}명이 ${requestedQuantity}개를 원해요`
-    : `${item.artistName} · ${item.currentQuantity} / ${item.goalQuantity}개`;
+    ? t("{{name}} · {{people}}명이 {{n}}개를 원해요", {
+        name: item.artistName,
+        people: respondentCount,
+        n: requestedQuantity,
+      })
+    : t("{{name}} · {{current}} / {{goal}}개", {
+        name: item.artistName,
+        current: item.currentQuantity,
+        goal: item.goalQuantity,
+      });
 
 function OpenItemAction({ item, responded }: { item: OpenItem; responded: boolean }) {
+  const t = useT();
   if (item.kind === "survey" && responded) {
     return (
       <View className="flex-row items-center">
@@ -28,7 +43,7 @@ function OpenItemAction({ item, responded }: { item: OpenItem; responded: boolea
     return (
       <View className="flex-row items-center">
         <Text className="font-medium text-[12px] text-coral">
-          탑승 중 · No.{item.boardingNumber}
+          {t("탑승 중 · No.{{n}}", { n: item.boardingNumber })}
         </Text>
         <ChevronRight size={18} color={colors.sub} />
       </View>
@@ -45,6 +60,7 @@ function OpenItemAction({ item, responded }: { item: OpenItem; responded: boolea
 }
 
 export default function OpenItemRow({ item }: { item: OpenItem }) {
+  const t = useT();
   const myQuantity = useMySurveyQuantity(item.id);
   const isSurvey = item.kind === "survey";
   const survey = isSurvey ? SURVEYS.find((candidate) => candidate.id === item.id) : undefined;
@@ -72,13 +88,16 @@ export default function OpenItemRow({ item }: { item: OpenItem }) {
       <View className="flex-1">
         <OpenItemKindLabel
           kind={item.kind}
-          label={`${item.kind === "survey" ? "수요조사" : "모집 중"} · D-${item.dDay}`}
+          label={t("{{kind}} · D-{{n}}", {
+            kind: t(item.kind === "survey" ? "수요조사" : "모집 중"),
+            n: item.dDay,
+          })}
         />
         <Text className="font-bold text-[15px]" numberOfLines={1}>
           {item.title}
         </Text>
         <Text className="text-[13px] text-sub" numberOfLines={1}>
-          {describe(item, respondentCount, requestedQuantity)}
+          {describe(t, item, respondentCount, requestedQuantity)}
         </Text>
       </View>
       <OpenItemAction item={item} responded={isSurvey && (item.responded || myQuantity > 0)} />

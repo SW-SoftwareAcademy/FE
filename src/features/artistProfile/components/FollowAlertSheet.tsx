@@ -7,6 +7,7 @@ import BottomSheet from "@/shared/components/ui/BottomSheet";
 import Button from "@/shared/components/ui/Button";
 import Text from "@/shared/components/ui/Text";
 import Toggle from "@/shared/components/ui/Toggle";
+import { useT } from "@/shared/i18n";
 
 interface FollowAlertSheetProps {
   visible: boolean;
@@ -40,6 +41,7 @@ export default function FollowAlertSheet({
   artistId,
   initial,
 }: FollowAlertSheetProps) {
+  const t = useT();
   const serverId = toServerId(artistId);
   const start = initial ?? DEFAULT_SETTING;
   const [enabled, setEnabled] = useState<FollowNotificationSetting>(start);
@@ -62,7 +64,9 @@ export default function FollowAlertSheet({
 
   return (
     <BottomSheet visible={visible} onClose={close}>
-      <Text className="font-bold text-[18px]">{artistName} 작가의 소식을 알려드릴게요</Text>
+      <Text className="font-bold text-[18px]">
+        {t("{{name}} 작가의 소식을 알려드릴게요", { name: artistName })}
+      </Text>
       <Text className="mt-1 text-[13px] text-sub">
         받고 싶은 소식만 켜 두세요. 마이페이지에서 언제든 바꿀 수 있어요
       </Text>

@@ -6,6 +6,7 @@ import Text from "@/shared/components/ui/Text";
 import { COUNTRY_LABEL } from "@/shared/constants/country";
 import { colors } from "@/shared/theme/colors";
 import useMyCountry from "@/shared/hooks/useMyCountry";
+import { useT } from "@/shared/i18n";
 
 interface PaymentItemSummaryProps {
   item: CoproductionDetail;
@@ -13,6 +14,7 @@ interface PaymentItemSummaryProps {
 }
 
 export default function PaymentItemSummary({ item, status }: PaymentItemSummaryProps) {
+  const t = useT();
   const myCountry = useMyCountry();
   return (
     <View className="flex-row items-center gap-3">
@@ -24,7 +26,11 @@ export default function PaymentItemSummary({ item, status }: PaymentItemSummaryP
       <View className="flex-1">
         <Text className="font-bold text-[16px]">{item.title}</Text>
         <Text className="mt-0.5 text-[12px] text-sub">
-          {item.artistName} 작가 · {COUNTRY_LABEL[myCountry]} · {item.myQuantity ?? 0}개
+          {t("{{name}} 작가 · {{country}} · {{n}}개", {
+            name: item.artistName,
+            country: t(COUNTRY_LABEL[myCountry]),
+            n: item.myQuantity ?? 0,
+          })}
         </Text>
         <View className="mt-1 flex-row">{status}</View>
       </View>

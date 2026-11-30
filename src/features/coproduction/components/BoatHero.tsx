@@ -7,8 +7,11 @@ import type { CoproductionDetail } from "@/features/coproduction/types";
 import Text from "@/shared/components/ui/Text";
 import { formatWon } from "@/shared/lib/currency";
 import { colors } from "@/shared/theme/colors";
+import { useT } from "@/shared/i18n";
 
-const getHeroText = (item: CoproductionDetail) => {
+type Translate = (key: string, options?: Record<string, unknown>) => string;
+
+const getHeroText = (item: CoproductionDetail, t: Translate) => {
   if (isRecruitClosed(item)) {
     return {
       label: "모집 마감",
@@ -21,29 +24,39 @@ const getHeroText = (item: CoproductionDetail) => {
   if (item.status === "recruiting") {
     // 목표는 금액 기준이고 개수는 참고로만 보여 준다
     const { rate, left } = amountProgress(item);
-    const gathered = `${item.participantCount}명이 ${item.currentQuantity}개를 모았어요`;
+    const gathered = t("{{people}}명이 {{n}}개를 모았어요", {
+      people: item.participantCount,
+      n: item.currentQuantity,
+    });
 
     return {
       label: "모집 중",
-      time: `마감까지 ${item.remainingLabel}`,
-      title: left > 0 ? `목표 금액의 ${rate}%가 모였어요` : "목표를 넘겼어요",
+      time: t("마감까지 {{time}}", { time: item.remainingLabel }),
+      title: left > 0 ? t("목표 금액의 {{rate}}%가 모였어요", { rate }) : "목표를 넘겼어요",
       description:
         left > 0
-          ? `${gathered} · ${formatWon(left)} 더 모이면 결제가 시작돼요`
-          : `${gathered} · 마감 때 결제가 시작돼요`,
+          ? t("{{gathered}} · {{left}} 더 모이면 결제가 시작돼요", {
+              gathered,
+              left: formatWon(left),
+            })
+          : t("{{gathered}} · 마감 때 결제가 시작돼요", { gathered }),
     };
   }
 
   return {
     label: "결제 진행 중",
-    time: `결제 마감까지 ${item.remainingLabel}`,
-    title: `${item.totalPeople}명 중 ${item.paidPeople}명 결제했어요`,
+    time: t("결제 마감까지 {{time}}", { time: item.remainingLabel }),
+    title: t("{{total}}명 중 {{paid}}명 결제했어요", {
+      total: item.totalPeople,
+      paid: item.paidPeople,
+    }),
     description: "모두 결제하면 출항해요 · 지금 대기를 걸면 빈자리가 날 때 탑승할 수 있어요",
   };
 };
 
 export default function BoatHero({ item }: { item: CoproductionDetail }) {
-  const text = getHeroText(item);
+  const t = useT();
+  const text = getHeroText(item, t);
   const filledSeats =
     item.status === "recruiting"
       ? Math.ceil(Math.min(1, amountProgress(item).rate / 100) * BOAT_SEAT_COUNT)

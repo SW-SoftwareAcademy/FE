@@ -54,6 +54,7 @@ import PaymentExpiredBody from "@/screens/CoproductionDetail/PaymentExpiredBody"
 import PaymentPendingBody from "@/screens/CoproductionDetail/PaymentPendingBody";
 import ProductionBody from "@/screens/CoproductionDetail/ProductionBody";
 import useMyCountry from "@/shared/hooks/useMyCountry";
+import { tr, useT } from "@/shared/i18n";
 
 type SheetKind = "boarding" | "waitlist" | "login" | "cancelBoarding" | "cancelWaitlist";
 
@@ -95,7 +96,7 @@ function getCta(item: Detail, actions: CtaActions, myCountry: CountryCode): Cta 
   if (item.status === "paying") {
     if (item.waitNumber) {
       return {
-        label: `대기 중 · ${item.waitNumber}번`,
+        label: tr("대기 중 · {{n}}번", { n: item.waitNumber }),
         active: false,
         withShare: true,
         cancel: { label: "대기 취소", sheet: "cancelWaitlist" },
@@ -103,7 +104,7 @@ function getCta(item: Detail, actions: CtaActions, myCountry: CountryCode): Cta 
     }
 
     return {
-      label: `대기 탑승하기 · 대기 ${item.waitingCount ?? 0}명`,
+      label: tr("대기 탑승하기 · 대기 {{count}}명", { count: item.waitingCount ?? 0 }),
       active: true,
       withShare: true,
       onPress: () => actions.open("waitlist"),
@@ -113,6 +114,7 @@ function getCta(item: Detail, actions: CtaActions, myCountry: CountryCode): Cta 
 }
 
 function BottomBar({ item, isGuest }: { item: Detail; isGuest: boolean }) {
+  const t = useT();
   const like = useLikeProject(item.id);
   const liked = item.liked ?? false;
   const [sheet, setSheet] = useState<SheetKind | null>(null);
@@ -122,7 +124,8 @@ function BottomBar({ item, isGuest }: { item: Detail; isGuest: boolean }) {
   const myCountry = useMyCountry();
   const blocked = !canShipToMe(item, myCountry);
   const closeSheet = () => setSheet(null);
-  const share = () => shareMessage(`JOGAKBO 공동제작 · ${item.title} 같이 타요`);
+  const share = () =>
+    shareMessage(t("JOGAKBO 공동제작 · {{title}} 같이 타요", { title: item.title }));
 
   const cta = getCta(
     item,
@@ -186,8 +189,10 @@ function BottomBar({ item, isGuest }: { item: Detail; isGuest: boolean }) {
     >
       {blocked && (
         <Text className="pt-3 text-center text-[13px]">
-          우리 나라({COUNTRY_LABEL[myCountry]})는 아직 갈 수 없어요 · 도착 가능:{" "}
-          {item.arrivalCountries.map((code) => COUNTRY_LABEL[code]).join(" · ")}
+          {t("우리 나라({{country}})는 아직 갈 수 없어요 · 도착 가능: {{countries}}", {
+            country: t(COUNTRY_LABEL[myCountry]),
+            countries: item.arrivalCountries.map((code) => t(COUNTRY_LABEL[code])).join(" · "),
+          })}
         </Text>
       )}
       <View className={`flex-row items-center gap-2 px-4 pt-3 ${cta.cancel ? "pb-1" : "pb-3"}`}>
@@ -199,7 +204,7 @@ function BottomBar({ item, isGuest }: { item: Detail; isGuest: boolean }) {
               }}
               disabled={like.isPending}
               className="w-12 items-center"
-              accessibilityLabel="좋아요"
+              accessibilityLabel={t("좋아요")}
             >
               <Heart
                 size={24}
@@ -209,9 +214,9 @@ function BottomBar({ item, isGuest }: { item: Detail; isGuest: boolean }) {
               <Text className="mt-1 text-[12px] text-sub">{item.likeCount}</Text>
             </Pressable>
             <Pressable
-              onPress={() => shareMessage(`JOGAKBO 공동제작 · ${item.title}`)}
+              onPress={() => shareMessage(t("JOGAKBO 공동제작 · {{title}}", { title: item.title }))}
               className="w-12 items-center"
-              accessibilityLabel="공유"
+              accessibilityLabel={t("공유")}
             >
               <Share2 size={24} color={colors.ink} />
               {item.shareCount !== undefined && (
@@ -298,6 +303,7 @@ export function DetailBody({
   isGuest: boolean;
   preview?: boolean;
 }) {
+  const t = useT();
   const [tab, setTab] = useState<DetailTab>("story");
   // 작가 미리보기(목업 배)는 목업 작가 정보로 채운다
   const mockArtist = ARTIST_BY_ID[item.artistId];
@@ -333,7 +339,9 @@ export function DetailBody({
             />
           </View>
           <Text className="mt-4 font-bold text-[22px]">{item.title}</Text>
-          <Text className="mt-1 font-bold text-[18px]">{item.price.toLocaleString("ko-KR")}원</Text>
+          <Text className="mt-1 font-bold text-[18px]">
+            {t("{{price}}원", { price: item.price.toLocaleString("ko-KR") })}
+          </Text>
           {item.tiers.length > 0 && (
             <View className="mt-5">
               <PriceTiers tiers={item.tiers} quantity={item.currentQuantity} />
@@ -418,6 +426,7 @@ function DetailSkeleton() {
 }
 
 function DetailHeader({ item }: { item: Detail }) {
+  const t = useT();
   const [open, setOpen] = useState(false);
 
   return (
@@ -425,7 +434,7 @@ function DetailHeader({ item }: { item: Detail }) {
       <BackHeader
         title=""
         right={
-          <Pressable onPress={() => setOpen(true)} hitSlop={8} accessibilityLabel="더보기">
+          <Pressable onPress={() => setOpen(true)} hitSlop={8} accessibilityLabel={t("더보기")}>
             <Ellipsis size={24} color={colors.ink} />
           </Pressable>
         }
@@ -435,7 +444,7 @@ function DetailHeader({ item }: { item: Detail }) {
         onClose={() => setOpen(false)}
         onShare={() => {
           setOpen(false);
-          shareMessage(`JOGAKBO 공동제작 · ${item.title}`);
+          shareMessage(t("JOGAKBO 공동제작 · {{title}}", { title: item.title }));
         }}
         onReport={() => {
           setOpen(false);

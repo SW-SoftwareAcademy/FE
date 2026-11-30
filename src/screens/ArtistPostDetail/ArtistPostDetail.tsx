@@ -20,6 +20,7 @@ import { TAB_BAR_HEIGHT } from "@/shared/constants/layout";
 import { formatRelativeTime } from "@/shared/lib/format";
 import { shareMessage } from "@/shared/lib/share";
 import { colors } from "@/shared/theme/colors";
+import { useT } from "@/shared/i18n";
 
 const IMAGE_HEIGHT = 370;
 
@@ -29,6 +30,7 @@ export default function ArtistPostDetail() {
     postId: string;
   }>();
   const isServerPost = toServerId(postId) !== undefined;
+  const t = useT();
   const detail = usePostDetailQuery(postId);
   // 작가 모드 내 작가 페이지의 목 게시물(숫자 id 가 아님)은 서버 연동 전까지 목으로 보여 준다
   const { data: mockPost } = useArtistPostQuery(isServerPost ? "" : postId);
@@ -66,9 +68,9 @@ export default function ArtistPostDetail() {
         title="게시물"
         right={
           <Pressable
-            onPress={() => shareMessage(`JOGAKBO ${artist.name} 작가의 게시물`)}
+            onPress={() => shareMessage(t("JOGAKBO {{name}} 작가의 게시물", { name: artist.name }))}
             hitSlop={8}
-            accessibilityLabel="공유"
+            accessibilityLabel={t("공유")}
           >
             <Share2 size={22} color={colors.ink} />
           </Pressable>

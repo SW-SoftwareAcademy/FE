@@ -4,6 +4,7 @@ import useFollow from "@/features/follow/hooks/useFollow";
 import { showFollowToast } from "@/features/follow/lib/followToast";
 import Text from "@/shared/components/ui/Text";
 import { colors } from "@/shared/theme/colors";
+import { useT } from "@/shared/i18n";
 
 type FollowButtonVariant = "pill" | "check" | "block";
 
@@ -21,6 +22,7 @@ export default function FollowButton({
   following,
   variant = "pill",
 }: FollowButtonProps) {
+  const t = useT();
   const { isFollowing, toggle: toggleFollow } = useFollow(artistId, following);
   const toggle = () => {
     if (toggleFollow() && !isFollowing) showFollowToast(artistName);
@@ -32,7 +34,7 @@ export default function FollowButton({
       <Pressable
         onPress={toggle}
         className="h-8 flex-row items-center gap-1 rounded-full border border-line bg-card px-3.5"
-        accessibilityLabel="팔로잉 취소"
+        accessibilityLabel={t("팔로잉 취소")}
       >
         <Check size={14} color={colors.ink} />
         <Text className="font-bold text-[13px]">{label}</Text>
@@ -48,7 +50,7 @@ export default function FollowButton({
       className={`${sizeClass} items-center justify-center rounded-full ${
         isFollowing ? "border border-navy bg-card" : "bg-navy"
       }`}
-      accessibilityLabel={isFollowing ? "팔로잉 취소" : "팔로우"}
+      accessibilityLabel={t(isFollowing ? "팔로잉 취소" : "팔로우")}
     >
       <Text
         className={`font-bold ${variant === "check" ? "text-[13px]" : "text-[12px]"} ${

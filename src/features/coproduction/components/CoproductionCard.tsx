@@ -6,6 +6,7 @@ import type { CoproductionSummary } from "@/features/coproduction/types";
 import Text from "@/shared/components/ui/Text";
 import { formatWon } from "@/shared/lib/currency";
 import { colors } from "@/shared/theme/colors";
+import { useT } from "@/shared/i18n";
 
 function ProgressLine({ ratio, color }: { ratio: number; color: string }) {
   return (
@@ -19,6 +20,7 @@ function ProgressLine({ ratio, color }: { ratio: number; color: string }) {
 }
 
 function CardProgress({ item }: { item: CoproductionSummary }) {
+  const t = useT();
   if (item.status === "recruiting" && !item.closed) {
     // 목표 판정은 금액 기준이라 달성률로 막대를 채운다 (100% 넘으면 막대는 가득)
     const { funded, goal, rate } = amountProgress(item);
@@ -27,7 +29,9 @@ function CardProgress({ item }: { item: CoproductionSummary }) {
       <View className="mt-1">
         <View className="flex-row items-end justify-between">
           <Text className="font-bold text-[15px] text-coral">{rate}%</Text>
-          <Text className="mb-px font-bold text-[12px]">{item.daysLeft}일 남음</Text>
+          <Text className="mb-px font-bold text-[12px]">
+            {t("{{n}}일 남음", { n: item.daysLeft })}
+          </Text>
         </View>
         <Text className="text-[12px] text-sub" numberOfLines={1}>
           {formatWon(funded)} / {formatWon(goal)}
@@ -44,7 +48,10 @@ function CardProgress({ item }: { item: CoproductionSummary }) {
       <View className="mt-2">
         <View className="flex-row justify-between">
           <Text className="font-bold text-[13px] text-navy">
-            {item.totalPeople}명 중 {item.paidPeople}명 결제
+            {t("{{total}}명 중 {{paid}}명 결제", {
+              total: item.totalPeople,
+              paid: item.paidPeople,
+            })}
           </Text>
           <Text className="text-[13px] text-sub">{item.remainingLabel}</Text>
         </View>

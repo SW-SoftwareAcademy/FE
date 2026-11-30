@@ -10,18 +10,20 @@ import type { CoproductionDetail } from "@/features/coproduction/types";
 import Skeleton from "@/shared/components/ui/Skeleton";
 import Text from "@/shared/components/ui/Text";
 import { shareMessage } from "@/shared/lib/share";
+import { useT } from "@/shared/i18n";
 
 const close = () => (router.canGoBack() ? router.back() : router.replace("/coproduction"));
 
 function LaunchBody({ detail: item }: { detail: CoproductionDetail }) {
+  const t = useT();
   const { elapsed, skip } = useLaunchClock();
   const phase = getLaunchPhase(elapsed);
   const total = item.totalPeople ?? item.participantCount;
   const caption =
     phase === "waiting"
-      ? `${total}명 중 ${total - 1}명 결제 · 1명 남음`
+      ? t("{{total}}명 중 {{paid}}명 결제 · 1명 남음", { total, paid: total - 1 })
       : phase === "allPaid"
-        ? `${total}명 모두 결제했어요`
+        ? t("{{total}}명 모두 결제했어요", { total })
         : "출항했어요 · 제작이 확정됐어요";
 
   return (
@@ -40,14 +42,17 @@ function LaunchBody({ detail: item }: { detail: CoproductionDetail }) {
       {phase === "launched" && (
         <>
           <Text className="mt-3 text-center text-[15px] leading-[24px]">
-            작가님이 제작을 시작해요{"\n"}소식은 알림으로 알려드려요
+            {t("작가님이 제작을 시작해요\n소식은 알림으로 알려드려요")}
           </Text>
           <View className="mt-7 items-center rounded-[14px] bg-tint px-4 py-4">
             <Text className="font-bold text-[15px]">
-              {item.title} · {total}명 모두 결제 완료
+              {t("{{title}} · {{total}}명 모두 결제 완료", { title: item.title, total })}
             </Text>
             <Text className="mt-1 text-[13px] text-sub">
-              내 뱃표 No.{item.boardingNumber} · 예상 발송 {item.shipStartDate}
+              {t("내 뱃표 No.{{n}} · 예상 발송 {{date}}", {
+                n: item.boardingNumber,
+                date: item.shipStartDate,
+              })}
             </Text>
           </View>
         </>
@@ -56,7 +61,10 @@ function LaunchBody({ detail: item }: { detail: CoproductionDetail }) {
         <Pressable
           onPress={() =>
             shareMessage(
-              `JOGAKBO 공동제작 · ${item.title} 출항했어요 · 내 뱃표 No.${item.boardingNumber}`,
+              t("JOGAKBO 공동제작 · {{title}} 출항했어요 · 내 뱃표 No.{{n}}", {
+                title: item.title,
+                n: item.boardingNumber,
+              }),
             )
           }
           className="h-12 items-center justify-center rounded-[10px] border border-navy bg-card"

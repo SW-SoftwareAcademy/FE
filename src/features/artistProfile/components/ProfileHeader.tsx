@@ -10,6 +10,7 @@ import VerifiedBadge from "@/shared/components/ui/VerifiedBadge";
 import { formatCount } from "@/shared/lib/format";
 import { colors } from "@/shared/theme/colors";
 import type { ImageAsset } from "@/shared/types/image";
+import { useT } from "@/shared/i18n";
 
 interface ProfileHeaderProps {
   artist: Artist;
@@ -30,6 +31,7 @@ export default function ProfileHeader({
   actions,
   channelLabel = "작가와 소통하기",
 }: ProfileHeaderProps) {
+  const t = useT();
   const { isFollowing, toggle } = useFollow(artist.id, artist.following);
 
   return (
@@ -48,7 +50,9 @@ export default function ProfileHeader({
           <Text className="text-[15px] text-sub">[{artist.romanizedName}]</Text>
           {artist.verified && <VerifiedBadge size={16} />}
         </View>
-        <Text className="mt-2 text-[13px]">팔로워 {formatCount(artist.followerCount)}</Text>
+        <Text className="mt-2 text-[13px]">
+          {t("팔로워 {{followers}}", { followers: formatCount(artist.followerCount) })}
+        </Text>
         {actions ?? (
           <View className="mt-4 flex-row gap-1.5">
             <Pressable
@@ -58,7 +62,7 @@ export default function ProfileHeader({
               className={`h-11 flex-1 flex-row items-center justify-center gap-1.5 rounded-[10px] ${
                 isFollowing ? "border border-navy bg-card" : "bg-navy"
               }`}
-              accessibilityLabel={isFollowing ? "팔로잉 취소" : "팔로우"}
+              accessibilityLabel={t(isFollowing ? "팔로잉 취소" : "팔로우")}
             >
               {isFollowing && <Check size={16} color={colors.navy} />}
               <Text className={`font-bold text-[15px] ${isFollowing ? "text-navy" : "text-white"}`}>

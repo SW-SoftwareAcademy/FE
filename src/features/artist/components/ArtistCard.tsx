@@ -7,8 +7,10 @@ import FollowButton from "@/features/follow/components/FollowButton";
 import Avatar from "@/shared/components/ui/Avatar";
 import Text from "@/shared/components/ui/Text";
 import { formatCount } from "@/shared/lib/format";
+import { useT } from "@/shared/i18n";
 
 export default function ArtistCard({ artist }: { artist: Artist }) {
+  const t = useT();
   return (
     <Pressable
       onPress={() =>
@@ -24,7 +26,10 @@ export default function ArtistCard({ artist }: { artist: Artist }) {
             {artist.bio}
           </Text>
           <Text className="text-[12px] text-sub">
-            팔로워 {formatCount(artist.followerCount)} · 진행 중인 배 {artist.activeShipCount}척
+            {t("팔로워 {{followers}} · 진행 중인 배 {{count}}척", {
+              followers: formatCount(artist.followerCount),
+              count: artist.activeShipCount,
+            })}
           </Text>
         </View>
         <FollowButton

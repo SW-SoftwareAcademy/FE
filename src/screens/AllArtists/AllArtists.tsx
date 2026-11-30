@@ -28,6 +28,7 @@ import SearchInput from "@/shared/components/ui/SearchInput";
 import Text from "@/shared/components/ui/Text";
 import { TAB_BAR_HEIGHT } from "@/shared/constants/layout";
 import { colors } from "@/shared/theme/colors";
+import { useT } from "@/shared/i18n";
 
 const filterEmptyMagpie = require("@/assets/images/main/artists/filter-empty-magpie.webp");
 
@@ -61,6 +62,7 @@ const toActiveChips = (filter: ArtistFilter): ActiveChip[] => [
 ];
 
 export default function AllArtists() {
+  const t = useT();
   const params = useLocalSearchParams<{ activity?: ArtistActivity }>();
   const [keyword, setKeyword] = useState("");
   const [submittedKeyword, setSubmittedKeyword] = useState("");
@@ -88,7 +90,7 @@ export default function AllArtists() {
 
   return (
     <SafeAreaView edges={["top"]} className="flex-1 bg-paper">
-      <BackHeader title={`모든 작가 (${data?.totalCount ?? 0}명)`} />
+      <BackHeader title={t("모든 작가 ({{count}}명)", { count: data?.totalCount ?? 0 })} />
       <View className="flex-row gap-2 px-5 pt-3">
         <SearchInput
           className="flex-1"
@@ -104,7 +106,7 @@ export default function AllArtists() {
           className={`h-[45px] w-[45px] items-center justify-center rounded-xl ${
             activeChips.length > 0 ? "bg-navy" : "border border-line bg-card"
           }`}
-          accessibilityLabel="필터"
+          accessibilityLabel={t("필터")}
         >
           <Funnel size={20} color={activeChips.length > 0 ? colors.card : colors.ink} />
           {activeChips.length > 0 && (

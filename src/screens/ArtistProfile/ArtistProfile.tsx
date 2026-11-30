@@ -39,6 +39,7 @@ import { TAB_BAR_HEIGHT } from "@/shared/constants/layout";
 import { isNearBottom } from "@/shared/lib/scroll";
 import { shareMessage } from "@/shared/lib/share";
 import { colors } from "@/shared/theme/colors";
+import { useT } from "@/shared/i18n";
 
 function PostsTab({ posts, artistId }: { posts: ArtistPost[]; artistId: string }) {
   const [viewMode, setViewMode] = useState<ArtistViewMode>("list");
@@ -181,6 +182,7 @@ export default function ArtistProfile() {
   const [alertOpen, setAlertOpen] = useState(false);
   const [externalChannel, setExternalChannel] = useState<ExternalChannel | null>(null);
 
+  const t = useT();
   const posts = useArtistPostsQuery(artistId, tab === "posts");
   const boats = useArtistBoatsQuery(artistId, data?.artist.name ?? "", tab === "ships");
   const reviews = useArtistReviewsQuery(artistId, tab === "reviews");
@@ -216,10 +218,11 @@ export default function ArtistProfile() {
         right={
           <Pressable
             onPress={() =>
-              data && shareMessage(`JOGAKBO에서 ${data.artist.name} 작가를 만나 보세요`)
+              data &&
+              shareMessage(t("JOGAKBO에서 {{name}} 작가를 만나 보세요", { name: data.artist.name }))
             }
             hitSlop={8}
-            accessibilityLabel="공유"
+            accessibilityLabel={t("공유")}
           >
             <Share2 size={22} color={colors.ink} />
           </Pressable>

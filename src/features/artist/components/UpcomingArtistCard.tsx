@@ -7,8 +7,10 @@ import FollowButton from "@/features/follow/components/FollowButton";
 import Avatar from "@/shared/components/ui/Avatar";
 import Text from "@/shared/components/ui/Text";
 import { formatCount } from "@/shared/lib/format";
+import { useT } from "@/shared/i18n";
 
 export default function UpcomingArtistCard({ artist }: { artist: Artist }) {
+  const t = useT();
   return (
     <Pressable
       onPress={() =>
@@ -21,13 +23,15 @@ export default function UpcomingArtistCard({ artist }: { artist: Artist }) {
           <Avatar source={artist.avatar} size={40} />
           <View>
             <ArtistName name={artist.name} verified={artist.verified} />
-            <Text className="text-[12px] text-sub">팔로워 {formatCount(artist.followerCount)}</Text>
+            <Text className="text-[12px] text-sub">
+              {t("팔로워 {{followers}}", { followers: formatCount(artist.followerCount) })}
+            </Text>
           </View>
         </View>
         <FollowButton artistId={artist.id} artistName={artist.name} following={artist.following} />
       </View>
       <Text className="mt-2.5 font-bold text-[12px] text-navy">
-        진행 중인 배 {artist.activeShipCount}척
+        {t("진행 중인 배 {{count}}척", { count: artist.activeShipCount })}
       </Text>
       <View className="mt-3">
         <WorkThumbnails works={artist.works} radius={6} gap={4} />

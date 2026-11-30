@@ -26,6 +26,7 @@ import { shareMessage } from "@/shared/lib/share";
 import { useToastStore } from "@/shared/stores/toastStore";
 import { colors } from "@/shared/theme/colors";
 import useMyCountry from "@/shared/hooks/useMyCountry";
+import { useT } from "@/shared/i18n";
 
 const PASSENGER = require("@/assets/images/made/detail/boat/passenger-1.webp");
 
@@ -48,6 +49,7 @@ export default function PaymentPendingBody({
   methodsParam,
   cardFailed: cardFailedParam = false,
 }: PaymentPendingBodyProps) {
+  const t = useT();
   const [sheet, setSheet] = useState<"pay" | "cancel" | null>(null);
   const [sheetKey, setSheetKey] = useState(0);
   const { methods, defaultCardId, keepOnly } = usePaymentMethodStore();
@@ -73,7 +75,12 @@ export default function PaymentPendingBody({
   const remainingPeople = Math.max(0, (item.totalPeople ?? 0) - (item.paidPeople ?? 0));
   const paidBanner =
     remainingPeople > 0
-      ? `${paidMethod?.kind === "usdc" ? "USDC로" : "카드로"} 결제됐어요 · ${remainingPeople}명만 더 결제하면 출항해요`
+      ? t(
+          paidMethod?.kind === "usdc"
+            ? "USDC로 결제됐어요 · {{n}}명만 더 결제하면 출항해요"
+            : "카드로 결제됐어요 · {{n}}명만 더 결제하면 출항해요",
+          { n: remainingPeople },
+        )
       : "모두 결제했어요 · 출항했어요";
 
   return (
@@ -84,8 +91,10 @@ export default function PaymentPendingBody({
           {item.myPaid
             ? paidBanner
             : cardFailed
-              ? `카드 결제가 안 됐어요 · ${item.remainingLabel} 안에 바꿔 주세요`
-              : `목표 달성 · 결제 기한까지 ${item.remainingLabel}`}
+              ? t("카드 결제가 안 됐어요 · {{time}} 안에 바꿔 주세요", {
+                  time: item.remainingLabel,
+                })
+              : t("목표 달성 · 결제 기한까지 {{time}}", { time: item.remainingLabel })}
         </Text>
       </View>
       <ScrollView contentContainerStyle={{ padding: 20, paddingBottom: 32 }}>
@@ -108,7 +117,7 @@ export default function PaymentPendingBody({
             <MyTicketCard
               boardingNumber={item.boardingNumber}
               amount={amount}
-              badge={`${paidMethod?.kind === "usdc" ? "USDC 결제" : "카드 결제"}${
+              badge={`${t(paidMethod?.kind === "usdc" ? "USDC 결제" : "카드 결제")}${
                 payment ? ` · ${formatShortDate(payment.paidAt)}` : ""
               }`}
             />
@@ -118,15 +127,20 @@ export default function PaymentPendingBody({
             <Image source={PASSENGER} style={{ width: 20, height: 22 }} />
             <View className="flex-1">
               <Text className="font-bold text-[15px]">
-                내 상태 ·{" "}
-                {item.myPaid ? "결제 완료" : cardFailed ? "카드 결제 실패" : "결제 대기 중"}
+                {t("내 상태 · {{status}}", {
+                  status: t(
+                    item.myPaid ? "결제 완료" : cardFailed ? "카드 결제 실패" : "결제 대기 중",
+                  ),
+                })}
               </Text>
               <Text className="mt-1 text-[13px] leading-[20px]">
                 {item.myPaid
-                  ? `No.${item.boardingNumber} · 모두 결제하면 배가 출항해요`
+                  ? t("No.{{n}} · 모두 결제하면 배가 출항해요", { n: item.boardingNumber })
                   : cardFailed
                     ? "기한 안에 다시 결제해 주세요\n기한이 지나면 대기 1번에게 넘어가요"
-                    : `No.${item.boardingNumber} · 기한 안에 결제하지 않으면\n자리가 대기 1번에게 넘어가요`}
+                    : t("No.{{n}} · 기한 안에 결제하지 않으면\n자리가 대기 1번에게 넘어가요", {
+                        n: item.boardingNumber,
+                      })}
               </Text>
             </View>
           </View>
@@ -145,7 +159,9 @@ export default function PaymentPendingBody({
         {item.myPaid ? (
           <Pressable
             onPress={() =>
-              shareMessage(`JOGAKBO 공동제작 · ${item.title} 결제했어요 · 같이 출항해요`)
+              shareMessage(
+                t("JOGAKBO 공동제작 · {{title}} 결제했어요 · 같이 출항해요", { title: item.title }),
+              )
             }
             className="mb-3 h-[52px] items-center justify-center rounded-[10px] border border-navy bg-card"
           >
@@ -158,7 +174,7 @@ export default function PaymentPendingBody({
               className="h-[52px] items-center justify-center rounded-[10px] bg-navy"
             >
               <Text className="font-bold text-[16px] text-white">
-                {`${cardFailed ? "카드 바꾸고 결제하기" : "결제하기"} · ${formatWon(amount)}`}
+                {`${t(cardFailed ? "카드 바꾸고 결제하기" : "결제하기")} · ${formatWon(amount)}`}
               </Text>
             </Pressable>
             <Pressable onPress={() => setSheet("cancel")} className="items-center pb-3 pt-2.5">

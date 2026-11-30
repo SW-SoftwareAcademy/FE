@@ -6,6 +6,7 @@ import type { Survey } from "@/features/survey/types";
 import BottomSheet from "@/shared/components/ui/BottomSheet";
 import Button from "@/shared/components/ui/Button";
 import Text from "@/shared/components/ui/Text";
+import { useT } from "@/shared/i18n";
 
 interface ChangeResponseSheetProps {
   visible: boolean;
@@ -26,6 +27,7 @@ export default function ChangeResponseSheet({
   onChange,
   onCancelResponse,
 }: ChangeResponseSheetProps) {
+  const t = useT();
   const [quantity, setQuantity] = useState(currentQuantity);
   const unchanged = quantity === currentQuantity;
 
@@ -41,10 +43,13 @@ export default function ChangeResponseSheet({
         />
       </View>
       <Text className="mt-2 text-[12px] text-sub">
-        지금 응답 {currentQuantity}개 · {maxPerPersonLabel(survey)}
+        {t("지금 응답 {{n}}개 · {{limit}}", {
+          n: currentQuantity,
+          limit: maxPerPersonLabel(survey),
+        })}
       </Text>
       <Button
-        label={unchanged ? "바꿀 수량을 골라 주세요" : `${quantity}개로 바꾸기`}
+        label={unchanged ? "바꿀 수량을 골라 주세요" : t("{{n}}개로 바꾸기", { n: quantity })}
         className="mt-6"
         disabled={unchanged || submitting}
         onPress={() => onChange(quantity)}

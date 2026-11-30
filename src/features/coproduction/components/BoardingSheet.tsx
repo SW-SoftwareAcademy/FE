@@ -18,6 +18,7 @@ import { formatWon } from "@/shared/lib/currency";
 import { useNotificationStore } from "@/shared/stores/notificationStore";
 import { colors } from "@/shared/theme/colors";
 import useMyCountry from "@/shared/hooks/useMyCountry";
+import { useT } from "@/shared/i18n";
 
 export interface BoardingInput {
   quantity: number;
@@ -60,13 +61,14 @@ function SummaryRow({ label, caption, value }: { label: string; caption?: string
 }
 
 function NotificationBanner() {
+  const t = useT();
   const enable = useNotificationStore((state) => state.enable);
 
   return (
     <View className="mt-4 flex-row items-center rounded-xl border border-terra bg-card px-4 py-3">
       <Bell size={16} color={colors.terra} fill={colors.terra} />
       <Text className="ml-3 flex-1 font-medium text-[13px] leading-[20px]">
-        결제 알림을 받으려면{"\n"}알림을 켜 주세요
+        {t("결제 알림을 받으려면\n알림을 켜 주세요")}
       </Text>
       <Pressable
         onPress={enable}
@@ -91,6 +93,7 @@ function PaymentMethodView({
   onConfirm: (id?: PaymentMethodId) => void;
   onAddCard: () => void;
 }) {
+  const t = useT();
   const [pendingId, setPendingId] = useState(selectedId);
 
   return (
@@ -111,8 +114,10 @@ function PaymentMethodView({
                 <Text className="font-bold text-[15px]">{method.label}</Text>
                 <Text className="mt-1 text-[12px] text-sub">
                   {method.kind === "card"
-                    ? "목표 금액이 모이면 알림 후 24시간 안에 직접 결제"
-                    : `잔액 ${method.balanceLabel} · 결제 알림 후 24시간 안에 직접 결제`}
+                    ? t("목표 금액이 모이면 알림 후 24시간 안에 직접 결제")
+                    : t("잔액 {{balance}} · 결제 알림 후 24시간 안에 직접 결제", {
+                        balance: method.balanceLabel,
+                      })}
                 </Text>
               </View>
               {selected && <Check size={18} color={colors.navy} />}
@@ -142,6 +147,7 @@ export default function BoardingSheet({
   onClose,
   onConfirm,
 }: BoardingSheetProps) {
+  const t = useT();
   const isWaitlist = mode === "waitlist";
   const title = isWaitlist ? "대기 탑승하기" : "탑승하기";
   const [quantity, setQuantity] = useState(0);
@@ -168,12 +174,22 @@ export default function BoardingSheet({
   const waitingCount = item.waitingCount ?? 0;
   const myWaitNumber = quote?.expectedWaitingNumber ?? waitingCount + 1;
   const tierHint = isWaitlist
-    ? `지금 대기 ${waitingCount}명 · 내 순서는 ${myWaitNumber}번이에요`
+    ? t("지금 대기 {{count}}명 · 내 순서는 {{n}}번이에요", { count: waitingCount, n: myWaitNumber })
     : estimate.nextTier
-      ? `${estimate.nextTier.minQuantity}개가 모이면 묶음 배송비가 개당 ${formatWon(estimate.nextTier.fee)}으로 내려가요`
+      ? t("{{n}}개가 모이면 묶음 배송비가 개당 {{fee}}으로 내려가요", {
+          n: estimate.nextTier.minQuantity,
+          fee: formatWon(estimate.nextTier.fee),
+        })
       : estimate.currentTier.minQuantity > 0
-        ? `${estimate.country.label} 배가 ${estimate.currentTier.minQuantity}개 구간이라 개당 ${formatWon(estimate.perUnitFee)}이에요`
-        : `${estimate.country.label} 배는 개당 묶음 배송비가 ${formatWon(estimate.perUnitFee)}이에요`;
+        ? t("{{country}} 배가 {{n}}개 구간이라 개당 {{fee}}이에요", {
+            country: t(estimate.country.label),
+            n: estimate.currentTier.minQuantity,
+            fee: formatWon(estimate.perUnitFee),
+          })
+        : t("{{country}} 배는 개당 묶음 배송비가 {{fee}}이에요", {
+            country: t(estimate.country.label),
+            fee: formatWon(estimate.perUnitFee),
+          });
   const amount = (value: number) => (hasQuantity ? formatWon(value) : "—");
 
   return (
@@ -198,30 +214,38 @@ export default function BoardingSheet({
           <Text className="font-bold text-[20px]">{title}</Text>
           <View className="mt-5 flex-row items-center justify-between">
             <Text className="text-[15px] text-sub">도착 나라</Text>
-            <Text className="font-bold text-[15px]">{COUNTRY_LABEL[myCountry]} · 현재 내 위치</Text>
+            <Text className="font-bold text-[15px]">
+              {t("{{country}} · 현재 내 위치", { country: t(COUNTRY_LABEL[myCountry]) })}
+            </Text>
           </View>
           <View className="mt-4 flex-row items-start justify-between">
             <View className="pt-1">
               <Text className="text-[15px] text-sub">수량</Text>
-              <Text className="mt-1 text-[12px] text-sub">1인 최대 {item.maxPerPerson}개</Text>
+              <Text className="mt-1 text-[12px] text-sub">
+                {t("1인 최대 {{n}}개", { n: item.maxPerPerson })}
+              </Text>
             </View>
             <View className="items-end">
               <QuantityStepper value={quantity} max={item.maxPerPerson} onChange={setQuantity} />
               {reachedMax && (
                 <Text className="mt-1.5 font-medium text-[13px] text-terra">
-                  1인 최대 수량은 {item.maxPerPerson}개까지예요
+                  {t("1인 최대 수량은 {{n}}개까지예요", { n: item.maxPerPerson })}
                 </Text>
               )}
             </View>
           </View>
           <View className="mt-5 gap-4 rounded-2xl bg-tint px-[18px] py-[18px]">
             <SummaryRow
-              label={hasQuantity ? `상품 금액 (${quantity}개)` : "상품 금액"}
+              label={hasQuantity ? t("상품 금액 ({{n}}개)", { n: quantity }) : "상품 금액"}
               value={amount(amounts.goods)}
             />
             <SummaryRow
               label="묶음 배송비"
-              caption={`${estimate.country.label} 배 ${quote?.boatQuantity ?? estimate.boatQuantity}개 · 개당 ${formatWon(quote?.perUnitFee ?? estimate.perUnitFee)}`}
+              caption={t("{{country}} 배 {{n}}개 · 개당 {{fee}}", {
+                country: t(estimate.country.label),
+                n: quote?.boatQuantity ?? estimate.boatQuantity,
+                fee: formatWon(quote?.perUnitFee ?? estimate.perUnitFee),
+              })}
               value={amount(amounts.bundleFee)}
             />
             <SummaryRow label="국내 배송" value={amount(amounts.domesticFee)} />
@@ -236,7 +260,7 @@ export default function BoardingSheet({
                   <Text className="text-[12px] text-sub">
                     {quote?.approxTotal ??
                       (quote?.totalUsd !== undefined
-                        ? `약 $${quote.totalUsd}`
+                        ? t("약 {{text}}", { text: `$${quote.totalUsd}` })
                         : toApproxUsd(amounts.total))}
                   </Text>
                 </View>
@@ -249,7 +273,7 @@ export default function BoardingSheet({
           <Pressable
             onPress={() => setView("payment")}
             className="mt-5 flex-row items-center justify-between"
-            accessibilityLabel="결제 수단 바꾸기"
+            accessibilityLabel={t("결제 수단 바꾸기")}
           >
             <Text className="text-[15px] text-sub">결제 수단</Text>
             <View className="flex-row items-center gap-1">

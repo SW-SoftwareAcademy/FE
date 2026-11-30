@@ -5,6 +5,7 @@ import {
   PAYMENT_METHODS,
 } from "@/features/coproduction/api/paymentMethodMock";
 import type { PaymentMethod, PaymentMethodId } from "@/features/coproduction/types";
+import { tr } from "@/shared/i18n";
 
 export interface NewCard {
   last4: string;
@@ -32,7 +33,7 @@ export const usePaymentMethodStore = create<PaymentMethodState>()((set, get) => 
     const card: PaymentMethod = {
       id: `card-${last4}-${get().methods.length}`,
       kind: "card",
-      label: `카드 •••• ${last4}`,
+      label: tr("카드 •••• {{last4}}", { last4 }),
       brand,
       expiryLabel,
     };

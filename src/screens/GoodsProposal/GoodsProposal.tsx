@@ -25,6 +25,7 @@ import Chip from "@/shared/components/ui/Chip";
 import Text from "@/shared/components/ui/Text";
 import { useToastStore } from "@/shared/stores/toastStore";
 import { colors, fonts } from "@/shared/theme/colors";
+import { useT } from "@/shared/i18n";
 
 function SectionTitle({ title, optional = false }: { title: string; optional?: boolean }) {
   return (
@@ -39,6 +40,7 @@ export default function GoodsProposal() {
   const { artistId = "" } = useLocalSearchParams<{ artistId: string }>();
   const { data: profile } = useArtistDetailQuery(artistId);
   const { data: artworks } = useProposalArtworksQuery(artistId);
+  const t = useT();
   const sendProposal = useSendProposalMutation();
   const showToast = useToastStore((state) => state.show);
 
@@ -84,7 +86,9 @@ export default function GoodsProposal() {
           showsVerticalScrollIndicator={false}
         >
           <Text className="mb-6 font-bold text-[22px]">
-            {profile ? `${profile.artist.name} 작가님께 굿즈 제안하기` : "작가님께 굿즈 제안하기"}
+            {profile
+              ? t("{{name}} 작가님께 굿즈 제안하기", { name: profile.artist.name })
+              : t("작가님께 굿즈 제안하기")}
           </Text>
 
           <SectionTitle title="굿즈 종류" />
@@ -129,7 +133,7 @@ export default function GoodsProposal() {
                     onBlur={onBlur}
                     multiline
                     maxLength={MESSAGE_MAX_LENGTH}
-                    placeholder="어떤 굿즈를 원하는지 자유롭게 적어 주세요"
+                    placeholder={t("어떤 굿즈를 원하는지 자유롭게 적어 주세요")}
                     placeholderTextColor={colors.sub}
                     className="min-h-[50px] rounded-xl border border-line bg-card px-[15px] py-3.5 text-[15px] text-ink"
                     style={{ fontFamily: fonts.regular, textAlignVertical: "top" }}

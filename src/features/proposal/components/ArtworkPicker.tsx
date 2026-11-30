@@ -5,6 +5,7 @@ import { CUSTOM_ARTWORK_ID } from "@/features/proposal/constants";
 import type { ProposalArtwork } from "@/features/proposal/types";
 import Text from "@/shared/components/ui/Text";
 import { colors } from "@/shared/theme/colors";
+import { useT } from "@/shared/i18n";
 
 interface ArtworkPickerProps {
   artworks: ProposalArtwork[];
@@ -21,6 +22,7 @@ function SelectedMark() {
 }
 
 export default function ArtworkPicker({ artworks, value, onChange }: ArtworkPickerProps) {
+  const t = useT();
   const customSelected = value === CUSTOM_ARTWORK_ID;
   // 선택 항목이라 고른 것을 다시 누르면 선택을 푼다
   const toggle = (artworkId: string) => onChange(value === artworkId ? undefined : artworkId);
@@ -35,7 +37,7 @@ export default function ArtworkPicker({ artworks, value, onChange }: ArtworkPick
             key={artwork.id}
             onPress={() => toggle(artwork.id)}
             className={`h-16 w-16 overflow-hidden rounded-[10px] ${selected ? "border-2 border-navy" : ""}`}
-            accessibilityLabel={`작품 ${index + 1}`}
+            accessibilityLabel={t("작품 {{n}}", { n: index + 1 })}
             accessibilityState={{ selected }}
           >
             <Image
@@ -52,7 +54,7 @@ export default function ArtworkPicker({ artworks, value, onChange }: ArtworkPick
         className={`h-16 w-16 items-center justify-center rounded-[10px] bg-card ${
           customSelected ? "border-2 border-navy" : "border border-dashed border-line"
         }`}
-        accessibilityLabel="직접 입력"
+        accessibilityLabel={t("직접 입력")}
         accessibilityState={{ selected: customSelected }}
       >
         <Plus size={20} color={colors.sub} />

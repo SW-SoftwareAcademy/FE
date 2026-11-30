@@ -6,6 +6,7 @@ import type { Survey } from "@/features/survey/types";
 import BottomSheet from "@/shared/components/ui/BottomSheet";
 import Button from "@/shared/components/ui/Button";
 import Text from "@/shared/components/ui/Text";
+import { useT } from "@/shared/i18n";
 
 interface RespondSheetProps {
   visible: boolean;
@@ -22,6 +23,7 @@ export default function RespondSheet({
   onClose,
   onSubmit,
 }: RespondSheetProps) {
+  const t = useT();
   const [quantity, setQuantity] = useState(1);
 
   return (
@@ -44,7 +46,7 @@ export default function RespondSheet({
         {"응답은 결제가 아니에요\n마감 전까지 바꾸거나 취소할 수 있어요"}
       </Text>
       <Button
-        label={`응답하기 · ${quantity}개`}
+        label={t("응답하기 · {{n}}개", { n: quantity })}
         className="mb-8 mt-3"
         disabled={submitting}
         onPress={() => onSubmit(quantity)}

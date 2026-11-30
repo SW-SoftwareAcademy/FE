@@ -12,6 +12,7 @@ import BackHeader from "@/shared/components/layout/BackHeader";
 import Text from "@/shared/components/ui/Text";
 import { formatWon } from "@/shared/lib/currency";
 import { useToastStore } from "@/shared/stores/toastStore";
+import { useT } from "@/shared/i18n";
 
 const showWalletToast = () => useToastStore.getState().show("지갑 화면은 준비 중이에요");
 
@@ -69,6 +70,7 @@ function RemovedBody({ item }: { item: CoproductionDetail }) {
 }
 
 function FailedBody({ item }: { item: CoproductionDetail }) {
+  const t = useT();
   const followingIds = useFollowStore((state) => state.followingIds);
   const toggleFollow = useFollowStore((state) => state.toggleFollow);
   const unpaid = item.closed === "unpaid";
@@ -85,7 +87,9 @@ function FailedBody({ item }: { item: CoproductionDetail }) {
 
   const subscribe = () => {
     if (!followingIds.includes(item.artistId)) toggleFollow(item.artistId);
-    useToastStore.getState().show(`${item.artistName} 작가의 다음 배 소식을 알려드릴게요`);
+    useToastStore
+      .getState()
+      .show(t("{{name}} 작가의 다음 배 소식을 알려드릴게요", { name: item.artistName }));
   };
 
   return (
@@ -101,18 +105,29 @@ function FailedBody({ item }: { item: CoproductionDetail }) {
         <Text className="mt-6 text-center font-bold text-[22px]">이번 배는 출항하지 못했어요</Text>
         <Text className="mt-2 text-center text-[13px]">
           {unpaid
-            ? `결제 기한까지 모두 결제되지 않았어요 (${item.totalPeople}명 중 ${item.paidPeople}명 결제)`
+            ? t("결제 기한까지 모두 결제되지 않았어요 ({{total}}명 중 {{paid}}명 결제)", {
+                total: item.totalPeople,
+                paid: item.paidPeople,
+              })
             : hasAmount
-              ? `마감까지 목표 금액이 모이지 않았어요 (${formatWon(amount.funded)}/${formatWon(amount.goal)})`
-              : `마감까지 목표 수량이 모이지 않았어요 (${item.currentQuantity}/${item.goalQuantity}개)`}
+              ? t("마감까지 목표 금액이 모이지 않았어요 ({{funded}}/{{goal}})", {
+                  funded: formatWon(amount.funded),
+                  goal: formatWon(amount.goal),
+                })
+              : t("마감까지 목표 수량이 모이지 않았어요 ({{current}}/{{goal}}개)", {
+                  current: item.currentQuantity,
+                  goal: item.goalQuantity,
+                })}
         </Text>
         {unpaid && refundAmount > 0 && (
           <View className="mx-5 mt-6 flex-row gap-2.5 rounded-xl bg-[#E4EEE6] px-4 py-4">
             <CircleCheck size={22} color="#FFFFFF" fill="#C9A23A" />
             <View className="flex-1">
               <Text className="font-bold text-[15px] leading-[22px]">
-                결제한 금액 {formatWon(refundAmount)}({toApproxUsd(refundAmount)}
-                )은
+                {t("결제한 금액 {{amount}}({{usd}})은", {
+                  amount: formatWon(refundAmount),
+                  usd: toApproxUsd(refundAmount),
+                })}
                 {/* 실제 환불이 끝나기 전에는 '돌려드렸어요'라고 하지 않는다 */}
                 {"\n"}
                 {refunded ? "자동으로 돌려드렸어요" : "돌려드리고 있어요 · 끝나면 알려드려요"}

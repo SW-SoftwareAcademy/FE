@@ -25,11 +25,12 @@ import { formatWon } from "@/shared/lib/currency";
 import { shareMessage } from "@/shared/lib/share";
 import { useToastStore } from "@/shared/stores/toastStore";
 import { colors } from "@/shared/theme/colors";
+import { tr, useT } from "@/shared/i18n";
 
 const INFO_TEXT: Record<Survey["status"], (survey: Survey) => string> = {
   open: () => "응답은 결제나 탑승 약속이 아니에요\n공동제작이 열리면 응답한 분께 먼저 알려 드려요",
   opened: () => "응답한 분께 먼저 알려 드렸어요\n탑승은 모두 같은 시간에 시작해요",
-  cancelled: (survey) => `작가의 말\n${survey.artistMessage ?? ""}`,
+  cancelled: (survey) => tr("작가의 말\n{{message}}", { message: survey.artistMessage ?? "" }),
 };
 
 function Summary({
@@ -41,6 +42,7 @@ function Summary({
   respondentCount: number;
   totalQuantity: number;
 }) {
+  const t = useT();
   const lastTier = survey.tiers[survey.tiers.length - 1];
   const price = getCurrentPrice(survey.tiers, totalQuantity);
 
@@ -48,16 +50,19 @@ function Summary({
     return (
       <>
         <Text className="font-bold text-[18px]">
-          {respondentCount}명이 {totalQuantity}개를 원해요
+          {t("{{people}}명이 {{n}}개를 원해요", { people: respondentCount, n: totalQuantity })}
         </Text>
         <Text className="mt-1 font-medium text-[15px] text-navy">
-          지금 예상 단가 {formatWon(price)}
+          {t("지금 예상 단가 {{price}}", { price: formatWon(price) })}
         </Text>
         <View className="mt-3">
           <SurveyTierBar tiers={survey.tiers} quantity={totalQuantity} />
         </View>
         <Text className="mt-3 text-[12px] leading-[18px] text-sub">
-          {`${lastTier.minQuantity}개가 모이면 ${formatWon(lastTier.price)}까지 내려가요\n확정 단가는 공동제작이 열릴 때 정해져요`}
+          {t("{{n}}개가 모이면 {{price}}까지 내려가요\n확정 단가는 공동제작이 열릴 때 정해져요", {
+            n: lastTier.minQuantity,
+            price: formatWon(lastTier.price),
+          })}
         </Text>
       </>
     );
@@ -67,16 +72,22 @@ function Summary({
     return (
       <>
         <Text className="font-bold text-[18px]">
-          {respondentCount}명이 {totalQuantity}개를 원했어요
+          {t("{{people}}명이 {{n}}개를 원했어요", { people: respondentCount, n: totalQuantity })}
         </Text>
         <Text className="mt-1 font-medium text-[15px] text-navy">
-          목표 {survey.openedGoal}개 · 단가 {formatWon(price)}로 열렸어요
+          {t("목표 {{goal}}개 · 단가 {{price}}로 열렸어요", {
+            goal: survey.openedGoal,
+            price: formatWon(price),
+          })}
         </Text>
         <View className="mt-3">
           <SurveyTierBar tiers={survey.tiers} quantity={totalQuantity} />
         </View>
         <Text className="mt-3 text-[12px] leading-[18px] text-sub">
-          {`${lastTier.minQuantity}개가 모이면 ${formatWon(lastTier.price)}까지 내려가요`}
+          {t("{{n}}개가 모이면 {{price}}까지 내려가요", {
+            n: lastTier.minQuantity,
+            price: formatWon(lastTier.price),
+          })}
         </Text>
       </>
     );
@@ -85,10 +96,10 @@ function Summary({
   return (
     <>
       <Text className="font-bold text-[18px]">
-        {respondentCount}명이 {totalQuantity}개를 원했어요
+        {t("{{people}}명이 {{n}}개를 원했어요", { people: respondentCount, n: totalQuantity })}
       </Text>
       <Text className="mt-1 text-[15px] text-sub">
-        첫 구간 {survey.tiers[0].minQuantity}개에 못 미쳤어요
+        {t("첫 구간 {{n}}개에 못 미쳤어요", { n: survey.tiers[0].minQuantity })}
       </Text>
       <View className="mt-3">
         <SurveyTierBar tiers={survey.tiers} quantity={totalQuantity} muted />
@@ -104,6 +115,7 @@ function SurveyBody({ survey }: { survey: Survey }) {
   const submit = useSubmitSurveyResponse(survey.id);
   const cancel = useCancelSurveyResponse(survey.id);
   const showToast = useToastStore((state) => state.show);
+  const t = useT();
 
   const bottomAction = (() => {
     if (survey.status === "opened" && survey.openedProjectId) {
@@ -118,7 +130,7 @@ function SurveyBody({ survey }: { survey: Survey }) {
     }
     if (survey.status !== "open") {
       return {
-        label: `${survey.artistName} 작가 다른 소식 보기`,
+        label: t("{{name}} 작가 다른 소식 보기", { name: survey.artistName }),
         filled: false,
         onPress: () =>
           router.push({ pathname: "/artists/[artistId]", params: { artistId: survey.artistId } }),
@@ -155,7 +167,9 @@ function SurveyBody({ survey }: { survey: Survey }) {
         <View className="px-5 pt-5">
           <SurveyStatusLabel survey={survey} emphasizeDeadline />
           <Text className="mt-2.5 font-bold text-[22px]">{survey.title}</Text>
-          <Text className="mt-0.5 text-[14px] text-sub">{survey.artistName} 작가</Text>
+          <Text className="mt-0.5 text-[14px] text-sub">
+            {t("{{name}} 작가", { name: survey.artistName })}
+          </Text>
           <View className="mt-4 flex-row gap-2.5 rounded-xl bg-tint px-4 py-3">
             <Info size={18} color={colors.sub} style={{ marginTop: 1 }} />
             <Text className="flex-1 text-[13px] leading-[20px]">
@@ -176,10 +190,12 @@ function SurveyBody({ survey }: { survey: Survey }) {
                 {survey.countryResponses.map((country) => (
                   <View key={country.label} className="flex-row justify-between">
                     <Text className={`text-[14px] ${country.isMine ? "font-medium" : ""}`}>
-                      {country.isMine ? `${country.label} · 현재 내 위치` : country.label}
+                      {country.isMine
+                        ? t("{{country}} · 현재 내 위치", { country: t(country.label) })
+                        : country.label}
                     </Text>
                     <Text className="text-[14px]">
-                      {country.quantity + (country.isMine ? countedMine : 0)}개
+                      {t("{{n}}개", { n: country.quantity + (country.isMine ? countedMine : 0) })}
                     </Text>
                   </View>
                 ))}
@@ -203,7 +219,7 @@ function SurveyBody({ survey }: { survey: Survey }) {
             <View className="mt-9 flex-row items-center gap-1.5">
               <MessageCircle size={16} color={colors.sub} />
               <Text className="text-[13px] text-sub">
-                {survey.proposerName}님의 제안에서 시작됐어요
+                {t("{{name}}님의 제안에서 시작됐어요", { name: survey.proposerName })}
               </Text>
             </View>
           )}
@@ -259,7 +275,7 @@ function SurveyBody({ survey }: { survey: Survey }) {
           submit.mutate(quantity, {
             onSuccess: () => {
               setChangeOpen(false);
-              showToast(`응답을 ${quantity}개로 바꿨어요`);
+              showToast(t("응답을 {{n}}개로 바꿨어요", { n: quantity }));
             },
           })
         }
@@ -292,6 +308,7 @@ function SurveySkeleton() {
 export default function SurveyDetail() {
   const { surveyId = "" } = useLocalSearchParams<{ surveyId: string }>();
   const { data: survey, error, isLoading } = useSurveyQuery(surveyId);
+  const t = useT();
 
   return (
     <SafeAreaView edges={["top", "bottom"]} className="flex-1 bg-paper">
@@ -299,9 +316,11 @@ export default function SurveyDetail() {
         title=""
         right={
           <Pressable
-            onPress={() => survey && shareMessage(`JOGAKBO 수요조사 · ${survey.title}`)}
+            onPress={() =>
+              survey && shareMessage(t("JOGAKBO 수요조사 · {{title}}", { title: survey.title }))
+            }
             hitSlop={8}
-            accessibilityLabel="공유"
+            accessibilityLabel={t("공유")}
           >
             <Share2 size={22} color={colors.ink} />
           </Pressable>

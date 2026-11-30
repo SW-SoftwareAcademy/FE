@@ -3,6 +3,7 @@ import type { Survey, SurveySpec, SurveyStatus, SurveyTier } from "@/features/su
 import type { ProjectListItem, SurveyDetail } from "@/shared/api/generated/model";
 import { resolveFileUrl } from "@/shared/api/fileUrl";
 import { COUNTRY_LABEL, type CountryCode } from "@/shared/constants/country";
+import { tr } from "@/shared/i18n";
 
 const STATUS_MAP: Record<NonNullable<SurveyDetail["status"]>, SurveyStatus> = {
   OPEN: "open",
@@ -15,14 +16,14 @@ const labelOf = (code?: string) =>
 
 const toSpecs = (spec: SurveyDetail["spec"]): SurveySpec[] => {
   if (!spec) return [];
-  const countries = (spec.shipCountryCodes ?? []).map(labelOf).join(" · ");
+  const countries = (spec.shipCountryCodes ?? []).map((code) => tr(labelOf(code))).join(" · ");
   const shipping = [countries, spec.shipNote].filter(Boolean).join("\n");
 
   return [
     { label: "사양", value: spec.description ?? "" },
     {
       label: "1인 최대",
-      value: spec.maxQuantityPerPerson ? `${spec.maxQuantityPerPerson}개` : "",
+      value: spec.maxQuantityPerPerson ? tr("{{n}}개", { n: spec.maxQuantityPerPerson }) : "",
     },
     { label: "도착 가능 나라", value: shipping },
   ].filter((row) => row.value.length > 0);
@@ -61,7 +62,9 @@ export const toSurvey = (detail: SurveyDetail): Survey => {
     })),
     specs: toSpecs(detail.spec),
     maxPerPerson: detail.spec?.maxQuantityPerPerson || undefined,
-    myCountryLabel: myCountry ? `${labelOf(myCountry)} · 현재 내 위치` : "현재 내 위치",
+    myCountryLabel: myCountry
+      ? tr("{{country}} · 현재 내 위치", { country: tr(labelOf(myCountry)) })
+      : tr("현재 내 위치"),
     proposerName: detail.sourceProposal?.proposerNickname,
     openedGoal: detail.result?.goalQuantity,
     openedProjectId: detail.result?.projectId ? String(detail.result.projectId) : undefined,

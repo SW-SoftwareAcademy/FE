@@ -3,6 +3,7 @@ import { View } from "react-native";
 import type { Survey } from "@/features/survey/types";
 import Text from "@/shared/components/ui/Text";
 import { colors } from "@/shared/theme/colors";
+import { useT } from "@/shared/i18n";
 
 const STATUS = {
   open: { Icon: ClipboardList, label: "수요조사", color: colors.navy },
@@ -19,11 +20,12 @@ export default function SurveyStatusLabel({
   survey,
   emphasizeDeadline = false,
 }: SurveyStatusLabelProps) {
+  const t = useT();
   const { Icon, label, color } = STATUS[survey.status];
   const deadline =
     survey.status === "open"
-      ? `마감 ${survey.deadlineDate} · D-${survey.dDay}`
-      : `${survey.deadlineDate} 마감`;
+      ? t("마감 {{date}} · D-{{dDay}}", { date: survey.deadlineDate, dDay: survey.dDay })
+      : t("{{date}} 마감", { date: survey.deadlineDate });
 
   return (
     <View className="flex-row items-center justify-between">

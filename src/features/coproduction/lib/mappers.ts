@@ -31,6 +31,7 @@ import type {
 import { resolveFileUrl } from "@/shared/api/fileUrl";
 import { COUNTRY_LABEL, type CountryCode } from "@/shared/constants/country";
 import { formatWon } from "@/shared/lib/currency";
+import { tr } from "@/shared/i18n";
 
 type ServerProjectStatus = NonNullable<ProjectListItem["status"]>;
 
@@ -127,7 +128,10 @@ const toTiers = (tiers: PriceTier[] = []): CoproductionTier[] => {
   if (sorted.length < 2) return [];
 
   return sorted.map((tier, index) => ({
-    label: index === 0 ? `${tierMin(sorted[1]) - 1}개까지` : `${tierMin(tier)}개부터`,
+    label:
+      index === 0
+        ? tr("{{n}}개까지", { n: tierMin(sorted[1]) - 1 })
+        : tr("{{n}}개부터", { n: tierMin(tier) }),
     price: tier.unitPrice ?? 0,
     minQuantity: index === 0 ? 0 : tierMin(tier),
   }));
@@ -147,11 +151,16 @@ const toShippingCountry = (country: ServerShippingCountry): ShippingCountry => (
 
 const shippingSummaryOf = (countries: ShippingCountry[]) => {
   const mine = countries.find((country) => country.isMine);
-  if (mine) return `${mine.label} 배 · 개당 ${formatWon(mine.perUnitFee)}`;
+  if (mine) {
+    return tr("{{country}} 배 · 개당 {{fee}}", {
+      country: tr(mine.label),
+      fee: formatWon(mine.perUnitFee),
+    });
+  }
   if (countries.length === 0) return "";
   const lowest = Math.min(...countries.map((country) => country.perUnitFee));
 
-  return `${countries.length}개 나라 · 개당 ${formatWon(lowest)}부터`;
+  return tr("{{n}}개 나라 · 개당 {{fee}}부터", { n: countries.length, fee: formatWon(lowest) });
 };
 
 const paidStatuses = new Set(["DEPARTURE_PENDING", "PRODUCTION", "SHIPPED"]);
@@ -180,8 +189,8 @@ export const toCoproductionDetail = (detail: ProjectDetailResponse): Coproductio
   const failure = detail.failure;
   const goalLabel =
     recruitment.goalAmount !== undefined
-      ? `목표 금액 ${formatWon(recruitment.goalAmount)}`
-      : `${recruitment.goalQuantity ?? 0}개`;
+      ? tr("목표 금액 {{amount}}", { amount: formatWon(recruitment.goalAmount) })
+      : tr("{{n}}개", { n: recruitment.goalQuantity ?? 0 });
 
   return {
     id: String(detail.projectId ?? ""),
@@ -204,7 +213,7 @@ export const toCoproductionDetail = (detail: ProjectDetailResponse): Coproductio
     remainingLabel: remainingLabel(deadline),
     paidPeople: progress?.paidCount ?? failure?.paidCount ?? undefined,
     totalPeople: progress?.participantCount ?? failure?.participantCount ?? undefined,
-    shipLabel: shipMonth ? `${shipMonth} 발송 예정` : undefined,
+    shipLabel: shipMonth ? tr("{{month}} 발송 예정", { month: shipMonth }) : undefined,
     createdAt: schedule.fundingStartDate ?? "",
     closed: toClosedReason(detail.status, failure?.reason),
     myRefundAmount: failure?.myRefundAmount ?? undefined,
@@ -218,14 +227,20 @@ export const toCoproductionDetail = (detail: ProjectDetailResponse): Coproductio
     shippingSummary: shippingSummaryOf(countries),
     shippingDescription:
       countries.length > 0
-        ? `${countries.map((country) => country.label).join("·")} 주문을 합쳐 ${goalLabel}이 모이면 출항해요 · 지금 ${recruitment.currentQuantity ?? 0}개`
+        ? tr("{{countries}} 주문을 합쳐 {{goal}}이 모이면 출항해요 · 지금 {{n}}개", {
+            countries: countries.map((country) => tr(country.label)).join("·"),
+            goal: goalLabel,
+            n: recruitment.currentQuantity ?? 0,
+          })
         : "",
     shippingCountries: countries,
     shippingNotes: detail.shipping?.dutiesIncluded
       ? "관세·세금이 포함된 금액이라 받을 때 추가 비용이 없어요"
       : "",
     fundingPeriod: fundingStart && fundingEnd ? `${fundingStart} ~ ${fundingEnd}` : "",
-    paymentSummary: paymentDate ? `목표 달성 시 ${paymentDate} 결제` : "목표 달성 시 결제",
+    paymentSummary: paymentDate
+      ? tr("목표 달성 시 {{date}} 결제", { date: paymentDate })
+      : "목표 달성 시 결제",
     paymentNotes: "목표 금액을 넘겨도 마감까지 탑승할 수 있어요",
     shipStartDate: formatFullDate(schedule.expectedShippingDate) || "미정",
     goodsSummary: goods.summary ?? goods.size ?? "",
@@ -263,7 +278,7 @@ export const toInquiry = (item: ProjectInquiryItem, artistName: string): Inquiry
     createdAt: formatMonthDay(item.createdAt),
     answer: answer?.content
       ? {
-          author: `${answer.artistName || artistName} 작가`,
+          author: tr("{{name}} 작가", { name: answer.artistName || artistName }),
           createdAt: formatMonthDay(answer.answeredAt),
           text: answer.content,
         }

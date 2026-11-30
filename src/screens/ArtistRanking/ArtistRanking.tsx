@@ -19,6 +19,7 @@ import { COUNTRY_LABEL, type CountryCode } from "@/shared/constants/country";
 import { TAB_BAR_HEIGHT } from "@/shared/constants/layout";
 import { colors } from "@/shared/theme/colors";
 import useMyCountry from "@/shared/hooks/useMyCountry";
+import { useT } from "@/shared/i18n";
 
 type RankingTab = "artists" | "coproductions";
 
@@ -56,12 +57,15 @@ function SegmentedTabs({
 }
 
 function DataNotice({ country }: { country: CountryCode }) {
+  const t = useT();
   return (
     <View className="mx-5 mt-4 flex-row gap-2 rounded-xl bg-tint px-3.5 py-3">
       <Info size={14} color={colors.ink} style={{ marginTop: 2 }} />
       <Text className="flex-1 text-[12px] leading-[18px]">
-        {COUNTRY_LABEL[country]} 랭킹은 아직 데이터를 모으는 중이에요. 지금은 전체 국가 기준으로
-        보여 드리고, 충분히 모이면 자동으로 바뀌어요.
+        {t(
+          "{{country}} 랭킹은 아직 데이터를 모으는 중이에요. 지금은 전체 국가 기준으로 보여 드리고, 충분히 모이면 자동으로 바뀌어요.",
+          { country: t(COUNTRY_LABEL[country]) },
+        )}
       </Text>
     </View>
   );

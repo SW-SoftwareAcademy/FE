@@ -6,6 +6,7 @@ import type { ArtistReview, ReviewSummary } from "@/features/artistProfile/types
 import useMyArtistReviews from "@/features/review/hooks/useMyArtistReviews";
 import Text from "@/shared/components/ui/Text";
 import { colors } from "@/shared/theme/colors";
+import { useT } from "@/shared/i18n";
 
 function HelpfulButton({
   review,
@@ -14,12 +15,13 @@ function HelpfulButton({
   review: ArtistReview;
   onToggle?: (review: ArtistReview) => void;
 }) {
+  const t = useT();
   const color = review.helpful ? colors.navy : colors.sub;
   const content = (
     <>
       <ThumbsUp size={14} color={color} fill={review.helpful ? colors.navy : "transparent"} />
       <Text className={`text-[12px] ${review.helpful ? "text-navy" : "text-sub"}`}>
-        도움돼요 {review.helpfulCount}
+        {t("도움돼요 {{count}}", { count: review.helpfulCount })}
       </Text>
     </>
   );
@@ -50,6 +52,7 @@ function ReviewItem({
   artistName: string;
   onToggleHelpful?: (review: ArtistReview) => void;
 }) {
+  const t = useT();
   return (
     <View className="py-5">
       <View className="flex-row items-center gap-3">
@@ -64,10 +67,13 @@ function ReviewItem({
             )}
           </View>
           <Text className="text-[12px] text-sub">
-            탑승한 배 {review.boardedCount} · 후기 {review.reviewCount}
+            {t("탑승한 배 {{boarded}} · 후기 {{reviews}}", {
+              boarded: review.boardedCount,
+              reviews: review.reviewCount,
+            })}
           </Text>
         </View>
-        <Pressable hitSlop={8} accessibilityLabel="더보기">
+        <Pressable hitSlop={8} accessibilityLabel={t("더보기")}>
           <EllipsisVertical size={18} color={colors.sub} />
         </Pressable>
       </View>
@@ -103,7 +109,9 @@ function ReviewItem({
         />
         <View>
           <Text className="font-bold text-[13px]">{review.goodsTitle}</Text>
-          <Text className="text-[12px] text-sub">지난 공동제작 · {artistName}</Text>
+          <Text className="text-[12px] text-sub">
+            {t("지난 공동제작 · {{name}}", { name: artistName })}
+          </Text>
         </View>
       </View>
       <View className="mt-3 flex-row items-center justify-between">
@@ -134,6 +142,7 @@ export default function ReviewsTab({
   onLoadMore,
   hasMore = true,
 }: ReviewsTabProps) {
+  const t = useT();
   const myReviews = useMyArtistReviews(artistId);
   const reviews = [...myReviews, ...baseReviews];
   const reviewSummary = { ...baseSummary, totalCount: baseSummary.totalCount + myReviews.length };
@@ -174,7 +183,7 @@ export default function ReviewsTab({
       {hasMore && reviewSummary.totalCount > 0 && (
         <Pressable onPress={onLoadMore} className="items-center py-3">
           <Text className="font-medium text-[13px] text-navy">
-            후기 {reviewSummary.totalCount}개 모두 보기
+            {t("후기 {{count}}개 모두 보기", { count: reviewSummary.totalCount })}
           </Text>
         </Pressable>
       )}

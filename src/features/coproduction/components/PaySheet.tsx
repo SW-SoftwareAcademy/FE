@@ -7,6 +7,7 @@ import BottomSheet from "@/shared/components/ui/BottomSheet";
 import Text from "@/shared/components/ui/Text";
 import { formatWon } from "@/shared/lib/currency";
 import { colors } from "@/shared/theme/colors";
+import { useT } from "@/shared/i18n";
 
 interface PaySheetProps {
   visible: boolean;
@@ -74,6 +75,7 @@ function MethodRow({
   failed: boolean;
   onSelect: () => void;
 }) {
+  const t = useT();
   return (
     <Pressable
       onPress={onSelect}
@@ -90,7 +92,7 @@ function MethodRow({
             ? "결제가 안 된 카드예요 · 다른 수단을 골라 주세요"
             : method.kind === "card"
               ? "등록한 카드로 바로 결제돼요"
-              : `잔액 ${method.balanceLabel} · 패스키로 승인해요`}
+              : t("잔액 {{balance}} · 패스키로 승인해요", { balance: method.balanceLabel })}
         </Text>
       </View>
       {selected && <Check size={18} color={colors.navy} />}
@@ -110,6 +112,7 @@ export default function PaySheet({
   onPay,
   onCreate,
 }: PaySheetProps) {
+  const t = useT();
   const available = KINDS.flatMap((kind) => methods.filter((method) => method.kind === kind));
   const usable = available.filter((method) => method.id !== failedMethodId);
   const initialId =
@@ -153,7 +156,9 @@ export default function PaySheet({
         }`}
       >
         <Text className={`font-bold text-[16px] ${selected ? "text-white" : "text-sub"}`}>
-          {selected ? `${formatWon(amount)} 결제하기` : "결제 수단을 먼저 등록해 주세요"}
+          {selected
+            ? t("{{amount}} 결제하기", { amount: formatWon(amount) })
+            : t("결제 수단을 먼저 등록해 주세요")}
         </Text>
       </Pressable>
     </BottomSheet>

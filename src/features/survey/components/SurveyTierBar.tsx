@@ -4,6 +4,7 @@ import type { SurveyTier } from "@/features/survey/types";
 import Text from "@/shared/components/ui/Text";
 import { formatWon } from "@/shared/lib/currency";
 import { colors } from "@/shared/theme/colors";
+import { useT } from "@/shared/i18n";
 
 interface SurveyTierBarProps {
   tiers: SurveyTier[];
@@ -12,6 +13,7 @@ interface SurveyTierBarProps {
 }
 
 export default function SurveyTierBar({ tiers, quantity, muted = false }: SurveyTierBarProps) {
+  const t = useT();
   const fills = getTierFill(tiers, quantity);
   const current = muted ? -1 : getCurrentTierIndex(tiers, quantity);
   const fillColor = muted ? "#A79E89" : colors.navy;
@@ -30,7 +32,7 @@ export default function SurveyTierBar({ tiers, quantity, muted = false }: Survey
               />
             </View>
             <Text className={`mt-2 text-[12px] ${active ? "text-navy" : "text-sub"}`}>
-              {tier.minQuantity}개부터
+              {t("{{n}}개부터", { n: tier.minQuantity })}
             </Text>
             <Text className={`text-[13px] ${active ? "font-bold text-navy" : "text-sub"}`}>
               {formatWon(tier.price)}

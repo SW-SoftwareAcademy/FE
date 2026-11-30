@@ -31,6 +31,7 @@ import {
   formatMonthDay,
   toIsoDate,
 } from "@/shared/lib/deadline";
+import { tr } from "@/shared/i18n";
 
 const toImage = (url?: string | null) => resolveFileUrl(url) ?? "";
 
@@ -101,12 +102,16 @@ const deadlineLabel = (deadline?: string) => {
   if (dDay === undefined) return "";
 
   return dDay >= 0
-    ? `마감 ${formatMonthDay(deadline)} · D-${dDay}`
-    : `마감 ${formatMonthDay(deadline)}`;
+    ? tr("마감 {{date}} · D-{{dDay}}", { date: formatMonthDay(deadline), dDay })
+    : tr("마감 {{date}}", { date: formatMonthDay(deadline) });
 };
 
 const countryLabel = (codes: string[]) =>
-  codes.map((code) => COUNTRY_LABEL[code as CountryCode] ?? code).join("·");
+  codes
+    .map((code) =>
+      COUNTRY_LABEL[code as CountryCode] ? tr(COUNTRY_LABEL[code as CountryCode]) : code,
+    )
+    .join("·");
 
 const toArtistShip = (boat: ArtistProjectBoat): ArtistShip | undefined => {
   const status = boat.status ? SHIP_STATUS[boat.status] : undefined;
@@ -134,8 +139,14 @@ const toArtistShip = (boat: ArtistProjectBoat): ArtistShip | undefined => {
     departedLabel:
       status === "shipped"
         ? boat.lastShippedAt || boat.departedAt
-          ? `${currentQuantity}개 · ${formatDotDate(boat.lastShippedAt || boat.departedAt)} ${boat.lastShippedAt ? "발송" : "출항"}`
-          : `${currentQuantity}개 · ${formatDotMonth(boat.deadline)} 모집 마감`
+          ? tr(boat.lastShippedAt ? "{{n}}개 · {{date}} 발송" : "{{n}}개 · {{date}} 출항", {
+              n: currentQuantity,
+              date: formatDotDate(boat.lastShippedAt || boat.departedAt),
+            })
+          : tr("{{n}}개 · {{date}} 모집 마감", {
+              n: currentQuantity,
+              date: formatDotMonth(boat.deadline),
+            })
         : undefined,
   };
 };

@@ -12,6 +12,7 @@ import type { ArtistChannels, ExternalChannel } from "@/features/artistProfile/t
 import BottomSheet from "@/shared/components/ui/BottomSheet";
 import Text from "@/shared/components/ui/Text";
 import { colors } from "@/shared/theme/colors";
+import { useT } from "@/shared/i18n";
 
 interface ChannelSheetProps {
   visible: boolean;
@@ -61,18 +62,24 @@ export default function ChannelSheet({
   channels,
   onSelectExternal,
 }: ChannelSheetProps) {
+  const t = useT();
   const { discord, openChat } = channels;
 
   return (
     <BottomSheet visible={visible} onClose={onClose}>
-      <Text className="font-bold text-[18px]">{artistName} 작가와 소통하기</Text>
+      <Text className="font-bold text-[18px]">
+        {t("{{name}} 작가와 소통하기", { name: artistName })}
+      </Text>
       <Text className="mt-1 text-[13px] text-sub">편한 방법을 골라 주세요</Text>
       <View className="mt-4">
         {discord && (
           <ChannelRow
             Icon={MessageSquare}
             title="디스코드"
-            description={`${artistName}의 작업실 서버 · 멤버 ${discord.memberCount.toLocaleString("ko-KR")}명`}
+            description={t("{{name}}의 작업실 서버 · 멤버 {{count}}명", {
+              name: artistName,
+              count: discord.memberCount.toLocaleString("ko-KR"),
+            })}
             external
             onPress={() => onSelectExternal(discord)}
           />
@@ -81,7 +88,10 @@ export default function ChannelSheet({
           <ChannelRow
             Icon={MessageCircle}
             title="카카오톡 오픈채팅"
-            description={`${artistName} 굿즈 오픈채팅 · 참여 ${openChat.memberCount.toLocaleString("ko-KR")}명`}
+            description={t("{{name}} 굿즈 오픈채팅 · 참여 {{count}}명", {
+              name: artistName,
+              count: openChat.memberCount.toLocaleString("ko-KR"),
+            })}
             external
             onPress={() => onSelectExternal(openChat)}
           />
