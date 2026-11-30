@@ -306,7 +306,7 @@
   "결제 기한까지 모두 결제되지 않았어요 ({{total}}명 중 {{paid}}명 결제)": "Not everyone paid by the deadline ({{paid}} of {{total}} paid)",
   "마감까지 목표 금액이 모이지 않았어요 ({{funded}}/{{goal}})": "The goal amount wasn't reached by closing ({{funded}}/{{goal}})",
   "마감까지 목표 수량이 모이지 않았어요 ({{current}}/{{goal}}개)": "The goal quantity wasn't reached by closing ({{current}}/{{goal}} pcs)",
-  "결제한 금액 {{amount}}({{usd}})은": "Your payment of {{amount}} ({{usd}})",
+  "결제한 금액 {{amount}}은": "Your payment of {{amount}}",
   "자동으로 돌려드렸어요": "has been refunded automatically",
   "돌려드리고 있어요 · 끝나면 알려드려요": "is being refunded · We'll let you know when it's done",
   "다음 배 소식 받기": "Get notified about the next ship",

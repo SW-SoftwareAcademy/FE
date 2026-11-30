@@ -17,7 +17,7 @@ import {
   withComma,
 } from "@/features/artistSurvey/lib/surveyForm";
 import { useOpenSurvey } from "@/features/artistSurvey/hooks/useArtistSurvey";
-import { toApproxUsd } from "@/features/coproduction/lib/boardingEstimate";
+import useApproxWon from "@/shared/hooks/useApproxWon";
 import { useReceivedProposal } from "@/features/studio/hooks/useReceivedProposals";
 import type { ReceivedProposal } from "@/features/studio/types";
 import { getApiErrorMessage } from "@/shared/api/apiError";
@@ -47,6 +47,7 @@ export default function ArtistSurveyNew() {
 
 function SurveyNewForm({ proposal }: { proposal: ReceivedProposal | undefined }) {
   const t = useT();
+  const approx = useApproxWon("USD");
   const openSurvey = useOpenSurvey();
   const showToast = useToastStore((state) => state.show);
 
@@ -180,7 +181,7 @@ function SurveyNewForm({ proposal }: { proposal: ReceivedProposal | undefined })
             onChangeText={(value) => update({ targetAmount: onlyDigits(value) })}
             placeholder="목표 금액"
             prefix="₩"
-            suffix={draft.targetAmount ? toApproxUsd(Number(draft.targetAmount)) : undefined}
+            suffix={draft.targetAmount ? approx(Number(draft.targetAmount)) : undefined}
             numeric
             accessibilityLabel={t("목표 금액")}
           />

@@ -5,11 +5,7 @@ import { Pressable, ScrollView, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import PasskeySheet from "@/features/coproduction/components/PasskeySheet";
 import useCoproductionQuery from "@/features/coproduction/hooks/useCoproductionQuery";
-import {
-  estimateBoarding,
-  toApproxUsd,
-  toUsdc,
-} from "@/features/coproduction/lib/boardingEstimate";
+import { estimateBoarding, toUsdc } from "@/features/coproduction/lib/boardingEstimate";
 import { usePaymentMethodStore } from "@/features/coproduction/store/paymentMethodStore";
 import type { CoproductionDetail } from "@/features/coproduction/types";
 import WalletCreateSheet from "@/features/paymentMethod/components/WalletCreateSheet";
@@ -18,6 +14,8 @@ import { toServerId } from "@/features/ticket/hooks/useTicketQuery";
 import ChargeSheet from "@/features/wallet/components/ChargeSheet";
 import { CHARGE_MIN } from "@/features/wallet/constants";
 import { useWalletStore } from "@/features/wallet/store/walletStore";
+import useApproxWon from "@/shared/hooks/useApproxWon";
+import { withApprox } from "@/shared/lib/approxWon";
 import { useCircleBalanceQuery, useCircleWalletQuery } from "@/features/web3/hooks/useCircleWallet";
 import { usePayWithEscrow } from "@/features/web3/hooks/useEscrow";
 import { unitsToDisplayNumber } from "@/features/web3/lib/usdcUnits";
@@ -61,6 +59,7 @@ const FAUCET_GUIDE = "테스트 USDC는 faucet.circle.com 에서 Base Sepolia로
 
 function PayBody({ detail, ticketId }: { detail: CoproductionDetail; ticketId?: string }) {
   const t = useT();
+  const approx = useApproxWon();
   const item = detail;
   const myCountry = useMyCountry();
   const mockWallet = usePaymentMethodStore((state) =>
@@ -182,7 +181,7 @@ function PayBody({ detail, ticketId }: { detail: CoproductionDetail; ticketId?: 
         <View className="my-5 h-px bg-line" />
         <Row
           label="합계"
-          value={`${formatWon(estimate.total)} · ${toApproxUsd(estimate.total)}`}
+          value={withApprox(formatWon(estimate.total), approx(estimate.total))}
           bold
         />
         <View className="mt-10 gap-4">

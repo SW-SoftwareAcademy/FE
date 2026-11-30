@@ -4,7 +4,6 @@ import type {
   ShippingFeeTier,
 } from "@/features/coproduction/types";
 import type { CountryCode } from "@/shared/constants/country";
-import { tr } from "@/shared/i18n";
 
 const TAX_RATE: Partial<Record<CountryCode, number>> = { JP: 0.11, US: 0.12, PH: 0.12 };
 const TAX_ROUND_UNIT = 50;
@@ -60,9 +59,6 @@ export const estimateBoarding = (
     currentTier,
   };
 };
-
-export const toApproxUsd = (won: number) =>
-  tr("약 {{text}}", { text: `$${Math.round(won / KRW_PER_USD)}` });
 
 export const toUsdc = (won: number) => (won / KRW_PER_USD).toFixed(2);
 

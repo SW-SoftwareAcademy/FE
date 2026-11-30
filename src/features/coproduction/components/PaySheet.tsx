@@ -1,7 +1,7 @@
 import { Check, CreditCard, Wallet } from "lucide-react-native";
 import { useState } from "react";
 import { Pressable, View } from "react-native";
-import { toApproxUsd } from "@/features/coproduction/lib/boardingEstimate";
+import useApproxWon from "@/shared/hooks/useApproxWon";
 import type { PaymentMethod, PaymentMethodId } from "@/features/coproduction/types";
 import BottomSheet from "@/shared/components/ui/BottomSheet";
 import Text from "@/shared/components/ui/Text";
@@ -113,6 +113,7 @@ export default function PaySheet({
   onCreate,
 }: PaySheetProps) {
   const t = useT();
+  const approx = useApproxWon();
   const available = KINDS.flatMap((kind) => methods.filter((method) => method.kind === kind));
   const usable = available.filter((method) => method.id !== failedMethodId);
   const initialId =
@@ -145,7 +146,7 @@ export default function PaySheet({
         <Text className="font-bold text-[15px]">결제 금액</Text>
         <View className="items-end">
           <Text className="font-bold text-[18px]">{formatWon(amount)}</Text>
-          <Text className="text-[12px] text-sub">{toApproxUsd(amount)}</Text>
+          {approx(amount) && <Text className="text-[12px] text-sub">{approx(amount)}</Text>}
         </View>
       </View>
       <Pressable
