@@ -16,6 +16,7 @@ import ConfirmDialog from "@/shared/components/ui/ConfirmDialog";
 import FormField, { inputClassName } from "@/shared/components/ui/FormField";
 import PhotoPicker from "@/shared/components/ui/PhotoPicker";
 import Text from "@/shared/components/ui/Text";
+import { useT } from "@/shared/i18n";
 import { useToastStore } from "@/shared/stores/toastStore";
 
 const EXPLORER = "https://sepolia.basescan.org/tx/";
@@ -33,6 +34,7 @@ function DisputeSheet({
   onClose: () => void;
   onSubmit: (input: { description: string; photos: { uri: string }[] }) => void;
 }) {
+  const t = useT();
   const [description, setDescription] = useState("");
   const [photos, setPhotos] = useState<string[]>([]);
   const trimmed = description.trim();
@@ -49,12 +51,12 @@ function DisputeSheet({
           onChangeText={setDescription}
           maxLength={MAX_DESCRIPTION}
           multiline
-          placeholder="예) 상자가 비어 있었어요"
+          placeholder={t("예) 상자가 비어 있었어요")}
           className={`${inputClassName()} h-28 py-3`}
           textAlignVertical="top"
         />
       </FormField>
-      <FormField label={`사진 (최대 ${MAX_PHOTOS}장)`} className="mt-4">
+      <FormField label={t("사진 (최대 {{n}}장)", { n: MAX_PHOTOS })} className="mt-4">
         <PhotoPicker max={MAX_PHOTOS} value={photos} onChange={setPhotos} />
       </FormField>
       <Button

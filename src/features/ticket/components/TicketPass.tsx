@@ -3,6 +3,7 @@ import { StyleSheet, View } from "react-native";
 import TicketStamp from "@/features/ticket/components/TicketStamp";
 import type { Ticket } from "@/features/ticket/types";
 import Text from "@/shared/components/ui/Text";
+import { useT } from "@/shared/i18n";
 import { ticketCountryLabel } from "@/features/ticket/lib/toTicket";
 import { colors } from "@/shared/theme/colors";
 
@@ -10,11 +11,12 @@ const NOTCH = 16;
 const STUB = 96;
 
 export default function TicketPass({ ticket }: { ticket: Ticket }) {
+  const t = useT();
   const { item, meta, status } = ticket;
   const urgent = status === "paymentDue";
   const borderColor = urgent ? colors.terra : colors.line;
   const waiting = status === "waiting" || status === "waitEnded";
-  const quantityLabel = `${meta.option ? `${meta.option} ` : ""}${item.myQuantity ?? 0}개`;
+  const quantityLabel = `${meta.option ? `${meta.option} ` : ""}${t("{{n}}개", { n: item.myQuantity ?? 0 })}`;
 
   return (
     <View style={[styles.card, { borderColor, borderWidth: urgent ? 2 : 1 }]}>
@@ -29,7 +31,9 @@ export default function TicketPass({ ticket }: { ticket: Ticket }) {
             <Text className="font-bold text-[17px]" numberOfLines={2}>
               {item.title}
             </Text>
-            <Text className="mt-1 text-[12px] text-sub">{item.artistName} 작가</Text>
+            <Text className="mt-1 text-[12px] text-sub">
+              {t("{{name}} 작가", { name: item.artistName })}
+            </Text>
           </View>
         </View>
         <View className="mt-4 flex-row gap-5">
@@ -51,7 +55,7 @@ export default function TicketPass({ ticket }: { ticket: Ticket }) {
       <View className="items-center py-4" style={{ width: STUB }}>
         <Text className="text-[12px] text-sub">{waiting ? "대기 순번" : "탑승 번호"}</Text>
         <Text className="font-bold text-[20px]">
-          {waiting ? `${item.waitNumber}번` : `No.${item.boardingNumber}`}
+          {waiting ? t("{{n}}번", { n: item.waitNumber }) : `No.${item.boardingNumber}`}
         </Text>
         <View className="mt-auto">
           <TicketStamp status={status} large />

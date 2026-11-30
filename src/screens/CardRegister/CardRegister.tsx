@@ -28,6 +28,7 @@ import BackHeader from "@/shared/components/layout/BackHeader";
 import BottomSheet from "@/shared/components/ui/BottomSheet";
 import FormField, { inputClassName } from "@/shared/components/ui/FormField";
 import Text from "@/shared/components/ui/Text";
+import { useT } from "@/shared/i18n";
 import { COUNTRY_LABEL, MY_COUNTRY } from "@/shared/constants/country";
 import { useToastStore } from "@/shared/stores/toastStore";
 import { colors, fonts } from "@/shared/theme/colors";
@@ -49,6 +50,7 @@ const DEFAULT_VALUES: CardFormValues = {
 const inputStyle = { fontFamily: fonts.regular };
 
 export default function CardRegister() {
+  const t = useT();
   const myCountry = useMyCountry();
   const [countryOpen, setCountryOpen] = useState(false);
   const [submitting, setSubmitting] = useState(false);
@@ -146,7 +148,7 @@ export default function CardRegister() {
                     onBlur={onBlur}
                     keyboardType="number-pad"
                     secureTextEntry
-                    placeholder="3자리"
+                    placeholder={t("3자리")}
                     placeholderTextColor={PLACEHOLDER}
                     className={inputClassName(error?.message)}
                     style={inputStyle}

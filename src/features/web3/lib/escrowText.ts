@@ -2,6 +2,7 @@
 import type { EscrowStatus } from "@/features/web3/api/escrowApi";
 import { formatUnits } from "@/features/web3/lib/usdcUnits";
 import { parseServerDate } from "@/shared/api/serverDate";
+import { tr } from "@/shared/i18n";
 
 const PENDING_TEXT: Record<NonNullable<EscrowStatus["pending"]>["kind"], string> = {
   DEPOSIT: "결제를 블록체인에서 확인하고 있어요",
@@ -12,7 +13,9 @@ const PENDING_TEXT: Record<NonNullable<EscrowStatus["pending"]>["kind"], string>
 
 const formatDate = (iso: string | null) => {
   const date = iso ? parseServerDate(iso) : undefined;
-  return date ? `${date.getMonth() + 1}월 ${date.getDate()}일` : "-";
+  return date
+    ? tr("{{month}}월 {{day}}일", { month: date.getMonth() + 1, day: date.getDate() })
+    : "-";
 };
 
 export const describeEscrow = (status: EscrowStatus): [string, string] | null => {
@@ -23,16 +26,19 @@ export const describeEscrow = (status: EscrowStatus): [string, string] | null =>
     case "FUNDED":
       return [
         "안전결제로 보관 중이에요",
-        `${amount} · 작가가 ${deadline}까지 발송하지 않으면 환불받을 수 있어요`,
+        tr("{{amount}} · 작가가 {{deadline}}까지 발송하지 않으면 환불받을 수 있어요", {
+          amount,
+          deadline,
+        }),
       ];
     case "SHIPPED":
       return ["집화가 확인됐어요", "받고 나서 구매확정해 주세요 · 문제가 있으면 신고할 수 있어요"];
     case "DISPUTED":
       return ["신고를 살펴보고 있어요", "확인이 끝날 때까지 작가 정산이 멈춰 있어요"];
     case "RELEASED":
-      return ["구매확정했어요", `${amount}가 작가에게 정산됐어요`];
+      return ["구매확정했어요", tr("{{amount}}가 작가에게 정산됐어요", { amount })];
     case "REFUNDED":
-      return ["환불됐어요", `${amount}가 내 지갑으로 돌아왔어요`];
+      return ["환불됐어요", tr("{{amount}}가 내 지갑으로 돌아왔어요", { amount })];
     default:
       return null;
   }

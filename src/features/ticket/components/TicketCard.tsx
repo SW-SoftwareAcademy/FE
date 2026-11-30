@@ -5,6 +5,7 @@ import { toApproxUsd } from "@/features/coproduction/lib/boardingEstimate";
 import TicketStamp from "@/features/ticket/components/TicketStamp";
 import type { Ticket, TicketStatus } from "@/features/ticket/types";
 import Text from "@/shared/components/ui/Text";
+import { useT } from "@/shared/i18n";
 import { ticketCountryLabel } from "@/features/ticket/lib/toTicket";
 import { formatWon } from "@/shared/lib/currency";
 import { colors } from "@/shared/theme/colors";
@@ -13,50 +14,66 @@ const NOTCH = 14;
 
 const PAST_STATUSES: TicketStatus[] = ["received", "cancelled", "failed", "expired", "waitEnded"];
 
-const formatMonthDay = (date?: string) => {
+type Translate = ReturnType<typeof useT>;
+
+const formatMonthDay = (t: Translate, date?: string) => {
   if (!date) return "";
   const [month, day] = date.split(".").map(Number);
-  return `${month}월 ${day}일`;
+  return t("{{month}}월 {{day}}일", { month, day });
 };
 
-const getInfo = (ticket: Ticket) => {
+const getInfo = (ticket: Ticket, t: Translate) => {
   const { status, item, meta, paymentAmount } = ticket;
-  const country = ticketCountryLabel(ticket);
+  const country = t(ticketCountryLabel(ticket));
   const quantity = item.myQuantity ?? 0;
+  const base = t("{{country}} · {{n}}개", { country, n: quantity });
 
   if (status === "paymentDue") {
-    const amount = paymentAmount !== undefined ? ` · 결제 금액 ${formatWon(paymentAmount)}` : "";
-    return `${country} · ${quantity}개${amount}`;
+    const amount =
+      paymentAmount !== undefined
+        ? t(" · 결제 금액 {{amount}}", { amount: formatWon(paymentAmount) })
+        : "";
+    return `${base}${amount}`;
   }
   if (status === "boarding") {
     const { currentQuantity, goalQuantity, daysLeft, achievementRate } = item;
     const dDay = daysLeft !== undefined ? `D-${daysLeft}` : "";
+    const closing = dDay ? t(" · 마감 {{dDay}}", { dDay }) : "";
     // 목표는 금액 기준이라 달성률을 먼저 보여 준다
     if (achievementRate !== undefined) {
-      return `${country} · ${quantity}개 · ${achievementRate}%${dDay ? ` · 마감 ${dDay}` : ""}`;
+      return `${base} · ${achievementRate}%${closing}`;
     }
     if (currentQuantity === undefined || goalQuantity === undefined) {
-      return `${country} · ${quantity}개`;
+      return base;
     }
     const left = goalQuantity - currentQuantity;
     const progress =
       left > 0 && left <= 5
-        ? `${left}개 남음${dDay ? ` · ${dDay}` : ""}`
-        : `${currentQuantity}/${goalQuantity}개${dDay ? ` · 마감 ${dDay}` : ""}`;
-    return `${country} · ${quantity}개 · ${progress}`;
+        ? `${t("{{n}}개 남음", { n: left })}${dDay ? ` · ${dDay}` : ""}`
+        : `${t("{{current}}/{{goal}}개", { current: currentQuantity, goal: goalQuantity })}${closing}`;
+    return `${base} · ${progress}`;
   }
-  if (status === "waiting") return `대기 ${item.waitNumber}번 · 자리가 나면 알려드려요`;
+  if (status === "waiting") {
+    return t("대기 {{n}}번 · 자리가 나면 알려드려요", { n: item.waitNumber });
+  }
   if (status === "awaitingLaunch") {
     if (meta.progressNote) return meta.progressNote;
     if (item.status === "paying" && item.totalPeople !== undefined) {
-      return `결제 완료 · ${item.totalPeople}명 중 ${item.paidPeople ?? 0}명 결제`;
+      return t("결제 완료 · {{total}}명 중 {{paid}}명 결제", {
+        total: item.totalPeople,
+        paid: item.paidPeople ?? 0,
+      });
     }
     return "결제 완료 · 곧 제작을 시작해요";
   }
 
-  if (status === "received") return `${formatMonthDay(meta.endedAt)}에 받았어요`;
+  if (status === "received") {
+    return t("{{date}}에 받았어요", { date: formatMonthDay(t, meta.endedAt) });
+  }
   if (status === "cancelled")
-    return `탑승 취소 · ${formatMonthDay(meta.endedAt ?? meta.boardedAt?.slice(5))}`;
+    return t("탑승 취소 · {{date}}", {
+      date: formatMonthDay(t, meta.endedAt ?? meta.boardedAt?.slice(5)),
+    });
   if (status === "expired") return "결제 기한이 지나 취소됐어요";
   if (status === "waitEnded") return "이번엔 자리가 나지 않았어요";
   if (status === "failed") {
@@ -74,6 +91,7 @@ interface TicketCardProps {
 }
 
 export default function TicketCard({ ticket, onPress }: TicketCardProps) {
+  const t = useT();
   const { item, status, meta } = ticket;
   const past = PAST_STATUSES.includes(status);
   const waiting = status === "waiting" || status === "waitEnded";
@@ -98,7 +116,9 @@ export default function TicketCard({ ticket, onPress }: TicketCardProps) {
             <Text className="font-bold text-[16px]" numberOfLines={1}>
               {item.title}
             </Text>
-            <Text className="mt-0.5 text-[12px] text-sub">{item.artistName} 작가</Text>
+            <Text className="mt-0.5 text-[12px] text-sub">
+              {t("{{name}} 작가", { name: item.artistName })}
+            </Text>
             {trackingUrl ? (
               <Pressable
                 onPress={() => Linking.openURL(trackingUrl)}
@@ -106,7 +126,7 @@ export default function TicketCard({ ticket, onPress }: TicketCardProps) {
                 hitSlop={6}
               >
                 <Text className="shrink text-[12px] text-navy" numberOfLines={1}>
-                  {getInfo(ticket)}
+                  {getInfo(ticket, t)}
                 </Text>
                 <ChevronRight size={13} color={colors.navy} />
               </Pressable>
@@ -115,7 +135,7 @@ export default function TicketCard({ ticket, onPress }: TicketCardProps) {
                 className={`mt-2 text-[12px] ${past ? "text-sub" : "text-navy"}`}
                 numberOfLines={1}
               >
-                {getInfo(ticket)}
+                {getInfo(ticket, t)}
               </Text>
             )}
           </View>
@@ -123,7 +143,7 @@ export default function TicketCard({ ticket, onPress }: TicketCardProps) {
         {refund !== undefined && (
           <View className="mt-2 self-end rounded-md bg-[#E4EEE6] px-2 py-1">
             <Text className="font-medium text-[12px] text-[#4F7A5A]">
-              {formatWon(refund)} · {toApproxUsd(refund)} 환불
+              {t("{{won}} · {{usd}} 환불", { won: formatWon(refund), usd: toApproxUsd(refund) })}
             </Text>
           </View>
         )}
@@ -140,7 +160,7 @@ export default function TicketCard({ ticket, onPress }: TicketCardProps) {
       <View className="w-[84px] items-center py-3.5">
         <Text className="text-[12px] text-sub">{waiting ? "대기 순번" : "탑승 번호"}</Text>
         <Text className="font-bold text-[17px]">
-          {waiting ? `${item.waitNumber}번` : `No.${item.boardingNumber}`}
+          {waiting ? t("{{n}}번", { n: item.waitNumber }) : `No.${item.boardingNumber}`}
         </Text>
         <View className="mt-auto">
           <TicketStamp status={status} />

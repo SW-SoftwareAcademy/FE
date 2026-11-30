@@ -10,6 +10,7 @@ import BackHeader from "@/shared/components/layout/BackHeader";
 import BottomSheet from "@/shared/components/ui/BottomSheet";
 import ConfirmDialog from "@/shared/components/ui/ConfirmDialog";
 import Text from "@/shared/components/ui/Text";
+import { useT } from "@/shared/i18n";
 import { useToastStore } from "@/shared/stores/toastStore";
 import { colors } from "@/shared/theme/colors";
 
@@ -66,6 +67,7 @@ export default function PaymentMethods() {
   );
   const wallet = methods.find(({ kind }) => kind === "usdc");
   const showToast = useToastStore((state) => state.show);
+  const t = useT();
 
   return (
     <SafeAreaView edges={["top", "bottom"]} className="flex-1 bg-paper">
@@ -82,7 +84,10 @@ export default function PaymentMethods() {
             <MethodRow
               key={card.id}
               title={card.label}
-              caption={`${card.brand} · 만료 ${card.expiryLabel}`}
+              caption={t("{{brand}} · 만료 {{date}}", {
+                brand: card.brand && t(card.brand),
+                date: card.expiryLabel,
+              })}
               highlighted={card.id === defaultCardId}
               badge={card.id === defaultCardId ? "기본" : undefined}
               onPress={() => setSelectedCard(card)}
@@ -96,7 +101,10 @@ export default function PaymentMethods() {
           {wallet ? (
             <MethodRow
               title={wallet.label}
-              caption={`잔액 ${wallet.balanceLabel} · ${wallet.address}`}
+              caption={t("잔액 {{balance}} · {{address}}", {
+                balance: wallet.balanceLabel,
+                address: wallet.address,
+              })}
               onPress={() => router.push("/wallet")}
             />
           ) : (
@@ -120,7 +128,10 @@ export default function PaymentMethods() {
           <View className="pb-2">
             <Text className="font-bold text-[18px]">{selectedCard.label}</Text>
             <Text className="mt-1 text-[13px] text-sub">
-              {selectedCard.brand} · 만료 {selectedCard.expiryLabel}
+              {t("{{brand}} · 만료 {{date}}", {
+                brand: selectedCard.brand && t(selectedCard.brand),
+                date: selectedCard.expiryLabel,
+              })}
             </Text>
             <View className="mt-5">
               {selectedCard.id !== defaultCardId && (

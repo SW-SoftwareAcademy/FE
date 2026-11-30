@@ -14,6 +14,7 @@ import BackHeader from "@/shared/components/layout/BackHeader";
 import Button from "@/shared/components/ui/Button";
 import SortMenu from "@/shared/components/ui/SortMenu";
 import Text from "@/shared/components/ui/Text";
+import { useT } from "@/shared/i18n";
 import { formatWon } from "@/shared/lib/currency";
 import { useToastStore } from "@/shared/stores/toastStore";
 import { colors } from "@/shared/theme/colors";
@@ -70,6 +71,7 @@ function NoWallet() {
 
 export default function Wallet() {
   const { mockEmpty } = useLocalSearchParams<{ mockEmpty?: string }>();
+  const t = useT();
   const view = useWalletView();
   const [filter, setFilter] = useState<TxFilter>("all");
   const [chargeKey, setChargeKey] = useState(0);
@@ -96,7 +98,7 @@ export default function Wallet() {
             </Text>
             <Text className="mt-1.5 font-bold text-[22px] text-white">{formatUsdc(balance)}</Text>
             <Text className="mt-2 text-[12px]" style={{ color: CARD_SUB_TEXT }}>
-              ≈ {formatUsd(balance)} · 약 {formatWon(usdcToWon(balance))}
+              ≈ {formatUsd(balance)} · {t("약 {{text}}", { text: formatWon(usdcToWon(balance)) })}
             </Text>
             <View className="mt-5 flex-row gap-1.5">
               <Pressable
@@ -144,7 +146,7 @@ export default function Wallet() {
             <EmptyTxs />
           ) : visible.length === 0 ? (
             <Text className="pt-10 text-center text-[13px] text-sub">
-              {FILTER_LABEL[filter]} 기록이 없어요
+              {t("{{label}} 기록이 없어요", { label: t(FILTER_LABEL[filter]) })}
             </Text>
           ) : (
             groupByDate(visible).map((group) => (
@@ -160,8 +162,16 @@ export default function Wallet() {
           <View className="mt-10 rounded-xl border border-line bg-card px-4 py-4">
             <Text className="font-medium text-[12px]">
               {view.live
-                ? `이메일 인증으로 보호되는 지갑이에요 · Base Sepolia 테스트 USDC · 실제 청구 없음${view.gasEmpty ? " · 가스비용 테스트 ETH가 없어요" : ""} · ${view.address}`
-                : `패스키로 보호되는 지갑이에요 · 시드 문구가 없어요 · ${view.address}`}
+                ? t(
+                    "이메일 인증으로 보호되는 지갑이에요 · Base Sepolia 테스트 USDC · 실제 청구 없음{{gas}} · {{address}}",
+                    {
+                      gas: view.gasEmpty ? t(" · 가스비용 테스트 ETH가 없어요") : "",
+                      address: view.address,
+                    },
+                  )
+                : t("패스키로 보호되는 지갑이에요 · 시드 문구가 없어요 · {{address}}", {
+                    address: view.address,
+                  })}
             </Text>
           </View>
         </ScrollView>

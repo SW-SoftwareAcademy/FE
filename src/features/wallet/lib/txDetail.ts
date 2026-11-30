@@ -1,6 +1,7 @@
 // 지갑 거래 상세 화면에 보여 줄 문구 (Figma 거래 상세 · 환불)
 import { TX_LABEL, TX_STATUS } from "@/features/wallet/constants";
 import type { WalletTx } from "@/features/wallet/types";
+import { tr } from "@/shared/i18n";
 
 export interface TxDetailRow {
   label: string;
@@ -34,7 +35,7 @@ export const txGuide = (tx: WalletTx) => (tx.status ? undefined : TX_GUIDE[tx.ki
 export const txDetailRows = (tx: WalletTx): TxDetailRow[] => {
   const income = tx.amount > 0;
   return [
-    { label: "내용", value: `${tx.title} ${TX_LABEL[tx.kind]}` },
+    { label: "내용", value: `${tr(tx.title)} ${tr(TX_LABEL[tx.kind])}` },
     { label: tx.kind === "refund" ? "이유" : "설명", value: tx.caption },
     { label: "일시", value: formatTxDateTime(tx.createdAt) },
     { label: income ? "받은 곳" : "보낸 곳", value: "내 지갑" },

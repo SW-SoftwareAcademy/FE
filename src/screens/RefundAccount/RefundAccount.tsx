@@ -11,6 +11,7 @@ import BackHeader, { goBack } from "@/shared/components/layout/BackHeader";
 import Button from "@/shared/components/ui/Button";
 import { FormInput } from "@/shared/components/ui/FormSection";
 import Text from "@/shared/components/ui/Text";
+import { useT } from "@/shared/i18n";
 import { formatWon } from "@/shared/lib/currency";
 import { useToastStore } from "@/shared/stores/toastStore";
 
@@ -25,6 +26,7 @@ function AccountForm({
   participationId: number;
   refund: TicketRefund;
 }) {
+  const t = useT();
   const submit = useSubmitRefundAccount({
     mutation: { onSuccess: () => invalidateApi("/api/v1/participations") },
   });
@@ -71,7 +73,10 @@ function AccountForm({
           </Text>
           {refund.account?.accountMasked && (
             <Text className="mt-2 text-[13px]">
-              보낸 계좌 · {refund.account.bankName} {refund.account.accountMasked}
+              {t("보낸 계좌 · {{bank}} {{account}}", {
+                bank: refund.account.bankName,
+                account: refund.account.accountMasked,
+              })}
             </Text>
           )}
           <View className="mt-3 gap-2">
@@ -79,20 +84,20 @@ function AccountForm({
               value={bank}
               onChangeText={setBank}
               placeholder="은행"
-              accessibilityLabel="은행"
+              accessibilityLabel={t("은행")}
             />
             <FormInput
               value={accountNumber}
               onChangeText={(value) => setAccountNumber(value.replace(/\D/g, ""))}
               placeholder="계좌번호 (숫자만)"
               numeric
-              accessibilityLabel="계좌번호"
+              accessibilityLabel={t("계좌번호")}
             />
             <FormInput
               value={holder}
               onChangeText={setHolder}
               placeholder="예금주"
-              accessibilityLabel="예금주"
+              accessibilityLabel={t("예금주")}
             />
           </View>
         </View>
