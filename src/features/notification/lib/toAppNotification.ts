@@ -1,5 +1,6 @@
 import type { Href } from "expo-router";
 import { parseServerDate } from "@/shared/api/serverDate";
+import { tr } from "@/shared/i18n";
 
 export type NotificationTargetType =
   | "PARTICIPATION"
@@ -72,10 +73,10 @@ const timeLabel = (date: Date | undefined, now: Date) => {
   if (!date) return "";
   const minutes = Math.floor((now.getTime() - date.getTime()) / 60000);
   if (minutes < 1) return "방금 전";
-  if (minutes < 60) return `${minutes}분 전`;
-  if (isSameDay(date, now)) return `${Math.floor(minutes / 60)}시간 전`;
+  if (minutes < 60) return tr("{{n}}분 전", { n: minutes });
+  if (isSameDay(date, now)) return tr("{{n}}시간 전", { n: Math.floor(minutes / 60) });
 
-  return `${date.getMonth() + 1}월 ${date.getDate()}일`;
+  return tr("{{month}}월 {{day}}일", { month: date.getMonth() + 1, day: date.getDate() });
 };
 
 const toTarget = (target: ServerNotification["target"]): NotificationTarget | undefined =>

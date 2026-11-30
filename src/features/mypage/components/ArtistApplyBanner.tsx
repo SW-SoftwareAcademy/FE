@@ -3,9 +3,11 @@ import { ChevronRight } from "lucide-react-native";
 import { Pressable, View } from "react-native";
 import type { ArtistApplyStatus } from "@/features/artistApply/store/artistApplyStore";
 import Text from "@/shared/components/ui/Text";
+import { tr } from "@/shared/i18n";
 import { colors } from "@/shared/theme/colors";
 
-const formatMonthDay = (date: Date) => `${date.getMonth() + 1}월 ${date.getDate()}일`;
+const formatMonthDay = (date: Date) =>
+  tr("{{month}}월 {{day}}일", { month: date.getMonth() + 1, day: date.getDate() });
 
 const COPY = {
   none: {
@@ -69,7 +71,9 @@ export default function ArtistApplyBanner({
           <Text className="font-bold text-[15px]">작가 신청을 심사하고 있어요</Text>
         </View>
         <Text className="mt-1 text-[12px]">
-          {appliedAt ? `${formatMonthDay(appliedAt)} 신청 · ` : ""}결과는 알림으로 알려 드려요
+          {appliedAt
+            ? tr("{{date}} 신청 · 결과는 알림으로 알려 드려요", { date: formatMonthDay(appliedAt) })
+            : "결과는 알림으로 알려 드려요"}
         </Text>
       </View>
     );

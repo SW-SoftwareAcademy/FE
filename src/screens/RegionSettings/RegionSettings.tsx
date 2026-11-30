@@ -14,6 +14,7 @@ import { getApiErrorMessage } from "@/shared/api/apiError";
 import BackHeader from "@/shared/components/layout/BackHeader";
 import QueryErrorView from "@/shared/components/ui/QueryErrorView";
 import Text from "@/shared/components/ui/Text";
+import { useT } from "@/shared/i18n";
 import { useToastStore } from "@/shared/stores/toastStore";
 import { colors } from "@/shared/theme/colors";
 
@@ -48,6 +49,7 @@ function OptionRow({
 }
 
 export default function RegionSettings() {
+  const t = useT();
   const { data: profile, isPending, isError, error, refetch } = useMyProfileQuery();
   const updateLocale = useUpdateLocale();
   const { tickets } = useMyTickets();
@@ -87,7 +89,7 @@ export default function RegionSettings() {
           <Pressable
             onPress={() =>
               activeCount > 0
-                ? showToast(`진행 중인 뱃표 ${activeCount}건이 끝나면 바꿀 수 있어요`)
+                ? showToast(t("진행 중인 뱃표 {{n}}건이 끝나면 바꿀 수 있어요", { n: activeCount }))
                 : setCountrySheetVisible(true)
             }
             className="mt-2.5 h-[52px] flex-row items-center justify-between rounded-xl border border-line bg-card px-4"
@@ -96,8 +98,11 @@ export default function RegionSettings() {
             <ChevronRight size={18} color={colors.sub} />
           </Pressable>
           <Text className="mt-2 text-[12px] text-sub">
-            진행 중인 뱃표가 있으면 바꿀 수 없어요
-            {activeCount > 0 ? ` · 지금 진행 중 ${activeCount}건` : ""}
+            {activeCount > 0
+              ? t("진행 중인 뱃표가 있으면 바꿀 수 없어요 · 지금 진행 중 {{n}}건", {
+                  n: activeCount,
+                })
+              : "진행 중인 뱃표가 있으면 바꿀 수 없어요"}
           </Text>
         </View>
         <Section title="언어">

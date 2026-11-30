@@ -1,6 +1,7 @@
 // 1:1 문의를 대화 모양(카카오톡처럼)으로 보여 주기 위한 변환. 실시간 채팅은 아니다
 import type { SupportInquiryResponsesDetail } from "@/shared/api/generated/model";
 import { parseServerDate } from "@/shared/api/serverDate";
+import { tr } from "@/shared/i18n";
 
 export type InquiryCategory = "SHIPPING" | "PAYMENT" | "SETTLEMENT";
 
@@ -33,12 +34,17 @@ const pad = (value: number) => String(value).padStart(2, "0");
 export const chatTime = (date?: Date) => {
   if (!date) return "";
   const hours = date.getHours();
-  return `${hours < 12 ? "오전" : "오후"} ${hours % 12 || 12}:${pad(date.getMinutes())}`;
+  const time = `${hours % 12 || 12}:${pad(date.getMinutes())}`;
+  return hours < 12 ? tr("오전 {{time}}", { time }) : tr("오후 {{time}}", { time });
 };
 
 // '2026년 11월 30일'
 const dateLabel = (date: Date) =>
-  `${date.getFullYear()}년 ${date.getMonth() + 1}월 ${date.getDate()}일`;
+  tr("{{year}}년 {{month}}월 {{day}}일", {
+    year: date.getFullYear(),
+    month: date.getMonth() + 1,
+    day: date.getDate(),
+  });
 
 const dayKey = (date: Date) => `${date.getFullYear()}-${date.getMonth()}-${date.getDate()}`;
 

@@ -10,6 +10,7 @@ import BackHeader from "@/shared/components/layout/BackHeader";
 import ConfirmDialog from "@/shared/components/ui/ConfirmDialog";
 import QueryErrorView from "@/shared/components/ui/QueryErrorView";
 import Text from "@/shared/components/ui/Text";
+import { useT } from "@/shared/i18n";
 import Toggle from "@/shared/components/ui/Toggle";
 import { useNotificationStore } from "@/shared/stores/notificationStore";
 import { useToastStore } from "@/shared/stores/toastStore";
@@ -35,18 +36,20 @@ function ToggleRow({
   value: boolean;
   onChange: (value: boolean) => void;
 }) {
+  const t = useT();
   return (
     <View className="flex-row items-center justify-between py-3">
       <View className="flex-1 pr-3">
         <Text className="font-medium text-[16px]">{title}</Text>
         <Text className="mt-0.5 text-[12px] text-sub">{description}</Text>
       </View>
-      <Toggle value={value} onChange={onChange} accessibilityLabel={title} />
+      <Toggle value={value} onChange={onChange} accessibilityLabel={t(title)} />
     </View>
   );
 }
 
 export default function NotificationSettings() {
+  const t = useT();
   const { data, isPending, isError, error, refetch, setAlert } = useNotificationSettings();
   const { enabled: deviceEnabled, enable } = useNotificationStore();
   const [confirmPaymentOff, setConfirmPaymentOff] = useState(false);
@@ -137,7 +140,11 @@ export default function NotificationSettings() {
         <Section title="혜택 · 마케팅 (선택)">
           <ToggleRow
             title="이벤트·혜택 알림"
-            description={marketingAgreedAt ? `${marketingAgreedAt} 동의` : "동의하지 않았어요"}
+            description={
+              marketingAgreedAt
+                ? t("{{date}} 동의", { date: marketingAgreedAt })
+                : "동의하지 않았어요"
+            }
             value={alerts.marketing}
             onChange={change("marketing")}
           />

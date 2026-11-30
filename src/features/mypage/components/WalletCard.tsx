@@ -2,6 +2,7 @@ import { ChevronRight } from "lucide-react-native";
 import { Pressable, View } from "react-native";
 import { usdcToWon } from "@/features/coproduction/lib/boardingEstimate";
 import Text from "@/shared/components/ui/Text";
+import { useT } from "@/shared/i18n";
 import { formatWon } from "@/shared/lib/currency";
 
 const SUB_TEXT = "#C8CDE3";
@@ -12,6 +13,7 @@ interface WalletCardProps {
 }
 
 export default function WalletCard({ balance, onPress }: WalletCardProps) {
+  const t = useT();
   if (balance === undefined) {
     return (
       <Pressable
@@ -43,7 +45,7 @@ export default function WalletCard({ balance, onPress }: WalletCardProps) {
         </Text>
         <Text className="mt-1 font-bold text-[22px] text-white">{balance.toFixed(2)} USDC</Text>
         <Text className="mt-1 text-[12px]" style={{ color: SUB_TEXT }}>
-          ≈ ${balance.toFixed(2)} · 약 {formatWon(usdcToWon(balance))}
+          ≈ ${balance.toFixed(2)} · {t("약 {{text}}", { text: formatWon(usdcToWon(balance)) })}
         </Text>
       </View>
       <View className="flex-row items-center gap-0.5">

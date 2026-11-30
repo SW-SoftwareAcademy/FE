@@ -18,6 +18,7 @@ import BackHeader, { goBack } from "@/shared/components/layout/BackHeader";
 import Button from "@/shared/components/ui/Button";
 import QueryErrorView from "@/shared/components/ui/QueryErrorView";
 import Text from "@/shared/components/ui/Text";
+import { useT } from "@/shared/i18n";
 import { useSessionStore } from "@/shared/stores/sessionStore";
 import { useToastStore } from "@/shared/stores/toastStore";
 
@@ -37,6 +38,7 @@ const pickImage = async () => {
 };
 
 function EditForm({ profile }: { profile: MyProfile }) {
+  const t = useT();
   const save = useSaveMyProfile();
   const provider = useSessionStore((state) => state.user?.provider);
   const saved: ProfileDraft = {
@@ -79,7 +81,7 @@ function EditForm({ profile }: { profile: MyProfile }) {
           className="mt-[15px] self-center"
           style={{ width: PHOTO_SIZE, height: PHOTO_SIZE }}
           accessibilityRole="button"
-          accessibilityLabel="프로필 사진 바꾸기"
+          accessibilityLabel={t("프로필 사진 바꾸기")}
         >
           {draft.photo ? (
             <Image

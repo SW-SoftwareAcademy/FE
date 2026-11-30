@@ -23,6 +23,7 @@ import Chip from "@/shared/components/ui/Chip";
 import FormField, { inputClassName } from "@/shared/components/ui/FormField";
 import QueryErrorView from "@/shared/components/ui/QueryErrorView";
 import Text from "@/shared/components/ui/Text";
+import { useT } from "@/shared/i18n";
 import { COUNTRY_LABEL } from "@/shared/constants/country";
 import { useToastStore } from "@/shared/stores/toastStore";
 import { colors, fonts } from "@/shared/theme/colors";
@@ -48,6 +49,7 @@ interface AddressFormBodyProps {
 }
 
 function AddressFormBody({ editing, isFirst, myCountry }: AddressFormBodyProps) {
+  const t = useT();
   const showToast = useToastStore((state) => state.show);
   const { save, isSaving } = useSaveAddress(editing?.id);
   const {
@@ -100,7 +102,7 @@ function AddressFormBody({ editing, isFirst, myCountry }: AddressFormBodyProps) 
             value={value}
             onChangeText={onChange}
             onBlur={onBlur}
-            placeholder={placeholder}
+            placeholder={t(placeholder)}
             placeholderTextColor={PLACEHOLDER}
             keyboardType={name === "phone" ? "phone-pad" : "default"}
             className={inputClassName(error?.message)}

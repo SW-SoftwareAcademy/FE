@@ -18,6 +18,7 @@ import BackHeader from "@/shared/components/layout/BackHeader";
 import ConfirmDialog from "@/shared/components/ui/ConfirmDialog";
 import QueryErrorView from "@/shared/components/ui/QueryErrorView";
 import Text from "@/shared/components/ui/Text";
+import { useT } from "@/shared/i18n";
 import { useSessionStore } from "@/shared/stores/sessionStore";
 import { useToastStore } from "@/shared/stores/toastStore";
 import { colors } from "@/shared/theme/colors";
@@ -38,6 +39,7 @@ function NotificationRow({
   onPress: () => void;
   onLongPress: () => void;
 }) {
+  const t = useT();
   const unread = !item.read;
 
   return (
@@ -49,7 +51,7 @@ function NotificationRow({
         onPress={onPress}
         onLongPress={onLongPress}
         className="border-b border-line py-3"
-        accessibilityHint="길게 누르면 삭제할 수 있어요"
+        accessibilityHint={t("길게 누르면 삭제할 수 있어요")}
       >
         <View className="flex-row items-center justify-between">
           <View className="flex-row items-center gap-1.5">

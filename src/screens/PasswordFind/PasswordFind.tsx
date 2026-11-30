@@ -10,6 +10,7 @@ import useGoogleSignIn from "@/features/auth/hooks/useGoogleSignIn";
 import { isEmail } from "@/features/auth/lib/validators";
 import BackHeader from "@/shared/components/layout/BackHeader";
 import Text from "@/shared/components/ui/Text";
+import { useT } from "@/shared/i18n";
 import { useToastStore } from "@/shared/stores/toastStore";
 
 // 안내 문구 뒤에 이어 붙는 이동 링크 (P02 회원가입하기 · P03 Google로 계속하기)
@@ -33,6 +34,7 @@ function ErrorWithLink({
 }
 
 export default function PasswordFind() {
+  const t = useT();
   const params = useLocalSearchParams<{ email?: string }>();
   const [email, setEmail] = useState(params.email ?? "");
   const [touched, setTouched] = useState(false);
@@ -59,7 +61,7 @@ export default function PasswordFind() {
         .getState()
         .show(
           result.retryAfterSeconds
-            ? `${result.retryAfterSeconds}초 뒤에 다시 보낼 수 있어요`
+            ? t("{{n}}초 뒤에 다시 보낼 수 있어요", { n: result.retryAfterSeconds })
             : "잠시 후 다시 시도해 주세요",
         );
       return;

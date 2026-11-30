@@ -11,16 +11,18 @@ import PrimaryAction from "@/features/auth/components/PrimaryAction";
 import { PASSWORD_RULE } from "@/features/auth/constants";
 import { isValidPassword } from "@/features/auth/lib/validators";
 import Text from "@/shared/components/ui/Text";
+import { useT } from "@/shared/i18n";
 import { useToastStore } from "@/shared/stores/toastStore";
 import { colors } from "@/shared/theme/colors";
 
 function Header() {
+  const t = useT();
   return (
     <View className="h-14 flex-row items-center px-4">
       <Pressable
         onPress={() => router.replace("/auth/login")}
         hitSlop={8}
-        accessibilityLabel="닫기"
+        accessibilityLabel={t("닫기")}
         className="w-10"
       >
         <X size={24} color={colors.ink} />

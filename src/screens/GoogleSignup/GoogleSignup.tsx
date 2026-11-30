@@ -23,10 +23,12 @@ import { googleSignup } from "@/shared/api/generated/auth/auth";
 import ConfirmDialog from "@/shared/components/ui/ConfirmDialog";
 import RadioCard from "@/shared/components/ui/RadioCard";
 import Text from "@/shared/components/ui/Text";
+import { useT } from "@/shared/i18n";
 import { MY_COUNTRY } from "@/shared/constants/country";
 import { colors } from "@/shared/theme/colors";
 
 export default function GoogleSignup() {
+  const t = useT();
   const { email = "", signupToken = "" } = useLocalSearchParams<{
     email?: string;
     signupToken?: string;
@@ -95,7 +97,7 @@ export default function GoogleSignup() {
   return (
     <SafeAreaView edges={["top", "bottom"]} className="flex-1 bg-paper">
       <View className="h-14 justify-center px-4">
-        <Pressable onPress={back} hitSlop={8} accessibilityLabel="뒤로 가기">
+        <Pressable onPress={back} hitSlop={8} accessibilityLabel={t("뒤로 가기")}>
           <ChevronLeft size={26} color={colors.ink} />
         </Pressable>
       </View>
