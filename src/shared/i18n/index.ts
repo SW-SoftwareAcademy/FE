@@ -42,10 +42,15 @@ export const pickLanguage = (input: {
 }): AppLanguage =>
   (input.isLoggedIn ? toAppLanguage(input.memberLanguage) : undefined) ?? input.device;
 
-// 기기 언어 (네이티브 모듈 없이 Intl 로)
+// 기기 언어 (네이티브 모듈 없이). 웹은 브라우저 언어, 앱은 Intl(기기 언어)
 export const deviceLanguage = (): AppLanguage => {
   try {
-    return toAppLanguage(Intl.DateTimeFormat().resolvedOptions().locale) ?? "ko";
+    const browser = (globalThis as { navigator?: { language?: string } }).navigator?.language;
+    return (
+      toAppLanguage(browser) ??
+      toAppLanguage(Intl.DateTimeFormat().resolvedOptions().locale) ??
+      "ko"
+    );
   } catch {
     return "ko";
   }

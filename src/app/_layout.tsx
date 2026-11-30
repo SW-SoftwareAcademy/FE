@@ -33,6 +33,12 @@ setSessionExpiredHandler(() => {
   router.replace("/auth/login");
 });
 
+// 회원 언어를 조회하므로 QueryClientProvider 안쪽에서 맞춘다
+function LanguageSync() {
+  useAppLanguage();
+  return null;
+}
+
 export default function RootLayout() {
   const [fontsLoaded, fontError] = useFonts({
     [fonts.regular]: require("@/assets/fonts/NotoSansKR-Regular.ttf"),
@@ -42,7 +48,6 @@ export default function RootLayout() {
 
   usePushDeviceRegistration();
   usePushNavigation();
-  useAppLanguage();
 
   const pathname = usePathname();
   const [showSplash, setShowSplash] = useState(() => pathname === "/");
@@ -62,6 +67,7 @@ export default function RootLayout() {
   return (
     <GestureHandlerRootView style={{ flex: 1 }}>
       <QueryClientProvider client={queryClient}>
+        <LanguageSync />
         <StatusBar style="dark" />
         <View
           className="flex-1 bg-paper"
