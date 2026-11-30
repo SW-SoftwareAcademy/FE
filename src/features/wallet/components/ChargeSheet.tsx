@@ -14,6 +14,7 @@ import { formatUsd, formatUsdc } from "@/features/wallet/lib/walletFormat";
 import { useWalletStore } from "@/features/wallet/store/walletStore";
 import BottomSheet from "@/shared/components/ui/BottomSheet";
 import Text from "@/shared/components/ui/Text";
+import { useT } from "@/shared/i18n";
 import { formatWon } from "@/shared/lib/currency";
 import { useToastStore } from "@/shared/stores/toastStore";
 import { colors, fonts } from "@/shared/theme/colors";
@@ -59,6 +60,7 @@ function SummaryRow({ label, value, bold }: { label: string; value: string; bold
 }
 
 export default function ChargeSheet({ visible, suggestedAmount, onClose }: ChargeSheetProps) {
+  const t = useT();
   const initialPreset = suggestedAmount ?? 50;
   const isPreset = CHARGE_PRESETS.includes(initialPreset);
   const [preset, setPreset] = useState<number | null>(isPreset ? initialPreset : null);
@@ -75,12 +77,13 @@ export default function ChargeSheet({ visible, suggestedAmount, onClose }: Charg
   const amount = preset ?? Number(custom);
   const amountError =
     preset === null && custom.length > 0 && (amount < CHARGE_MIN || amount > CHARGE_MAX)
-      ? `$${CHARGE_MIN}부터 $${CHARGE_MAX}까지 충전할 수 있어요`
+      ? t("${{min}}부터 ${{max}}까지 충전할 수 있어요", { min: CHARGE_MIN, max: CHARGE_MAX })
       : undefined;
   const valid = amount >= CHARGE_MIN && amount <= CHARGE_MAX && card !== undefined;
   const fee = roundCents(amount * CHARGE_FEE_RATE);
   const total = roundCents(amount + fee);
   const cardName = card ? `${card.brand} •••• ${card.label.slice(-4)}` : "";
+  const cardLabel = card ? `${card.brand && t(card.brand)} •••• ${card.label.slice(-4)}` : "";
 
   const charge = () => {
     setView("charging");
@@ -88,7 +91,7 @@ export default function ChargeSheet({ visible, suggestedAmount, onClose }: Charg
       record({ kind: "charge", title: cardName, caption: "카드로 충전", amount });
       setView("form");
       onClose();
-      useToastStore.getState().show(`${formatUsdc(amount)}를 충전했어요`);
+      useToastStore.getState().show(t("{{amount}}를 충전했어요", { amount: formatUsdc(amount) }));
     }, PASSKEY_DELAY);
   };
 
@@ -99,7 +102,7 @@ export default function ChargeSheet({ visible, suggestedAmount, onClose }: Charg
           <ScanFace size={56} color={colors.navy} strokeWidth={1.4} />
           <Text className="mt-4 font-bold text-[18px]">패스키로 충전을 승인하는 중이에요</Text>
           <Text className="mt-1.5 text-[13px] text-sub">
-            {cardName} · {formatUsd(total)}
+            {cardLabel} · {formatUsd(total)}
           </Text>
           <ActivityIndicator className="mt-6" color={colors.navy} />
         </View>
@@ -124,7 +127,7 @@ export default function ChargeSheet({ visible, suggestedAmount, onClose }: Charg
               }`}
             >
               <Text className="font-medium text-[15px]">
-                {item.brand} •••• {item.label.slice(-4)}
+                {item.brand && t(item.brand)} •••• {item.label.slice(-4)}
               </Text>
               {item.id === card?.id && <Check size={18} color={colors.navy} />}
             </Pressable>
@@ -163,7 +166,7 @@ export default function ChargeSheet({ visible, suggestedAmount, onClose }: Charg
               value={custom}
               onChangeText={(text) => setCustom(text.replace(/\D/g, "").slice(0, 4))}
               keyboardType="number-pad"
-              placeholder="충전할 금액"
+              placeholder={t("충전할 금액")}
               placeholderTextColor="#A29A83"
               autoFocus
               className="ml-1 flex-1 text-[15px] text-ink"
@@ -176,7 +179,7 @@ export default function ChargeSheet({ visible, suggestedAmount, onClose }: Charg
 
       {card ? (
         <View className="mt-3 h-[53px] flex-row items-center justify-between rounded-[14px] border border-line bg-card px-[15px]">
-          <Text className="font-medium text-[15px]">{cardName}</Text>
+          <Text className="font-medium text-[15px]">{cardLabel}</Text>
           {cards.length > 1 && (
             <Pressable
               onPress={() => setView("cards")}
@@ -209,7 +212,11 @@ export default function ChargeSheet({ visible, suggestedAmount, onClose }: Charg
         <SummaryRow label="카드 수수료" value={valid ? formatUsd(fee) : "—"} />
         <SummaryRow
           label="결제 금액"
-          value={valid ? `${formatUsd(total)} (약 ${formatWon(usdcToWon(total))})` : "—"}
+          value={
+            valid
+              ? `${formatUsd(total)} (${t("약 {{text}}", { text: formatWon(usdcToWon(total)) })})`
+              : "—"
+          }
           bold
         />
       </View>
@@ -222,7 +229,9 @@ export default function ChargeSheet({ visible, suggestedAmount, onClose }: Charg
         }`}
       >
         <Text className={`font-bold text-[15px] ${valid ? "text-white" : "text-sub"}`}>
-          {valid ? `패스키로 충전하기 · ${formatUsd(total)}` : "충전할 금액을 골라 주세요"}
+          {valid
+            ? t("패스키로 충전하기 · {{total}}", { total: formatUsd(total) })
+            : "충전할 금액을 골라 주세요"}
         </Text>
       </Pressable>
     </BottomSheet>

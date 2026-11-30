@@ -2,6 +2,7 @@
 import type { WalletActivity } from "@/features/web3/api/walletApi";
 import { unitsToDisplayNumber } from "@/features/web3/lib/usdcUnits";
 import type { WalletTx } from "@/features/wallet/types";
+import { tr } from "@/shared/i18n";
 
 const TX_STATUS: Record<WalletActivity["status"], WalletTx["status"]> = {
   PENDING: "pending",
@@ -27,7 +28,7 @@ export const toWalletTx = (activity: WalletActivity, index: number): WalletTx | 
       id,
       kind: "payment",
       title: "공동제작 안전결제",
-      caption: ticketId ? `예치 · 뱃표 No.${ticketId}` : "예치",
+      caption: ticketId ? tr("예치 · 뱃표 No.{{id}}", { id: ticketId }) : "예치",
       amount: signed,
       createdAt: activity.createdAt,
       ticketId,
@@ -40,7 +41,7 @@ export const toWalletTx = (activity: WalletActivity, index: number): WalletTx | 
       id,
       kind: "refund",
       title: "공동제작 안전결제",
-      caption: ticketId ? `환불 · 뱃표 No.${ticketId}` : "환불",
+      caption: ticketId ? tr("환불 · 뱃표 No.{{id}}", { id: ticketId }) : "환불",
       amount: signed,
       createdAt: activity.createdAt,
       ticketId,

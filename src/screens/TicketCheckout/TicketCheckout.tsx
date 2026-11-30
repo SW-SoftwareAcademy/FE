@@ -22,6 +22,7 @@ import BackHeader, { goBack } from "@/shared/components/layout/BackHeader";
 import Button from "@/shared/components/ui/Button";
 import Skeleton from "@/shared/components/ui/Skeleton";
 import Text from "@/shared/components/ui/Text";
+import { useT } from "@/shared/i18n";
 import { COUNTRY_LABEL, type CountryCode } from "@/shared/constants/country";
 import { formatWon } from "@/shared/lib/currency";
 import { approxDisplay } from "@/shared/lib/priceDisplay";
@@ -82,13 +83,14 @@ function CheckoutBody({
   participationId: number;
   payment: TicketPaymentDetails;
 }) {
+  const t = useT();
   const { start, finish, isPending } = useCardCheckout(participationId);
   const { data: me } = useGetMe({ query: { staleTime: STALE_TIME.long } });
   const { data: addresses } = useAddresses();
   const [checkout, setCheckout] = useState<CardCheckout | null>(null);
   const [open, setOpen] = useState(false);
   const { amounts, project, checkoutState } = payment;
-  const country = COUNTRY_LABEL[payment.countryCode as CountryCode] ?? payment.countryCode ?? "";
+  const country = t(COUNTRY_LABEL[payment.countryCode as CountryCode] ?? payment.countryCode ?? "");
   const pg = checkout?.pgPayment;
   const charge = pg
     ? formatCharge(pg.totalAmount, pg.currency)
@@ -158,7 +160,7 @@ function CheckoutBody({
   const buttonLabel = (() => {
     if (blocked) return notice ?? "지금은 결제할 수 없어요";
     if (isPending) return "확인하고 있어요";
-    if (pg) return `${charge ?? ""} 카드로 결제하기`;
+    if (pg) return t("{{charge}} 카드로 결제하기", { charge: charge ?? "" });
     return checkoutState === "FAILED" ? "다시 결제하기" : "결제창 열기";
   })();
 
@@ -167,7 +169,11 @@ function CheckoutBody({
       <ScrollView contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: 32 }}>
         <Text className="mt-2 font-bold text-[17px]">{project?.title}</Text>
         <Text className="mt-1 text-[12px] text-sub">
-          {project?.artistName} 작가 · {country} 배 · {payment.quantity ?? 0}개
+          {t("{{name}} 작가 · {{country}} 배 · {{n}}개", {
+            name: project?.artistName ?? "",
+            country,
+            n: payment.quantity ?? 0,
+          })}
         </Text>
         <View className="my-5 h-px bg-line" />
         <Text className="font-bold text-[18px]">결제 금액</Text>
@@ -175,15 +181,18 @@ function CheckoutBody({
           <View className="mt-4 gap-4">
             <Row label="상품 금액" value={formatWon(amounts.itemAmount ?? 0)} />
             <Row
-              label={`묶음 배송비${
+              label={`${t("묶음 배송비")}${
                 amounts.shippingTierQuantity
-                  ? ` · ${country} 배 ${amounts.shippingTierQuantity}개 구간으로 확정`
+                  ? t(" · {{country}} 배 {{n}}개 구간으로 확정", {
+                      country,
+                      n: amounts.shippingTierQuantity,
+                    })
                   : ""
               }`}
               value={formatWon(amounts.bundleShippingFee ?? 0)}
             />
             <Row
-              label={`${country} 국내 배송 (우리 집까지)`}
+              label={t("{{country}} 국내 배송 (우리 집까지)", { country })}
               value={formatWon(amounts.domesticShippingFee ?? 0)}
             />
             <Row label="관세·세금" value={formatWon(amounts.dutiesAndTaxes ?? 0)} />
@@ -195,7 +204,7 @@ function CheckoutBody({
           value={`${formatWon(amounts?.totalAmount ?? 0)} · ${
             approxDisplay(payment.displayAmounts?.totalAmount) ??
             (amounts?.totalAmountUsd
-              ? `약 $${amounts.totalAmountUsd}`
+              ? t("약 {{text}}", { text: `$${amounts.totalAmountUsd}` })
               : toApproxUsd(amounts?.totalAmount ?? 0))
           }`}
           bold
@@ -210,13 +219,16 @@ function CheckoutBody({
         </Text>
         {deadline && (
           <Text className="mt-3 text-[12px] leading-[19px] text-terra">
-            {deadline}까지 결제해 주세요{"\n"}지나면 내 자리가 대기 1번에게 넘어가요
+            {t("{{deadline}}까지 결제해 주세요", { deadline })}
+            {"\n"}지나면 내 자리가 대기 1번에게 넘어가요
           </Text>
         )}
         {(failedReason || (blocked && notice)) && (
           <View className="mt-4 rounded-xl bg-[#FDF3EF] px-4 py-3">
             <Text className="font-bold text-[13px] text-terra">
-              {failedReason ? `지난 결제가 안 됐어요 · ${failedReason}` : notice}
+              {failedReason
+                ? t("지난 결제가 안 됐어요 · {{reason}}", { reason: failedReason })
+                : notice}
             </Text>
           </View>
         )}

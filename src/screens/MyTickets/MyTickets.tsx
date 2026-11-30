@@ -32,6 +32,7 @@ import Chip from "@/shared/components/ui/Chip";
 import EmptyState from "@/shared/components/ui/EmptyState";
 import Skeleton from "@/shared/components/ui/Skeleton";
 import Text from "@/shared/components/ui/Text";
+import { useT } from "@/shared/i18n";
 import { TAB_BAR_HEIGHT } from "@/shared/constants/layout";
 import { useSessionStore } from "@/shared/stores/sessionStore";
 
@@ -178,6 +179,7 @@ function PastTickets({ list }: { list: TicketList }) {
 }
 
 function ActiveTickets({ list }: { list: TicketList }) {
+  const t = useT();
   const [filter, setFilter] = useState<TicketFilter>("all");
   const tickets = list.tickets.filter(isActive);
   const groups = ACTIVE_GROUP_ORDER.map((group) => ({
@@ -224,14 +226,14 @@ function ActiveTickets({ list }: { list: TicketList }) {
         contentContainerClassName="gap-2 px-5 pt-3"
       >
         <Chip
-          label={`전체 ${totalCount}`}
+          label={`${t("전체")} ${totalCount}`}
           selected={filter === "all"}
           onPress={() => setFilter("all")}
         />
         {groups.map((entry) => (
           <Chip
             key={entry.group}
-            label={`${ACTIVE_GROUP_LABEL[entry.group]} ${groupCount(entry.group, entry.items.length)}`}
+            label={`${t(ACTIVE_GROUP_LABEL[entry.group])} ${groupCount(entry.group, entry.items.length)}`}
             selected={filter === entry.group}
             onPress={() => setFilter(entry.group)}
           />

@@ -11,6 +11,7 @@ import type { WalletTx } from "@/features/wallet/types";
 import BackHeader from "@/shared/components/layout/BackHeader";
 import Button from "@/shared/components/ui/Button";
 import Text from "@/shared/components/ui/Text";
+import { useT } from "@/shared/i18n";
 import { formatWon } from "@/shared/lib/currency";
 import { colors } from "@/shared/theme/colors";
 
@@ -21,6 +22,7 @@ const INCOME_BG = "#E3EDE8";
 const OUTGO_BG = "#EEF0F7";
 
 function TxDetailBody({ tx, ticketOpen }: { tx: WalletTx; ticketOpen: boolean }) {
+  const t = useT();
   const income = tx.amount > 0;
   const Arrow = income ? ArrowDown : ArrowUp;
   const usdc = Math.abs(tx.amount);
@@ -42,7 +44,8 @@ function TxDetailBody({ tx, ticketOpen }: { tx: WalletTx; ticketOpen: boolean })
           {formatSignedUsdc(tx.amount)}
         </Text>
         <Text className="mt-2 text-[13px] text-sub">
-          ≈ {formatUsd(usdc)} · 약 {formatWon(usdcToWon(usdc))} · {txStatusLabel(tx)}
+          ≈ {formatUsd(usdc)} · {t("약 {{text}}", { text: formatWon(usdcToWon(usdc)) })} ·{" "}
+          {txStatusLabel(tx)}
         </Text>
       </View>
 

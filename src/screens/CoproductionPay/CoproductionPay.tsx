@@ -27,6 +27,7 @@ import BackHeader from "@/shared/components/layout/BackHeader";
 import ConfirmDialog from "@/shared/components/ui/ConfirmDialog";
 import Skeleton from "@/shared/components/ui/Skeleton";
 import Text from "@/shared/components/ui/Text";
+import { tr, useT } from "@/shared/i18n";
 import { formatWon } from "@/shared/lib/currency";
 import { isWeb3Enabled } from "@/shared/lib/env";
 import { useToastStore } from "@/shared/stores/toastStore";
@@ -49,7 +50,7 @@ const payWithUsdcMock = (item: CoproductionDetail, amount: number, ticketId?: st
   useWalletStore.getState().record({
     kind: "payment",
     title: item.title,
-    caption: `공동제작 결제 · No.${item.boardingNumber}`,
+    caption: tr("공동제작 결제 · No.{{n}}", { n: item.boardingNumber }),
     amount: -Number(toUsdc(amount)),
     ticketId: ticketId ?? item.id,
   });
@@ -59,6 +60,7 @@ const payWithUsdcMock = (item: CoproductionDetail, amount: number, ticketId?: st
 const FAUCET_GUIDE = "테스트 USDC는 faucet.circle.com 에서 Base Sepolia로 받을 수 있어요";
 
 function PayBody({ detail, ticketId }: { detail: CoproductionDetail; ticketId?: string }) {
+  const t = useT();
   const item = detail;
   const myCountry = useMyCountry();
   const mockWallet = usePaymentMethodStore((state) =>
@@ -76,9 +78,9 @@ function PayBody({ detail, ticketId }: { detail: CoproductionDetail; ticketId?: 
   const liveBalance = circleBalance ? unitsToDisplayNumber(circleBalance.amount) : 0;
   const wallet = live
     ? {
-        label: "USDC 지갑",
+        label: t("USDC 지갑"),
         balance: liveBalance,
-        balanceLabel: connected ? `${liveBalance.toFixed(2)} USDC` : "지갑 연결 필요",
+        balanceLabel: connected ? `${liveBalance.toFixed(2)} USDC` : t("지갑 연결 필요"),
       }
     : mockWallet;
   const gasEmpty = live && circleBalance?.gasAmount === "0";
@@ -121,7 +123,7 @@ function PayBody({ detail, ticketId }: { detail: CoproductionDetail; ticketId?: 
     );
   }
 
-  const countryLabel = estimate.country.label;
+  const countryLabel = t(estimate.country.label);
   const boardedTotal = item.myEstimatedTotal;
   const diff = boardedTotal ? boardedTotal - estimate.total : 0;
   const needUsdc = Number(toUsdc(estimate.total));
@@ -133,30 +135,48 @@ function PayBody({ detail, ticketId }: { detail: CoproductionDetail; ticketId?: 
       <ScrollView contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: 32 }}>
         <Text className="mt-2 font-bold text-[17px]">{item.title}</Text>
         <Text className="mt-1 text-[12px] text-sub">
-          {item.artistName} 작가 · {countryLabel} 배 · {quantity}개
+          {t("{{name}} 작가 · {{country}} 배 · {{n}}개", {
+            name: item.artistName,
+            country: countryLabel,
+            n: quantity,
+          })}
         </Text>
         <View className="my-5 h-px bg-line" />
         <Text className="font-bold text-[18px]">결제 금액</Text>
         <View className="mt-4 gap-4">
           <Row
-            label={`상품 금액 · ${quantity}개 × ${formatWon(item.price)}`}
+            label={t("상품 금액 · {{n}}개 × {{price}}", {
+              n: quantity,
+              price: formatWon(item.price),
+            })}
             value={formatWon(estimate.goods)}
           />
           <Row
-            label={`묶음 배송비 · ${countryLabel} 배 ${estimate.currentTier.minQuantity}개 구간으로 확정`}
+            label={t("묶음 배송비 · {{country}} 배 {{n}}개 구간으로 확정", {
+              country: countryLabel,
+              n: estimate.currentTier.minQuantity,
+            })}
             value={formatWon(estimate.bundleFee)}
           />
           <Row
-            label={`${countryLabel} 국내 배송 (우리 집까지)`}
+            label={t("{{country}} 국내 배송 (우리 집까지)", { country: countryLabel })}
             value={formatWon(estimate.domesticFee)}
           />
           <Row label="관세·세금" value={formatWon(estimate.tax)} />
         </View>
         {boardedTotal !== undefined && diff !== 0 && (
           <Text className="mt-3 text-[12px] leading-[19px] text-sub">
-            탑승할 때 본 예상 합계 {formatWon(boardedTotal)}보다 {formatWon(Math.abs(diff))}{" "}
-            {diff > 0 ? "내려갔어요" : "올랐어요"} · {countryLabel} 배가{" "}
-            {estimate.currentTier.minQuantity}개 구간에 들어갔어요
+            {t(
+              diff > 0
+                ? "탑승할 때 본 예상 합계 {{before}}보다 {{diff}} 내려갔어요 · {{country}} 배가 {{n}}개 구간에 들어갔어요"
+                : "탑승할 때 본 예상 합계 {{before}}보다 {{diff}} 올랐어요 · {{country}} 배가 {{n}}개 구간에 들어갔어요",
+              {
+                before: formatWon(boardedTotal),
+                diff: formatWon(Math.abs(diff)),
+                country: countryLabel,
+                n: estimate.currentTier.minQuantity,
+              },
+            )}
           </Text>
         )}
         <View className="my-5 h-px bg-line" />
@@ -166,16 +186,27 @@ function PayBody({ detail, ticketId }: { detail: CoproductionDetail; ticketId?: 
           bold
         />
         <View className="mt-10 gap-4">
-          <Row label="결제 수단" value={`${wallet.label} · 잔액 ${wallet.balanceLabel}`} />
-          <Row label="받는 곳" value={`${countryLabel} 물류센터 → 우리 집`} />
+          <Row
+            label="결제 수단"
+            value={t("{{label}} · 잔액 {{balance}}", {
+              label: t(wallet.label),
+              balance: wallet.balanceLabel,
+            })}
+          />
+          <Row
+            label="받는 곳"
+            value={t("{{country}} 물류센터 → 우리 집", { country: countryLabel })}
+          />
         </View>
         {shortfall > 0 && (
           <View className="mt-4 rounded-xl bg-[#FDF3EF] px-4 py-3">
             <Text className="font-bold text-[13px] text-terra">
-              잔액이 {shortfall.toFixed(2)} USDC 부족해요
+              {t("잔액이 {{n}} USDC 부족해요", { n: shortfall.toFixed(2) })}
             </Text>
             <Text className="mt-1 text-[12px] text-sub">
-              필요한 금액 {needUsdc.toFixed(2)} USDC · 카드로 충전한 뒤 바로 결제할 수 있어요
+              {t("필요한 금액 {{n}} USDC · 카드로 충전한 뒤 바로 결제할 수 있어요", {
+                n: needUsdc.toFixed(2),
+              })}
             </Text>
           </View>
         )}
@@ -183,7 +214,7 @@ function PayBody({ detail, ticketId }: { detail: CoproductionDetail; ticketId?: 
           관세·세금이 포함된 금액이에요 · 받을 때 추가 비용이 없어요
         </Text>
         <Text className="mt-3 text-[12px] leading-[19px] text-terra">
-          결제 기한까지 {item.remainingLabel}
+          {t("결제 기한까지 {{remaining}}", { remaining: item.remainingLabel })}
           {"\n"}지나면 내 자리가 대기 1번에게 넘어가요
         </Text>
       </ScrollView>
@@ -208,8 +239,11 @@ function PayBody({ detail, ticketId }: { detail: CoproductionDetail; ticketId?: 
               : live && !connected
                 ? "지갑 연결하고 결제하기"
                 : shortfall > 0
-                  ? `${live ? "테스트 USDC 받기" : "USDC 충전하기"} · ${shortfall.toFixed(2)} USDC 부족`
-                  : `USDC로 결제하기 · ${formatWon(estimate.total)}`}
+                  ? t("{{action}} · {{n}} USDC 부족", {
+                      action: t(live ? "테스트 USDC 받기" : "USDC 충전하기"),
+                      n: shortfall.toFixed(2),
+                    })
+                  : t("USDC로 결제하기 · {{total}}", { total: formatWon(estimate.total) })}
           </Text>
         </Pressable>
         <Pressable

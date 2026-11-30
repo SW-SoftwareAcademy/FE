@@ -32,30 +32,36 @@ import { isWeb3Enabled } from "@/shared/lib/env";
 import ConfirmDialog from "@/shared/components/ui/ConfirmDialog";
 import Skeleton from "@/shared/components/ui/Skeleton";
 import Text from "@/shared/components/ui/Text";
+import { useT } from "@/shared/i18n";
 import { formatWon } from "@/shared/lib/currency";
 import { shareMessage } from "@/shared/lib/share";
 import { useToastStore } from "@/shared/stores/toastStore";
 import { colors } from "@/shared/theme/colors";
 
 // 내 결제의 환불이 실제로 끝났는지 (결제 조회 paymentStatus=REFUNDED 일 때만)
+type Translate = ReturnType<typeof useT>;
+
 interface EndContext {
   refunded: boolean;
+  t: Translate;
 }
 
-const removedBody = ({ payment }: Ticket, { refunded }: EndContext) => {
-  const reason = "운영 정책에 맞지 않아 내려갔어요.";
-  if (!payment?.paidAt) return `${reason} 결제 전이라 낼 돈도, 돌려받을 돈도 없어요.`;
+const removedBody = ({ payment }: Ticket, { refunded, t }: EndContext) => {
+  const reason = t("운영 정책에 맞지 않아 내려갔어요.");
+  if (!payment?.paidAt) return `${reason} ${t("결제 전이라 낼 돈도, 돌려받을 돈도 없어요.")}`;
   return refunded
-    ? `${reason} 결제한 금액은 자동으로 돌려드렸어요.`
-    : `${reason} 환불을 진행하고 있어요 · 환불이 끝나면 알려드려요.`;
+    ? `${reason} ${t("결제한 금액은 자동으로 돌려드렸어요.")}`
+    : `${reason} ${t("환불을 진행하고 있어요 · 환불이 끝나면 알려드려요.")}`;
 };
 
 const END_MESSAGE: Partial<
   Record<Ticket["status"], (ticket: Ticket, context: EndContext) => [string, string]>
 > = {
-  expired: ({ meta }) => [
+  expired: ({ meta }, { t }) => [
     "결제 기한이 지나 탑승이 취소됐어요",
-    `${meta.deadlineLabel ?? "결제 기한"}까지 결제하지 않아 자동으로 취소됐어요. 결제한 금액이 없어 환불도 없어요.`,
+    t("{{deadline}}까지 결제하지 않아 자동으로 취소됐어요. 결제한 금액이 없어 환불도 없어요.", {
+      deadline: meta.deadlineLabel ?? t("결제 기한"),
+    }),
   ],
   waitEnded: () => [
     "이번엔 자리가 나지 않았어요",
@@ -67,12 +73,14 @@ const END_MESSAGE: Partial<
       : [
           "이번 배는 출항하지 못했어요",
           ticket.refundAmount
-            ? `결제한 금액 ${formatWon(ticket.refundAmount)}은 자동으로 돌려드려요.`
+            ? context.t("결제한 금액 {{amount}}은 자동으로 돌려드려요.", {
+                amount: formatWon(ticket.refundAmount),
+              })
             : "결제 전이라 낼 돈도, 돌려받을 돈도 없어요.",
         ],
   cancelled: () => ["탑승을 취소했어요", "결제 전에 취소해서 낼 돈도, 돌려받을 돈도 없어요."],
-  waiting: ({ item }) => [
-    `대기 ${item.waitNumber}번이에요`,
+  waiting: ({ item }, { t }) => [
+    t("대기 {{n}}번이에요", { n: item.waitNumber }),
     "결제하지 않은 자리가 생기면 순서대로 알려드려요. 대기 중엔 결제되지 않아요.",
   ],
 };
@@ -97,6 +105,7 @@ function InfoBox({ title, body }: { title: string; body: string }) {
 
 // 카드 자동 환불이 안 돼 운영팀이 계좌를 요청했을 때 (정산 받을 곳 화면과 같은 카드 모양)
 function RefundAccountBox({ ticketId, refund }: { ticketId: string; refund: TicketRefund }) {
+  const t = useT();
   const submitted = refund.account?.accountMasked;
   return (
     <View className="mt-3 rounded-xl bg-tint px-4 py-3.5">
@@ -105,7 +114,10 @@ function RefundAccountBox({ ticketId, refund }: { ticketId: string; refund: Tick
       </Text>
       <Text className="mt-1 text-[13px] leading-[20px] text-sub">
         {submitted
-          ? `${refund.account?.bankName ?? ""} ${submitted} · 확인 후 이 계좌로 보내드려요`
+          ? t("{{bank}} {{account}} · 확인 후 이 계좌로 보내드려요", {
+              bank: refund.account?.bankName ?? "",
+              account: submitted,
+            })
           : "카드로 자동 환불하지 못했어요. 계좌를 알려 주시면 그 계좌로 돌려드려요"}
       </Text>
       <Pressable
@@ -176,6 +188,7 @@ function OutlineButton({
 }
 
 function PaymentProgress({ ticket }: { ticket: Ticket }) {
+  const t = useT();
   const { item } = ticket;
   if (item.totalPeople === undefined) return null;
   const ratio = (item.paidPeople ?? 0) / (item.totalPeople || 1);
@@ -185,7 +198,10 @@ function PaymentProgress({ ticket }: { ticket: Ticket }) {
       <Image source={BOAT_IMAGES.hull} style={{ width: 52, height: 13 }} contentFit="contain" />
       <View className="flex-1">
         <Text className="font-bold text-[16px]">
-          {item.totalPeople}명 중 {item.paidPeople}명 결제
+          {t("{{total}}명 중 {{paid}}명 결제", {
+            total: item.totalPeople,
+            paid: item.paidPeople ?? "",
+          })}
         </Text>
         <View className="mt-2 h-2 overflow-hidden rounded-full bg-line">
           <View
@@ -200,15 +216,18 @@ function PaymentProgress({ ticket }: { ticket: Ticket }) {
 }
 
 function PaymentBreakdown({ ticket }: { ticket: Ticket }) {
+  const t = useT();
   const estimate = ticket.amounts;
-  const COUNTRY = ticketCountryLabel(ticket);
+  const COUNTRY = t(ticketCountryLabel(ticket));
   if (!estimate) return null;
 
-  const tier = estimate.tierQuantity ? ` (${COUNTRY} 배 ${estimate.tierQuantity}개 구간)` : "";
+  const tier = estimate.tierQuantity
+    ? t(" ({{country}} 배 {{n}}개 구간)", { country: COUNTRY, n: estimate.tierQuantity })
+    : "";
   const rows = [
     ["상품 금액", estimate.goods],
-    [`묶음 배송비${tier}`, estimate.bundleFee],
-    [`${COUNTRY} 국내 배송 (우리 집까지)`, estimate.domesticFee],
+    [`${t("묶음 배송비")}${tier}`, estimate.bundleFee],
+    [t("{{country}} 국내 배송 (우리 집까지)", { country: COUNTRY }), estimate.domesticFee],
     ["관세·세금", estimate.tax],
   ] as const;
 
@@ -228,7 +247,9 @@ function PaymentBreakdown({ ticket }: { ticket: Ticket }) {
         <Text className="text-[14px]">합계</Text>
         <Text className="font-bold text-[14px]">
           {formatWon(estimate.total)} ·{" "}
-          {estimate.totalUsd ? `약 $${estimate.totalUsd}` : toApproxUsd(estimate.total)}
+          {estimate.totalUsd
+            ? t("약 {{text}}", { text: `$${estimate.totalUsd}` })
+            : toApproxUsd(estimate.total)}
         </Text>
       </View>
     </View>
@@ -236,21 +257,28 @@ function PaymentBreakdown({ ticket }: { ticket: Ticket }) {
 }
 
 function ShipmentBox({ ticket }: { ticket: Ticket }) {
+  const t = useT();
   const { meta } = ticket;
-  const COUNTRY = ticketCountryLabel(ticket);
+  const COUNTRY = t(ticketCountryLabel(ticket));
   if (!meta.carrier) return null;
 
   return (
     <InfoBox
-      title={`${meta.carrier} · 운송장 ${meta.trackingNumber}`}
-      body={`${COUNTRY} 물류센터에서 우리 집으로 보냈어요. 배송 조회는 택배사 페이지에서 확인할 수 있어요. 받으면 '받았어요'를 눌러 주세요`}
+      title={t("{{carrier}} · 운송장 {{number}}", {
+        carrier: meta.carrier,
+        number: meta.trackingNumber,
+      })}
+      body={t(
+        "{{country}} 물류센터에서 우리 집으로 보냈어요. 배송 조회는 택배사 페이지에서 확인할 수 있어요. 받으면 '받았어요'를 눌러 주세요",
+        { country: COUNTRY },
+      )}
     />
   );
 }
 
 function TicketBody({ ticket }: { ticket: Ticket }) {
+  const t = useT();
   const { item, status, meta } = ticket;
-  const COUNTRY = ticketCountryLabel(ticket);
   const [sheet, setSheet] = useState<"pay" | "cancel" | null>(null);
   const [sheetKey, setSheetKey] = useState(0);
   const { methods, defaultCardId } = usePaymentMethodStore();
@@ -258,6 +286,7 @@ function TicketBody({ ticket }: { ticket: Ticket }) {
     setSheetKey((prev) => prev + 1);
     setSheet("pay");
   }, []);
+  const COUNTRY = t(ticketCountryLabel(ticket));
   const addMethod = useAddPaymentMethod(openPaySheet);
   const cancel = useCancelTicket();
   const receipt = useReceiveTicket();
@@ -274,6 +303,7 @@ function TicketBody({ ticket }: { ticket: Ticket }) {
   const amount = ticket.paymentAmount ?? 0;
   const ended = END_MESSAGE[status]?.(ticket, {
     refunded: paymentQuery.data?.paymentStatus === "REFUNDED",
+    t,
   });
   const trackingUrl = meta.trackingUrl;
   const showProgress = !ended;
@@ -359,7 +389,10 @@ function TicketBody({ ticket }: { ticket: Ticket }) {
     if (ended) {
       return (
         <BottomBar>
-          <PrimaryButton label={`${item.artistName} 작가 다른 배 보기`} onPress={openArtistShips} />
+          <PrimaryButton
+            label={t("{{name}} 작가 다른 배 보기", { name: item.artistName })}
+            onPress={openArtistShips}
+          />
         </BottomBar>
       );
     }
@@ -382,8 +415,10 @@ function TicketBody({ ticket }: { ticket: Ticket }) {
               {item.remainingLabel ?? "-"}
             </Text>
             <Text className="mt-2 text-[13px] leading-[20px]">
-              {meta.deadlineLabel ? `${meta.deadlineLabel}까지\n` : ""}지나면 내 자리가 대기 1번에게
-              넘어가요
+              {meta.deadlineLabel
+                ? `${t("{{deadline}}까지", { deadline: meta.deadlineLabel })}\n`
+                : ""}
+              지나면 내 자리가 대기 1번에게 넘어가요
             </Text>
             {checkoutNotice && (
               <Text className="mt-2 font-bold text-[13px] text-terra">{checkoutNotice}</Text>
@@ -422,15 +457,28 @@ function TicketBody({ ticket }: { ticket: Ticket }) {
             ) : (
               <>
                 <Text className="mt-5 text-[12px] text-sub">
-                  결제까지는 공동제작 전체
-                  {item.goalAmount !== undefined
-                    ? `(목표 ${formatWon(item.goalAmount)}${item.achievementRate !== undefined ? ` · ${item.achievementRate}%` : ""})`
-                    : `(${item.goalQuantity}개)`}{" "}
-                  기준 · 발송부터는 {COUNTRY} 배 기준이에요
+                  {t(
+                    "결제까지는 공동제작 전체{{goal}} 기준 · 발송부터는 {{country}} 배 기준이에요",
+                    {
+                      goal:
+                        item.goalAmount !== undefined
+                          ? t("(목표 {{amount}}{{rate}})", {
+                              amount: formatWon(item.goalAmount),
+                              rate:
+                                item.achievementRate !== undefined
+                                  ? ` · ${item.achievementRate}%`
+                                  : "",
+                            })
+                          : t("({{n}}개)", { n: item.goalQuantity }),
+                      country: COUNTRY,
+                    },
+                  )}
                 </Text>
                 <View className="mt-2 flex-row justify-between border-b border-line pb-3">
                   <Text className="text-[14px] text-sub">받는 곳</Text>
-                  <Text className="font-bold text-[14px]">{COUNTRY} 물류센터 → 우리 집</Text>
+                  <Text className="font-bold text-[14px]">
+                    {t("{{country}} 물류센터 → 우리 집", { country: COUNTRY })}
+                  </Text>
                 </View>
               </>
             )}
@@ -472,7 +520,7 @@ function TicketBody({ ticket }: { ticket: Ticket }) {
             disabled={!canPay}
             label={
               canPay
-                ? `${checkoutState === "FAILED" ? "다시 결제하기" : "지금 결제하기"} · ${formatWon(amount)}`
+                ? `${t(checkoutState === "FAILED" ? "다시 결제하기" : "지금 결제하기")} · ${formatWon(amount)}`
                 : (checkoutNotice ?? "지금은 결제할 수 없어요")
             }
             onPress={openPaySheet}
@@ -528,6 +576,7 @@ function TicketBody({ ticket }: { ticket: Ticket }) {
 }
 
 export default function TicketDetail() {
+  const t = useT();
   const { ticketId = "" } = useLocalSearchParams<{ ticketId: string }>();
   const { data: ticket, isPending, isError, refetch } = useTicketQuery(ticketId);
 
@@ -538,9 +587,11 @@ export default function TicketDetail() {
         right={
           ticket ? (
             <Pressable
-              onPress={() => shareMessage(`JOGAKBO 뱃표 · ${ticket.item.title}`)}
+              onPress={() =>
+                shareMessage(t("JOGAKBO 뱃표 · {{title}}", { title: ticket.item.title }))
+              }
               hitSlop={8}
-              accessibilityLabel="공유"
+              accessibilityLabel={t("공유")}
             >
               <Share2 size={22} color={colors.ink} />
             </Pressable>

@@ -11,6 +11,7 @@ import BackHeader from "@/shared/components/layout/BackHeader";
 import Button from "@/shared/components/ui/Button";
 import Skeleton from "@/shared/components/ui/Skeleton";
 import Text from "@/shared/components/ui/Text";
+import { useT } from "@/shared/i18n";
 import { COUNTRY_LABEL, type CountryCode } from "@/shared/constants/country";
 import { formatWon } from "@/shared/lib/currency";
 
@@ -26,6 +27,7 @@ function Row({ label, value, bold }: { label: string; value: string; bold?: bool
 }
 
 function ReceiptBody({ receipt }: { receipt: Receipt }) {
+  const t = useT();
   const { amounts, charge, method } = receipt;
   const refunded = receipt.paymentStatus === "REFUNDED";
   const country = COUNTRY_LABEL[receipt.countryCode as CountryCode] ?? receipt.countryCode ?? "";
@@ -38,7 +40,8 @@ function ReceiptBody({ receipt }: { receipt: Receipt }) {
     <ScrollView contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: 32 }}>
       <Text className="mt-2 font-bold text-[17px]">{receipt.project?.title}</Text>
       <Text className="mt-1 text-[12px] text-sub">
-        {country} · {receipt.quantity ?? 0}개 · {refunded ? "전액 환불" : "결제 완료"}
+        {t("{{country}} · {{n}}개", { country: t(country), n: receipt.quantity ?? 0 })} ·{" "}
+        {refunded ? "전액 환불" : "결제 완료"}
       </Text>
       <View className="my-5 h-px bg-line" />
       <View className="gap-4">
@@ -51,12 +54,12 @@ function ReceiptBody({ receipt }: { receipt: Receipt }) {
           <View className="my-5 h-px bg-line" />
           <View className="gap-4">
             <Row
-              label={`상품 금액${amounts.unitPrice ? ` · ${formatWon(amounts.unitPrice)}` : ""}`}
+              label={`${t("상품 금액")}${amounts.unitPrice ? ` · ${formatWon(amounts.unitPrice)}` : ""}`}
               value={formatWon(amounts.itemAmount ?? 0)}
             />
             <Row label="묶음 배송비" value={formatWon(amounts.bundleShippingFee ?? 0)} />
             <Row
-              label={`${country} 국내 배송`}
+              label={t("{{country}} 국내 배송", { country: t(country) })}
               value={formatWon(amounts.domesticShippingFee ?? 0)}
             />
             <Row label="관세·세금" value={formatWon(amounts.dutiesAndTaxes ?? 0)} />

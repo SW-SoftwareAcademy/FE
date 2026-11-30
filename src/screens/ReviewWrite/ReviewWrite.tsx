@@ -26,6 +26,7 @@ import type { Ticket } from "@/features/ticket/types";
 import BackHeader from "@/shared/components/layout/BackHeader";
 import Skeleton from "@/shared/components/ui/Skeleton";
 import Text from "@/shared/components/ui/Text";
+import { useT } from "@/shared/i18n";
 import { ticketCountryLabel } from "@/features/ticket/lib/toTicket";
 import { useToastStore } from "@/shared/stores/toastStore";
 import { colors } from "@/shared/theme/colors";
@@ -39,6 +40,7 @@ const DEFAULT_VALUES: ReviewFormValues = {
 };
 
 function ReviewForm({ ticket }: { ticket: Ticket }) {
+  const t = useT();
   const { item, meta } = ticket;
   const addReview = useReviewStore((state) => state.addReview);
   const {
@@ -84,9 +86,9 @@ function ReviewForm({ ticket }: { ticket: Ticket }) {
               {item.title}
             </Text>
             <Text className="mt-0.5 text-[12px] text-sub">
-              {item.artistName} 작가 · {ticketCountryLabel(ticket)} ·{" "}
+              {t("{{name}} 작가", { name: item.artistName })} · {ticketCountryLabel(ticket)} ·{" "}
               {meta.option ? `${meta.option} ` : ""}
-              {item.myQuantity ?? 0}개
+              {t("{{n}}개", { n: item.myQuantity ?? 0 })}
             </Text>
           </View>
         </View>
@@ -129,7 +131,12 @@ function ReviewForm({ ticket }: { ticket: Ticket }) {
               onBlur={field.onBlur}
               multiline
               maxLength={REVIEW_MAX_LENGTH}
-              placeholder={`굿즈 품질, 배송, 작가님과의 소통은 어땠나요?\n${REVIEW_MIN_LENGTH}자 이상 써 주세요`}
+              placeholder={t(
+                "굿즈 품질, 배송, 작가님과의 소통은 어땠나요?\n{{n}}자 이상 써 주세요",
+                {
+                  n: REVIEW_MIN_LENGTH,
+                },
+              )}
               placeholderTextColor={colors.muted}
               className="mt-3 min-h-[140px] rounded-xl border border-line bg-card px-4 py-3.5 font-regular text-[14px] leading-[21px] text-ink"
               style={{ textAlignVertical: "top" }}
@@ -139,7 +146,9 @@ function ReviewForm({ ticket }: { ticket: Ticket }) {
 
         <View className="mt-8 flex-row items-center gap-2">
           <Text className="font-bold text-[18px]">사진</Text>
-          <Text className="text-[13px] text-sub">(선택) 최대 {REVIEW_PHOTO_MAX}장</Text>
+          <Text className="text-[13px] text-sub">
+            {t("(선택) 최대 {{n}}장", { n: REVIEW_PHOTO_MAX })}
+          </Text>
         </View>
         <View className="mt-3">
           <Controller

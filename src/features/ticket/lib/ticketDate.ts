@@ -1,4 +1,5 @@
 import { parseServerDate } from "@/shared/api/serverDate";
+import { tr } from "@/shared/i18n";
 
 const DAY = 24 * 60 * 60 * 1000;
 const WEEKDAYS = ["일", "월", "화", "수", "목", "금", "토"];
@@ -38,7 +39,9 @@ const toTimeLabel = (date: Date) => {
   const minutes = date.getMinutes();
   const hour12 = hours % 12 === 0 ? 12 : hours % 12;
 
-  return `${hours < 12 ? "오전" : "오후"} ${hour12}시${minutes ? ` ${minutes}분` : ""}`;
+  const time = { h: hour12, m: minutes, mm: pad(minutes) };
+  if (hours < 12) return minutes ? tr("오전 {{h}}시 {{m}}분", time) : tr("오전 {{h}}시", time);
+  return minutes ? tr("오후 {{h}}시 {{m}}분", time) : tr("오후 {{h}}시", time);
 };
 
 // 11월 22일(일) 오후 3시
@@ -46,7 +49,12 @@ export const toDeadlineLabel = (value?: string | null) => {
   const date = parseServerDate(value);
   if (!date) return undefined;
 
-  return `${date.getMonth() + 1}월 ${date.getDate()}일(${WEEKDAYS[date.getDay()]}) ${toTimeLabel(date)}`;
+  return tr("{{month}}월 {{day}}일({{weekday}}) {{time}}", {
+    month: date.getMonth() + 1,
+    day: date.getDate(),
+    weekday: tr(WEEKDAYS[date.getDay()]),
+    time: toTimeLabel(date),
+  });
 };
 
 // 2026.11.22 오후 3시 5분
@@ -65,10 +73,12 @@ export const toRemainingLabel = (value?: string | null, now: Date = new Date()) 
   const minutes = Math.max(0, Math.floor((date.getTime() - now.getTime()) / 60000));
   const days = Math.floor(minutes / (24 * 60));
   const hours = Math.floor((minutes % (24 * 60)) / 60);
-  if (days > 0) return hours > 0 ? `${days}일 ${hours}시간` : `${days}일`;
-  if (hours > 0) return `${hours}시간 ${minutes % 60}분`;
+  if (days > 0) {
+    return hours > 0 ? tr("{{days}}일 {{hours}}시간", { days, hours }) : tr("{{days}}일", { days });
+  }
+  if (hours > 0) return tr("{{hours}}시간 {{minutes}}분", { hours, minutes: minutes % 60 });
 
-  return `${minutes}분`;
+  return tr("{{minutes}}분", { minutes });
 };
 
 export const toDaysLeft = (value?: string | null, now: Date = new Date()) => {

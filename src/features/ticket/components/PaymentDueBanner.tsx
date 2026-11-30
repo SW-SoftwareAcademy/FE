@@ -1,6 +1,7 @@
 import { ChevronRight, Clock } from "lucide-react-native";
 import { Pressable } from "react-native";
 import Text from "@/shared/components/ui/Text";
+import { useT } from "@/shared/i18n";
 
 interface PaymentDueBannerProps {
   count: number;
@@ -13,6 +14,7 @@ export default function PaymentDueBanner({
   remainingLabel,
   onPress,
 }: PaymentDueBannerProps) {
+  const t = useT();
   return (
     <Pressable
       onPress={onPress}
@@ -20,7 +22,7 @@ export default function PaymentDueBanner({
     >
       <Clock size={16} color="#FFFFFF" />
       <Text className="flex-1 font-bold text-[14px] text-white">
-        결제 대기 {count}건 · {remainingLabel} 남음
+        {t("결제 대기 {{count}}건 · {{remaining}} 남음", { count, remaining: remainingLabel })}
       </Text>
       <Text className="font-bold text-[13px] text-white">결제하기</Text>
       <ChevronRight size={14} color="#FFFFFF" />

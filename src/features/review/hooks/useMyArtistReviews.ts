@@ -2,6 +2,7 @@ import { useMemo } from "react";
 import type { ArtistReview } from "@/features/artistProfile/types";
 import { REVIEW_QUESTIONS } from "@/features/review/constants";
 import { useReviewStore } from "@/features/review/store/reviewStore";
+import { tr } from "@/shared/i18n";
 
 const MY_NICKNAME = "나루터지기";
 
@@ -19,7 +20,7 @@ export default function useMyArtistReviews(artistId?: string): ArtistReview[] {
 
     return mine.map(([ticketId, review]) => ({
       id: `mine-${ticketId}`,
-      nickname: `${MY_NICKNAME} (나)`,
+      nickname: tr("{{name}} (나)", { name: MY_NICKNAME }),
       boardedCount: 1,
       reviewCount: mine.length,
       scores: REVIEW_QUESTIONS.map((question) => ({
