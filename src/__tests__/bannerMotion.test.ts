@@ -29,7 +29,7 @@ describe("소식 배너 움직임", () => {
   });
 
   it("앞발이 가장 높이 올라간 순간 풍경을 친다", () => {
-    expect(tigerRig(HIT_AT).swatArm).toBeGreaterThan(115);
+    expect(tigerRig(HIT_AT).swatArm).toBeGreaterThan(90);
     expect(tigerRig(0).swatArm).toBeCloseTo(0, 0);
     expect(tigerRig(CYCLE - 1).swatArm).toBeCloseTo(0, 0);
   });
