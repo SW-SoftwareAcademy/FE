@@ -1,13 +1,11 @@
-// 소식 배너 그림 조각 (Figma 'f레퍼런스 화면' 엽서 참고: 해 · 소용돌이 구름 · 단청 처마 · 풍경).
+// 소식 배너 그림 조각 (Figma 'f레퍼런스 화면' 엽서 참고: 해 · 단청 처마 · 풍경. 구름은 Figma cloud1~3 SVG).
 // 좌표는 배너 무대 390×280 기준. 움직임은 NewsBanner 가 조각을 감싸서 준다
 import Svg, { Circle, G, Path } from "react-native-svg";
 
 export const STAGE = { width: 390, height: 280 } as const;
 
 const C = {
-  sun: "#EE6A3C",
-  cloud: "#FFFFFF",
-  cloudLine: "#D6DCE4",
+  sun: "#E96743",
   ridge: "#6E6560",
   tile: "#1F2A3A",
   tileCap: "#2B3A52",
@@ -23,32 +21,11 @@ const C = {
   string: "#3A3A3A",
 };
 
-// 해: 붉은 원 (가운데가 살짝 밝게)
+// 해: Figma sun(1327:64181) 단색 원
 export function Sun({ size }: { size: number }) {
   return (
     <Svg width={size} height={size} viewBox="0 0 64 64">
       <Circle cx={32} cy={32} r={32} fill={C.sun} />
-      <Circle cx={26} cy={26} r={18} fill="#F47C4E" opacity={0.5} />
-    </Svg>
-  );
-}
-
-// 소용돌이 구름 (전통 구름 문양 느낌: 둥근 덩어리 + 말린 선)
-export function SwirlCloud({ width }: { width: number }) {
-  return (
-    <Svg width={width} height={width * 0.42} viewBox="0 0 140 59">
-      <G fill={C.cloud}>
-        <Circle cx={30} cy={36} r={20} />
-        <Circle cx={58} cy={26} r={24} />
-        <Circle cx={90} cy={32} r={20} />
-        <Circle cx={116} cy={40} r={14} />
-        <Path d="M8 50 H132 V58 H8 Z" />
-      </G>
-      <G fill="none" stroke={C.cloudLine} strokeWidth={2.4} strokeLinecap="round">
-        <Path d="M50 30 C50 20 64 18 66 27 C67 33 58 35 57 29" />
-        <Path d="M84 38 C84 30 96 29 97 36 C98 41 91 42 90 38" />
-        <Path d="M20 44 C26 38 36 40 36 46" />
-      </G>
     </Svg>
   );
 }

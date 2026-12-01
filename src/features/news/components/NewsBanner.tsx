@@ -8,20 +8,15 @@ import Animated, {
   useReducedMotion,
   useSharedValue,
   withRepeat,
-  withSequence,
   withTiming,
 } from "react-native-reanimated";
 import BannerMountain from "@/assets/icons/main/news/banner-mountain.svg";
 import BannerSky from "@/assets/icons/main/news/banner-sky.svg";
-import {
-  BELL,
-  Eave,
-  RingMarks,
-  STAGE,
-  Sun,
-  SwirlCloud,
-  WindBell,
-} from "@/features/news/components/bannerArt";
+import Cloud1 from "@/assets/icons/main/news/cloud1.svg";
+import Cloud2 from "@/assets/icons/main/news/cloud2.svg";
+import Cloud3 from "@/assets/icons/main/news/cloud3.svg";
+import { BELL, Eave, RingMarks, STAGE, Sun, WindBell } from "@/features/news/components/bannerArt";
+import { bellAngle, CYCLE, ringPulse, tigerPose } from "@/features/news/lib/bannerMotion";
 import Text from "@/shared/components/ui/Text";
 
 const tiger = require("@/assets/images/main/news/empty-tiger.webp");
@@ -30,14 +25,14 @@ const tiger = require("@/assets/images/main/news/empty-tiger.webp");
 const MOUNTAIN = { width: 342 * 0.7, height: 228 * 0.7, top: 130, lefts: [175, -70] };
 const BELL_HOOK = { x: 215, y: 150 };
 const TIGER = { size: 90, left: 172, bottom: 4 };
-
-// 호랑이가 한 번 뛰어 물고기를 치는 주기 (호랑이 · 풍경 · 울림이 같은 주기라 박자가 맞는다)
-const CYCLE = 3200;
-const HIT_AT = 1150;
-const soft = Easing.inOut(Easing.quad);
-
-const timing = (to: number, duration: number, easing = soft) =>
-  withTiming(to, { duration, easing });
+// Figma cloud1~3 (원래 크기 × 배율) · 흐르는 폭 · 한 번 오가는 시간
+const CLOUDS = [
+  { Art: Cloud2, w: 420, h: 159, scale: 0.36, left: -6, top: 64, sway: 9, period: 9000 },
+  { Art: Cloud1, w: 321, h: 124, scale: 0.28, left: 246, top: 8, sway: 7, period: 11000 },
+  { Art: Cloud3, w: 236, h: 97, scale: 0.26, left: 18, top: 150, sway: 5, period: 13000 },
+];
+// 구름 시계 한 바퀴 (각 구름 주기의 공배수에 가깝게 길게)
+const CLOUD_LOOP = 9000 * 11 * 13;
 
 function Place({
   left,
@@ -61,91 +56,73 @@ function Place({
   );
 }
 
-// 소식 탭 맨 위 배너: 해 · 흐르는 구름 · 단청 처마에 달린 풍경, 호랑이가 뛰어올라 풍경 물고기를 치며 논다
+function DriftingCloud({
+  cloud,
+  clock,
+  s,
+}: {
+  cloud: (typeof CLOUDS)[number];
+  clock: { value: number };
+  s: number;
+}) {
+  const { Art, w, h, scale, left, top, sway, period } = cloud;
+  // 사인 곡선으로 천천히 오가 되돌아오는 순간에도 덜컥임이 없다
+  const style = useAnimatedStyle(() => ({
+    transform: [{ translateX: Math.sin((clock.value / period) * Math.PI * 2) * sway * s }],
+  }));
+  return (
+    <Place left={left * s} top={top * s} width={w * scale * s} height={h * scale * s} style={style}>
+      <Art width={w * scale * s} height={h * scale * s} />
+    </Place>
+  );
+}
+
+// 소식 탭 맨 위 배너 (Figma 'f레퍼런스 화면' 참고): 해 · 흐르는 구름 · 단청 처마에 달린 풍경,
+// 호랑이가 뛰어올라 풍경 물고기를 치며 논다. 시계 하나에서 곡선으로 계산해 스플래시처럼 자연스럽게
 export default function NewsBanner({ message }: { message?: string }) {
   const { width } = useWindowDimensions();
   const s = width / STAGE.width;
   const reduceMotion = useReducedMotion();
-
-  const drift = useSharedValue(0);
-  const sunGlow = useSharedValue(0);
-  const jump = useSharedValue(0);
-  const crouch = useSharedValue(0);
-  const swing = useSharedValue(0);
-  const ring = useSharedValue(0);
+  const clock = useSharedValue(0);
+  const cloudClock = useSharedValue(0);
 
   useEffect(() => {
     if (reduceMotion) return;
-    drift.value = withRepeat(timing(1, 6000), -1, true);
-    sunGlow.value = withRepeat(timing(1, 2600), -1, true);
-    // 호랑이: 쉬기 → 뛰어올라 치기 → 내려오기 → 쉬기 (합 CYCLE)
-    jump.value = withRepeat(
-      withSequence(
-        timing(0, 900),
-        timing(-16, 250, Easing.out(Easing.quad)),
-        timing(0, 300, Easing.in(Easing.quad)),
-        timing(0, CYCLE - 1450),
-      ),
+    clock.value = withRepeat(
+      withTiming(CYCLE, { duration: CYCLE, easing: Easing.linear }),
       -1,
+      false,
     );
-    // 웅크렸다가 늘어나며 뛰고, 착지할 때 살짝 눌린다
-    crouch.value = withRepeat(
-      withSequence(
-        timing(0, 600),
-        timing(1, 300),
-        timing(-0.6, 250),
-        timing(0, 300),
-        timing(0.5, 120),
-        timing(0, 200),
-        timing(0, CYCLE - 1770),
-      ),
+    cloudClock.value = withRepeat(
+      withTiming(CLOUD_LOOP, { duration: CLOUD_LOOP, easing: Easing.linear }),
       -1,
+      false,
     );
-    // 풍경: 맞는 순간 크게 흔들렸다가 잦아든다
-    swing.value = withRepeat(
-      withSequence(
-        timing(0, HIT_AT),
-        timing(20, 150, Easing.out(Easing.quad)),
-        timing(-14, 350),
-        timing(9, 300),
-        timing(-4, 250),
-        timing(0, 300),
-        timing(0, CYCLE - HIT_AT - 1350),
-      ),
-      -1,
-    );
-    ring.value = withRepeat(
-      withSequence(
-        timing(0, HIT_AT),
-        timing(1, 120),
-        timing(0, 500),
-        timing(0, CYCLE - HIT_AT - 620),
-      ),
-      -1,
-    );
-  }, [crouch, drift, jump, reduceMotion, ring, sunGlow, swing]);
+  }, [clock, cloudClock, reduceMotion]);
 
-  const bigCloud = useAnimatedStyle(() => ({ transform: [{ translateX: drift.value * 10 * s }] }));
-  const smallCloud = useAnimatedStyle(() => ({
-    transform: [{ translateX: -drift.value * 8 * s }],
-  }));
   const sunStyle = useAnimatedStyle(() => ({
-    transform: [{ scale: 1 + sunGlow.value * 0.04 }, { translateY: -sunGlow.value * 2 * s }],
+    transform: [{ scale: 1 + Math.sin((cloudClock.value / 4500) * Math.PI * 2) * 0.02 }],
   }));
   const bellStyle = useAnimatedStyle(() => ({
     transformOrigin: "50% 0%",
-    transform: [{ rotate: `${swing.value}deg` }],
+    transform: [{ rotate: `${bellAngle(clock.value)}deg` }],
   }));
-  const ringStyle = useAnimatedStyle(() => ({ opacity: ring.value }));
-  const tigerStyle = useAnimatedStyle(() => ({
-    transformOrigin: "50% 100%",
-    transform: [
-      { translateY: jump.value * s },
-      { rotate: `${jump.value * 0.5}deg` },
-      { scaleY: 1 - crouch.value * 0.08 },
-      { scaleX: 1 + crouch.value * 0.05 },
-    ],
-  }));
+  const ringStyle = useAnimatedStyle(() => {
+    const pulse = ringPulse(clock.value);
+    return { opacity: pulse.opacity, transform: [{ scale: pulse.scale }] };
+  });
+  const tigerStyle = useAnimatedStyle(() => {
+    const pose = tigerPose(clock.value);
+    return {
+      transformOrigin: "50% 100%",
+      transform: [
+        { translateY: pose.y * s },
+        { rotate: `${pose.rotate}deg` },
+        { scaleX: pose.scaleX },
+        { scaleY: pose.scaleY },
+      ],
+    };
+  });
 
   const tigerTop = STAGE.height - TIGER.size - TIGER.bottom;
 
@@ -160,14 +137,8 @@ export default function NewsBanner({ message }: { message?: string }) {
         preserveAspectRatio="none"
         style={{ position: "absolute", left: 0, top: 0 }}
       />
-      <Place left={30 * s} top={26 * s} width={64 * s} height={64 * s} style={sunStyle}>
-        <Sun size={64 * s} />
-      </Place>
-      <Place left={0} top={62 * s} width={150 * s} height={63 * s} style={bigCloud}>
-        <SwirlCloud width={150 * s} />
-      </Place>
-      <Place left={236 * s} top={6 * s} width={72 * s} height={30 * s} style={smallCloud}>
-        <SwirlCloud width={72 * s} />
+      <Place left={34 * s} top={28 * s} width={62 * s} height={62 * s} style={sunStyle}>
+        <Sun size={62 * s} />
       </Place>
       {MOUNTAIN.lefts.map((left) => (
         <BannerMountain
@@ -176,6 +147,9 @@ export default function NewsBanner({ message }: { message?: string }) {
           height={MOUNTAIN.height * s}
           style={{ position: "absolute", left: left * s, top: MOUNTAIN.top * s }}
         />
+      ))}
+      {CLOUDS.map((cloud) => (
+        <DriftingCloud key={cloud.period} cloud={cloud} clock={cloudClock} s={s} />
       ))}
       <View style={{ position: "absolute", left: 0, top: 0 }}>
         <Eave width={width} />
