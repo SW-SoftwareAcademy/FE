@@ -11,7 +11,8 @@ export type NotificationTargetType =
   | "ARTIST_APPLICATION"
   | "SUPPORT_INQUIRY"
   | "SETTLEMENT"
-  | "PAYOUT_ACCOUNT";
+  | "PAYOUT_ACCOUNT"
+  | "PROJECT_INQUIRY";
 
 export interface NotificationTarget {
   type: string;
@@ -26,6 +27,8 @@ export interface AppNotification {
   body: string;
   timeLabel: string;
   read: boolean;
+  // 서버 알림 type (같은 대상이라도 type 으로 갈 화면이 갈린다: 작가 문의 ↔ 작가 답변)
+  type?: string;
   target?: NotificationTarget;
 }
 
@@ -62,6 +65,9 @@ const TYPE_LABEL: Record<string, string> = {
   OPERATION_NOTICE: "운영 안내",
   // 제작 완료 = 출항 (대상은 내 뱃표)
   PROJECT_DEPARTED: "출항",
+  // 팬이 작가에게 문의 (작가가 받음) · 작가가 답변 (팬이 받음), 대상은 작가 문의
+  PROJECT_INQUIRY: "작가 문의",
+  PROJECT_INQUIRY_ANSWER: "작가 답변",
 };
 
 const isSameDay = (a: Date, b: Date) =>
@@ -96,12 +102,16 @@ export const toAppNotification = (raw: unknown, now: Date = new Date()): AppNoti
     body: item.body ?? "",
     timeLabel: timeLabel(createdAt, now),
     read: item.isRead ?? false,
+    type: item.type,
     target: toTarget(item.target),
   };
 };
 
 // 알림을 눌렀을 때 갈 화면 · 앱에 화면이 없는 대상(고객 문의 등)은 undefined
-export const notificationHref = (target?: NotificationTarget): Href | undefined => {
+export const notificationHref = (
+  target?: NotificationTarget,
+  notificationType?: string,
+): Href | undefined => {
   if (!target) return undefined;
   const { id } = target;
 
@@ -122,6 +132,11 @@ export const notificationHref = (target?: NotificationTarget): Href | undefined 
       return { pathname: "/artist/settlement/[settlementId]", params: { settlementId: id } };
     case "PAYOUT_ACCOUNT":
       return "/artist/settlement/payout";
+    // 작가 답변은 팬의 문의 대화로, 새 문의는 작가 앱 받은 문의 상세로
+    case "PROJECT_INQUIRY":
+      return notificationType === "PROJECT_INQUIRY_ANSWER"
+        ? { pathname: "/inquiries/[inquiryId]", params: { inquiryId: id } }
+        : { pathname: "/artist/inquiries/[inquiryId]", params: { inquiryId: id } };
     default:
       return undefined;
   }
@@ -134,5 +149,8 @@ export const pushHref = (data: Record<string, unknown>): Href => {
     typeof data.targetId === "string" || typeof data.targetId === "number"
       ? String(data.targetId)
       : undefined;
-  return (type && id ? notificationHref({ type, id }) : undefined) ?? "/notifications";
+  const notificationType = typeof data.type === "string" ? data.type : undefined;
+  return (
+    (type && id ? notificationHref({ type, id }, notificationType) : undefined) ?? "/notifications"
+  );
 };

@@ -147,7 +147,7 @@ function NotificationList() {
               showSection={index === 0 || items[index - 1].section !== item.section}
               onPress={() => {
                 if (!item.read) markRead.mutate({ data: { notificationIds: [item.id] } });
-                const href = notificationHref(item.target);
+                const href = notificationHref(item.target, item.type);
                 if (href) router.push(href);
               }}
               onLongPress={() => setConfirm(item.id)}
