@@ -1,4 +1,4 @@
-import { inquiryTitle, toChatEntries } from "@/features/support/lib/inquiryChat";
+import { buildChatEntries, inquiryTitle, toChatEntries } from "@/features/support/lib/inquiryChat";
 
 describe("1:1 문의 대화", () => {
   it("제목은 내용 첫 줄, 길면 30자에서 자른다", () => {
@@ -31,5 +31,23 @@ describe("1:1 문의 대화", () => {
     expect(entries[1]).toMatchObject({ category: "배송", text: "배송 언제 와요?", waiting: false });
     expect(entries[2]).toMatchObject({ name: "조각보 고객센터", text: "다음 주에 출발해요" });
     expect(entries[4]).toMatchObject({ category: "결제", waiting: true });
+  });
+
+  it("작가 문의는 비밀글 표시와 답변한 작가 이름을 쓴다", () => {
+    const entries = buildChatEntries(
+      [
+        {
+          inquiryId: 3,
+          content: "색상 더 나와요?",
+          secret: true,
+          createdAt: "2026-12-01T10:00:00",
+          answer: { content: "네!", answeredBy: "모란", answeredAt: "2026-12-01T12:00:00" },
+        },
+      ],
+      { label: () => "", answerName: (detail) => detail.answer?.answeredBy ?? "작가" },
+    );
+
+    expect(entries[1]).toMatchObject({ type: "mine", category: "", secret: true, waiting: false });
+    expect(entries[2]).toMatchObject({ type: "answer", name: "모란", text: "네!" });
   });
 });

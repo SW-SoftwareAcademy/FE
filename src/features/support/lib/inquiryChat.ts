@@ -22,6 +22,8 @@ export type ChatEntry =
       type: "mine";
       key: string;
       category: string;
+      // 작가 1:1 문의의 비밀글 (고객센터 문의는 늘 false)
+      secret: boolean;
       text: string;
       time: string;
       waiting: boolean;
@@ -56,8 +58,37 @@ export const inquiryTitle = (content: string) => {
   return title.slice(0, INQUIRY_TITLE_MAX);
 };
 
+// 대화로 바꿀 수 있는 문의 상세 (고객센터 1:1 문의 · 작가 1:1 문의 공통 모양)
+export interface ChatInquiryDetail {
+  inquiryId?: number;
+  category?: string;
+  title?: string;
+  content?: string;
+  secret?: boolean;
+  createdAt?: string;
+  answer?: { content?: string; answeredBy?: string; answeredAt?: string };
+}
+
+interface ChatEntryOptions<T> {
+  // 답변 말풍선 위 이름
+  answerName: (detail: T) => string;
+  // 내 말풍선 위 [분류] 표시
+  label: (detail: T) => string;
+}
+
+const SUPPORT_CHAT: ChatEntryOptions<SupportInquiryResponsesDetail> = {
+  answerName: () => "조각보 고객센터",
+  label: (detail) => INQUIRY_CATEGORY_LABEL[detail.category as InquiryCategory] ?? "",
+};
+
 // 오래된 문의부터 위에서 아래로: 날짜 구분선 → 내 문의 → 답변
-export const toChatEntries = (details: SupportInquiryResponsesDetail[]): ChatEntry[] => {
+export const toChatEntries = (details: SupportInquiryResponsesDetail[]): ChatEntry[] =>
+  buildChatEntries(details, SUPPORT_CHAT);
+
+export const buildChatEntries = <T extends ChatInquiryDetail>(
+  details: T[],
+  options: ChatEntryOptions<T>,
+): ChatEntry[] => {
   const sorted = details
     .map((detail) => ({ detail, at: parseServerDate(detail.createdAt) }))
     .sort((a, b) => (a.at?.getTime() ?? 0) - (b.at?.getTime() ?? 0));
@@ -74,7 +105,8 @@ export const toChatEntries = (details: SupportInquiryResponsesDetail[]): ChatEnt
     entries.push({
       type: "mine",
       key: `mine-${id}`,
-      category: INQUIRY_CATEGORY_LABEL[detail.category as InquiryCategory] ?? "",
+      category: options.label(detail),
+      secret: detail.secret === true,
       text: detail.content ?? detail.title ?? "",
       time: chatTime(at),
       waiting: !answer,
@@ -83,7 +115,7 @@ export const toChatEntries = (details: SupportInquiryResponsesDetail[]): ChatEnt
       entries.push({
         type: "answer",
         key: `answer-${id}`,
-        name: "조각보 고객센터",
+        name: options.answerName(detail),
         text: answer.content ?? "",
         time: chatTime(parseServerDate(answer.answeredAt)),
       });

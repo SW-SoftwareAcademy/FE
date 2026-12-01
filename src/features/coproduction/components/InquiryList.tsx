@@ -7,9 +7,15 @@ import type { Inquiry } from "@/features/coproduction/types";
 import Text from "@/shared/components/ui/Text";
 import { colors } from "@/shared/theme/colors";
 
-// 작가 문의 작성 API 가 아직 없어 1:1 문의(운영팀)로 받는다
-const openInquiry = () => {
-  if (requireLogin("로그인하고 문의해요")) router.push("/support-inquiry");
+// 작가 1:1 문의 대화로. 작가 미리보기처럼 공동제작 번호가 없으면 열지 않는다
+const openInquiry = (projectId?: string) => {
+  if (!projectId) return;
+  if (requireLogin("로그인하고 문의해요")) {
+    router.push({
+      pathname: "/coproductions/[coproductionId]/inquiry",
+      params: { coproductionId: projectId },
+    });
+  }
 };
 const openSupport = () => router.push("/support");
 
@@ -54,11 +60,18 @@ function InquiryItem({ inquiry }: { inquiry: Inquiry }) {
 
 interface InquiryListProps {
   inquiries: Inquiry[];
+  // 문의하기 대상 공동제작 (없으면 버튼이 동작하지 않는다)
+  projectId?: string;
   totalCount?: number;
   footer?: ReactNode;
 }
 
-export default function InquiryList({ inquiries, totalCount, footer }: InquiryListProps) {
+export default function InquiryList({
+  inquiries,
+  projectId,
+  totalCount,
+  footer,
+}: InquiryListProps) {
   return (
     <View className="px-5 pt-6">
       <View className="flex-row items-center justify-between">
@@ -67,7 +80,7 @@ export default function InquiryList({ inquiries, totalCount, footer }: InquiryLi
           <Text className="font-bold text-[18px] text-coral">{totalCount ?? inquiries.length}</Text>
         </View>
         <Pressable
-          onPress={openInquiry}
+          onPress={() => openInquiry(projectId)}
           className="h-8 justify-center rounded-full border border-navy px-3"
         >
           <Text className="font-medium text-[13px] text-navy">문의하기</Text>
