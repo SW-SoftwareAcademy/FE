@@ -1,73 +1,64 @@
-// 소식 배너 그림 (Figma 'f레퍼런스 화면' 엽서를 배너 비율로 옮김).
-// 하늘 · 해 · 단청 처마(용마루 · 기와면 · 큰 기와 끝 · 파란 통 기와 · 꽃 서까래 끝 · 연꽃 서까래 끝 · 도리 · 서까래 · 초록 단청)
-// · 풍경 · 뒷산. 좌표는 배너 무대 390×300 기준. 움직임은 NewsBanner 가 조각을 감싸서 준다
-import Svg, { Circle, Defs, Ellipse, G, LinearGradient, Path, Rect, Stop } from "react-native-svg";
+// 소식 배너 그림. Figma 'f레퍼런스 화면' 엽서(834×1200)를 같은 좌표로 따라 그렸다.
+// 배너에는 엽서의 y 40~1040 구간을 보여 주고, 산은 세로로 눌러 그 안에 넣는다.
+// 움직임(구름 · 풍경 · 호랑이)은 NewsBanner 가 조각을 감싸서 준다
+import type { ReactNode } from "react";
+import Svg, { Circle, ClipPath, Defs, G, LinearGradient, Path, Rect, Stop } from "react-native-svg";
 
-export const STAGE = { width: 390, height: 300 } as const;
+// 무대 = 엽서 좌표. top 은 배너 맨 위가 되는 엽서 y
+export const STAGE = { width: 834, height: 1000, top: 40 } as const;
 
 const C = {
-  skyTop: "#C5CFDA",
-  skyMid: "#DCE0E2",
-  paper: "#EEEBE3",
-  sun: "#EE5A2A",
-  ridge: "#7B706B",
-  ridgeTop: "#948983",
-  roof: "#1A2030",
-  roofLine: "#283047",
-  cap: "#1D2548",
-  capRim: "#33407A",
-  capPattern: "#2C3870",
-  sleeve: "#2E3D85",
-  sleeveDark: "#22306C",
-  endGreen: "#23501E",
-  green: "#3C7A2B",
-  greenDark: "#2C5E20",
-  greenLight: "#6DBE45",
-  yellow: "#E9C440",
-  blue: "#2F5DA8",
-  red: "#E0524A",
-  flower: "#F05A3C",
-  flowerEdge: "#FBD3C4",
-  flowerCenter: "#F2C330",
-  beam: "#7A4A2A",
-  rafter: "#4A2E1E",
-  vine: "#A8DA72",
-  bronze: "#C7783F",
-  bronzeDark: "#9A5A2D",
-  bronzeDot: "#F3D9B5",
-  fish: "#E5A33B",
-  string: "#3A3A3A",
-  mountainPale: "#AEBCD0",
-  mountainGray: "#9DA9BB",
+  skyTop: "#CBD4DB",
+  skyMid: "#DCDFDD",
+  paper: "#EBE6DA",
+  sun: "#EE5A2E",
+  ridge: "#75685F",
+  ridgeTop: "#8E827A",
+  tile: "#1E2129",
+  tileLine: "#2B2F39",
+  navy: "#252C4D",
+  navyDeep: "#20263F",
+  disc: "#273058",
+  discRim: "#2F3966",
+  discPattern: "#1F274A",
+  green: "#3E6B2B",
+  greenDark: "#2F5722",
+  greenLight: "#69B356",
+  yellow: "#E6BC38",
+  ring: "#24321D",
+  flower: "#E8553B",
+  flowerEdge: "#F6CDBE",
+  flowerCenter: "#F0C02F",
+  lotusGreen: "#7DC06A",
+  lotusMid: "#3F8A3C",
+  lotusNavy: "#2B3770",
+  lotusRed: "#E2574A",
+  beam: "#6A3B22",
+  rafter: "#3A2818",
+  vine: "#A8C98A",
+  bell: "#C47B45",
+  bellLine: "#DDA87F",
+  bellDot: "#F1D5BC",
+  fish: "#E2A13C",
+  string: "#3B3B3B",
 };
 
 type Pt = { x: number; y: number };
-const lerp = (a: Pt, b: Pt, u: number): Pt => ({
-  x: a.x + (b.x - a.x) * u,
-  y: a.y + (b.y - a.y) * u,
-});
 const f1 = (n: number) => n.toFixed(1);
-// 왼쪽(낮음)에서 오른쪽(높음)으로 올라가는 줄 위에 간격대로 점을 놓는다
-const along = (a: Pt, b: Pt, spacing: number, offset = 0) => {
-  const len = Math.hypot(b.x - a.x, b.y - a.y);
-  const out: Pt[] = [];
-  for (let d = offset; d <= len; d += spacing) out.push(lerp(a, b, d / len));
-  return out;
-};
 
-function Stage({ width, children }: { width: number; children: React.ReactNode }) {
+function Stage({ width, children }: { width: number; children: ReactNode }) {
   return (
     <Svg
       width={width}
       height={(width * STAGE.height) / STAGE.width}
-      viewBox={`0 0 ${STAGE.width} ${STAGE.height}`}
+      viewBox={`0 ${STAGE.top} ${STAGE.width} ${STAGE.height}`}
     >
       {children}
     </Svg>
   );
 }
 
-// 하늘: 위는 연한 청회색, 아래로 미색 종이
+// 하늘: 위는 옅은 청회색, 아래로 갈수록 미색 종이
 export function Sky({ width }: { width: number }) {
   return (
     <Stage width={width}>
@@ -79,12 +70,13 @@ export function Sky({ width }: { width: number }) {
           <Stop offset="1" stopColor={C.paper} />
         </LinearGradient>
       </Defs>
-      <Rect width={STAGE.width} height={STAGE.height} fill="url(#news-sky)" />
+      <Rect x={0} y={STAGE.top} width={STAGE.width} height={STAGE.height} fill="url(#news-sky)" />
     </Stage>
   );
 }
 
-// 해: 붉은 원
+// 해 (엽서: 가운데 205,163 · 반지름 88)
+export const SUN = { x: 205, y: 163, r: 88 } as const;
 export function Sun({ size }: { size: number }) {
   return (
     <Svg width={size} height={size} viewBox="0 0 64 64">
@@ -93,245 +85,351 @@ export function Sun({ size }: { size: number }) {
   );
 }
 
-// 뒷산: 왼쪽 큰 옅은 파란 산 · 오른쪽 회색 산 (가운데 줄무늬 봉우리는 Figma 산 SVG)
-export function BackHills({ width }: { width: number }) {
+// ── 산 ────────────────────────────────────────────────
+// 엽서 아래 산(y 790~1200)을 배너 안(y 780~1040)으로 세로만 누른다
+const HILL_SQUASH = 0.63;
+const HILL_SHIFT = 780 - 790 * HILL_SQUASH;
+export const hillY = (y: number) => y * HILL_SQUASH + HILL_SHIFT;
+
+// 가운데 줄무늬 산: 같은 중심의 둥근 봉우리를 바깥부터 겹친다
+const arch = (cx: number, top: number, hw: number) => {
+  const base = 1210;
+  const shoulder = top + (base - top) * 0.35;
+  return `M${cx - hw} ${base} C${f1(cx - hw * 0.7)} ${f1(shoulder)} ${f1(cx - hw * 0.45)} ${top} ${cx} ${top} C${f1(cx + hw * 0.45)} ${top} ${f1(cx + hw * 0.7)} ${f1(shoulder)} ${cx + hw} ${base} Z`;
+};
+const MID_PEAK = { x: 425, top: 895 };
+const STRIPES: [number, number, string][] = [
+  [895, 215, "#7189B6"],
+  [930, 180, "#4F6898"],
+  [965, 150, "#8E8B93"],
+  [1030, 112, "#C8CEDC"],
+  [1075, 85, "#8E8C95"],
+  [1125, 55, "#D5D9E2"],
+  [1165, 22, "#3D4D74"],
+];
+// 호랑이가 서는 자리 = 가운데 봉우리 꼭대기 (눌린 좌표)
+export const PEAK: Pt = { x: MID_PEAK.x, y: hillY(MID_PEAK.top) };
+
+export function Mountains({ width }: { width: number }) {
   return (
     <Stage width={width}>
-      <Path
-        d="M-10 300 L-10 222 C10 214 34 206 52 212 C74 220 96 246 128 262 C150 274 170 290 186 300 Z"
-        fill={C.mountainPale}
-      />
-      <Path
-        d="M220 300 C240 284 262 262 292 248 C318 238 346 236 372 244 C384 248 394 252 400 256 L400 300 Z"
-        fill={C.mountainGray}
-      />
+      <G transform={`translate(0 ${f1(HILL_SHIFT)}) scale(1 ${HILL_SQUASH})`}>
+        {/* 왼쪽 큰 옅은 산 */}
+        <Path
+          d="M-10 820 C20 806 60 798 110 800 C160 802 190 830 220 875 C250 920 285 990 320 1060 L360 1210 L-10 1210 Z"
+          fill="#A6B5CD"
+        />
+        {/* 오른쪽 회색 산 · 맨 오른쪽 산 */}
+        <Path
+          d="M480 1210 L500 1010 C530 975 570 945 610 942 C650 940 690 975 730 1020 L760 1210 Z"
+          fill="#929DB2"
+        />
+        <Path d="M700 1210 L730 1030 C760 990 800 940 840 915 L840 1210 Z" fill="#8597B9" />
+        {/* 가운데 줄무늬 산 */}
+        {STRIPES.map(([top, hw, color]) => (
+          <Path key={top} d={arch(MID_PEAK.x, top, hw)} fill={color} />
+        ))}
+        {/* 앞쪽 왼 · 오른 언덕 */}
+        <Path
+          d="M-10 1060 C50 1055 120 1075 175 1110 C210 1135 235 1170 250 1210 L-10 1210 Z"
+          fill="#5F7DB0"
+        />
+        <Path
+          d="M-10 1115 C60 1110 130 1135 170 1170 C185 1185 195 1200 200 1210 L-10 1210 Z"
+          fill="#A9B0BE"
+        />
+        <Path d="M-10 1160 C40 1158 90 1175 120 1210 L-10 1210 Z" fill="#7D8EAE" />
+        <Path d="M650 1210 C700 1140 760 1090 840 1060 L840 1210 Z" fill="#6F88B8" />
+        <Path d="M720 1210 C760 1170 800 1140 840 1125 L840 1210 Z" fill="#9AA4B8" />
+      </G>
     </Stage>
   );
 }
 
-// 큰 기와 끝 (짙은 남색 원 · 은은한 꽃무늬)
-function CapEnd({ p, r }: { p: Pt; r: number }) {
+// ── 처마 ──────────────────────────────────────────────
+// 꽃 서까래 끝 줄 (엽서에서 잰 가운데 점). 처마의 다른 줄은 모두 이 줄에서 위로 띄워 그린다
+const FLOWERS: Pt[] = [
+  { x: 192, y: 477 },
+  { x: 300, y: 452 },
+  { x: 412, y: 422 },
+  { x: 528, y: 385 },
+  { x: 627, y: 345 },
+  { x: 730, y: 297 },
+  { x: 820, y: 250 },
+];
+// x 위치에서 꽃 줄의 높이 (양 끝은 이어서 늘린다)
+const rowY = (x: number) => {
+  const i = Math.max(0, Math.min(FLOWERS.length - 2, FLOWERS.findIndex((p) => p.x > x) - 1));
+  const a = FLOWERS[x < FLOWERS[0].x ? 0 : i];
+  const b = FLOWERS[x < FLOWERS[0].x ? 1 : i + 1];
+  return a.y + ((b.y - a.y) * (x - a.x)) / (b.x - a.x);
+};
+// 꽃 줄에서 off1~off2 만큼 위에 놓인 띠
+const band = (off1: number, off2: number) => {
+  const xs = Array.from({ length: 38 }, (_, i) => 120 + i * 20);
+  const upper = xs.map((x) => `${x} ${f1(rowY(x) - off2)}`);
+  const lower = [...xs].reverse().map((x) => `${x} ${f1(rowY(x) - off1)}`);
+  return `M${upper.join(" L")} L${lower.join(" L")} Z`;
+};
+
+// 용마루 (윗선 282,252 → 834,78)
+const RIDGE_TOP = "M282 252 Q558 205 834 78";
+const quad = (a: Pt, c: Pt, b: Pt, t: number): Pt => ({
+  x: (1 - t) * (1 - t) * a.x + 2 * (1 - t) * t * c.x + t * t * b.x,
+  y: (1 - t) * (1 - t) * a.y + 2 * (1 - t) * t * c.y + t * t * b.y,
+});
+
+// 검은 기와 덩어리: 용마루 아래 ~ 꽃 줄, 왼쪽은 두 단으로 들린 끝
+const TILE_MASS = [
+  "M286 274 Q558 227 834 100 L834 240",
+  ...FLOWERS.slice()
+    .reverse()
+    .map((p) => `L${p.x} ${p.y}`),
+  "C160 470 147 445 148 420 C149 395 158 380 175 378 L285 370",
+  "C262 355 236 330 228 300 C222 278 228 262 242 258 C258 255 278 262 290 276 Z",
+].join(" ");
+
+// 기와 결: 용마루와 나란한 줄 + 엇갈린 이음매 (덩어리 안으로만 잘라 그린다)
+const TILE_ROWS = Array.from({ length: 9 }, (_, i) => 22 + i * 22);
+const tileRow = (dy: number) => `M240 ${252 + dy} Q558 ${205 + dy} 840 ${78 + dy}`;
+const tileJoints = TILE_ROWS.slice(0, -1).flatMap((dy, row) =>
+  Array.from({ length: 22 }, (_, k) => {
+    const t = (k + (row % 2 ? 0.5 : 0)) / 21;
+    const p = quad({ x: 240, y: 252 + dy }, { x: 558, y: 205 + dy }, { x: 840, y: 78 + dy }, t);
+    return `M${f1(p.x)} ${f1(p.y)} l0 22`;
+  }),
+);
+
+// 수막새 (둥근 기와 끝): 남색 원 + 은은한 꽃무늬
+function Disc({ p, r }: { p: Pt; r: number }) {
   return (
     <G>
-      <Circle cx={p.x} cy={p.y} r={r} fill={C.cap} stroke={C.capRim} strokeWidth={1} />
-      <G fill="none" stroke={C.capPattern} strokeWidth={0.9}>
-        {[0, 72, 144, 216, 288].map((deg) => {
-          const a = (deg * Math.PI) / 180;
+      <Circle cx={p.x} cy={p.y} r={r} fill={C.disc} stroke={C.discRim} strokeWidth={1.5} />
+      <G fill="none" stroke={C.discPattern} strokeWidth={2}>
+        <Circle cx={p.x} cy={p.y} r={r * 0.62} />
+        {Array.from({ length: 8 }, (_, i) => {
+          const a = (i * Math.PI) / 4;
           return (
             <Circle
-              key={deg}
-              cx={p.x + Math.cos(a) * r * 0.42}
-              cy={p.y + Math.sin(a) * r * 0.42}
-              r={r * 0.32}
+              key={i}
+              cx={p.x + Math.cos(a) * r * 0.62}
+              cy={p.y + Math.sin(a) * r * 0.62}
+              r={r * 0.2}
             />
           );
         })}
-        <Circle cx={p.x} cy={p.y} r={r * 0.18} />
       </G>
     </G>
   );
 }
+const discRow = (offset: number, from: number, step: number) =>
+  Array.from({ length: Math.ceil((850 - from) / step) }, (_, i) => {
+    const x = from + i * step;
+    return { x, y: rowY(x) - offset };
+  });
+const UPPER_DISCS = discRow(148, 300, 100);
+const LOWER_DISCS = discRow(72, 250, 105);
 
-// 꽃 서까래 끝: 짙은 초록 원 + 붉은 다섯 꽃잎 + 노란 가운데, 뒤로 노랑 · 연두 띠가 감긴다
-function FlowerEnd({ p, r }: { p: Pt; r: number }) {
+// 꽃 서까래 끝: 검푸른 테 + 붉은 다섯 꽃잎 + 노란 가운데, 오른쪽에 연두 · 노랑 둥근 줄
+function FlowerEnd({ p }: { p: Pt }) {
   return (
     <G>
-      <Circle cx={p.x + r * 0.55} cy={p.y - r * 0.18} r={r * 1.12} fill={C.green} />
       <Path
-        d={`M${f1(p.x + r * 0.2)} ${f1(p.y - r * 1.05)} A${f1(r * 1.15)} ${f1(r * 1.15)} 0 0 1 ${f1(p.x + r * 0.3)} ${f1(p.y + r * 1.02)}`}
+        d={`M${p.x + 40} ${p.y - 34} Q${p.x + 60} ${p.y} ${p.x + 40} ${p.y + 34}`}
         fill="none"
         stroke={C.yellow}
-        strokeWidth={r * 0.26}
+        strokeWidth={10}
+        strokeLinecap="round"
       />
       <Path
-        d={`M${f1(p.x + r * 0.55)} ${f1(p.y - r * 1.12)} A${f1(r * 1.35)} ${f1(r * 1.35)} 0 0 1 ${f1(p.x + r * 0.65)} ${f1(p.y + r * 0.98)}`}
+        d={`M${p.x + 29} ${p.y - 35} Q${p.x + 48} ${p.y} ${p.x + 29} ${p.y + 35}`}
         fill="none"
         stroke={C.greenLight}
-        strokeWidth={r * 0.22}
+        strokeWidth={8}
+        strokeLinecap="round"
       />
-      <Circle cx={p.x} cy={p.y} r={r} fill={C.endGreen} />
-      {[0, 72, 144, 216, 288].map((deg) => {
-        const a = ((deg - 90) * Math.PI) / 180;
+      <Circle cx={p.x} cy={p.y} r={33} fill={C.ring} />
+      {Array.from({ length: 5 }, (_, i) => {
+        const a = ((i * 72 - 90) * Math.PI) / 180;
         return (
           <Circle
-            key={deg}
-            cx={p.x + Math.cos(a) * r * 0.38}
-            cy={p.y + Math.sin(a) * r * 0.38}
-            r={r * 0.36}
+            key={i}
+            cx={p.x + Math.cos(a) * 13}
+            cy={p.y + Math.sin(a) * 13}
+            r={12.5}
             fill={C.flower}
             stroke={C.flowerEdge}
-            strokeWidth={0.6}
+            strokeWidth={2}
           />
         );
       })}
-      <Circle cx={p.x} cy={p.y} r={r * 0.22} fill={C.flowerCenter} />
+      <Circle cx={p.x} cy={p.y} r={8} fill={C.flowerCenter} />
     </G>
   );
 }
 
-// 연꽃 서까래 끝: 반원을 겹친 무지개 연꽃 (노랑 · 연두 · 파랑 · 빨강)
-function LotusEnd({ p, r }: { p: Pt; r: number }) {
-  const dome = (rr: number, fill: string) => (
-    <Path
-      d={`M${f1(p.x - rr)} ${f1(p.y)} A${f1(rr)} ${f1(rr * 0.8)} 0 0 1 ${f1(p.x + rr)} ${f1(p.y)} Z`}
-      fill={fill}
-    />
-  );
+// 무지개 연꽃 (세 봉우리 반원을 바깥부터 노랑 · 연두 · 초록 · 남색, 가운데 붉은 점)
+const lotusPath = (x: number, y: number, k: number) => {
+  const w = 35 * k;
+  const h = 1 * k;
+  return `M${f1(x - w)} ${y} C${f1(x - w)} ${f1(y - 12 * h)} ${f1(x - 22 * k)} ${f1(y - 16 * h)} ${f1(x - 15 * k)} ${f1(y - 12 * h)} C${f1(x - 12 * k)} ${f1(y - 25 * h)} ${f1(x + 12 * k)} ${f1(y - 25 * h)} ${f1(x + 15 * k)} ${f1(y - 12 * h)} C${f1(x + 22 * k)} ${f1(y - 16 * h)} ${f1(x + w)} ${f1(y - 12 * h)} ${f1(x + w)} ${y} Z`;
+};
+function Lotus({ p }: { p: Pt }) {
   return (
     <G>
-      {dome(r, C.yellow)}
-      {dome(r * 0.78, C.greenLight)}
-      {dome(r * 0.56, C.blue)}
-      {dome(r * 0.32, C.red)}
+      <Path d={lotusPath(p.x, p.y, 1)} fill={C.yellow} />
+      <Path d={lotusPath(p.x, p.y, 0.78)} fill={C.lotusGreen} />
+      <Path d={lotusPath(p.x, p.y, 0.56)} fill={C.lotusMid} />
+      <Path d={lotusPath(p.x, p.y, 0.36)} fill={C.lotusNavy} />
+      <Circle cx={p.x} cy={p.y - 3} r={3.2} fill={C.lotusRed} />
     </G>
   );
 }
+const UPPER_LOTUS: Pt[] = [
+  { x: 330, y: 528 },
+  { x: 435, y: 490 },
+  { x: 535, y: 463 },
+  { x: 645, y: 421 },
+  { x: 760, y: 373 },
+];
+const LOWER_LOTUS: Pt[] = [
+  { x: 652, y: 510 },
+  { x: 702, y: 545 },
+  { x: 754, y: 572 },
+  { x: 816, y: 580 },
+];
 
-// 처마 줄 (무대 좌표). 왼쪽 끝이 낮고 오른쪽으로 갈수록 높다
-const RIDGE = { a: { x: 118, y: 104 }, b: { x: 404, y: 28 } };
-const CAP_ROW = { a: { x: 112, y: 138 }, b: { x: 404, y: 66 } };
-const SLEEVE_ROW = { a: { x: 128, y: 150 }, b: { x: 404, y: 82 } };
-const FLOWER_ROW = { a: { x: 108, y: 168 }, b: { x: 404, y: 96 } };
-const LOTUS_ROW = { a: { x: 186, y: 186 }, b: { x: 404, y: 132 } };
-const BEAM = { a: { x: 196, y: 196 }, b: { x: 404, y: 142 } };
+// 아래 초록 단청: 오른쪽 아래로 물결(서까래마다 한 덩이)진 끝
+const LOBES: Pt[] = [
+  { x: 834, y: 664 },
+  { x: 765, y: 650 },
+  { x: 680, y: 632 },
+  { x: 600, y: 600 },
+  { x: 530, y: 560 },
+  { x: 452, y: 548 },
+  { x: 380, y: 528 },
+];
+const lobeEdge = LOBES.slice(1)
+  .map((b, i) => {
+    const a = LOBES[i];
+    return `Q${f1((a.x + b.x) / 2 + 6)} ${f1((a.y + b.y) / 2 + 20)} ${b.x} ${b.y}`;
+  })
+  .join(" ");
+const LOBE_LINE = `M${LOBES[0].x} ${LOBES[0].y} ${lobeEdge}`;
+const GREEN_MASS = `M158 480 C150 450 175 440 192 440 L834 200 L834 664 ${lobeEdge} Q340 535 300 532 Q230 532 165 515 C152 505 152 492 158 480 Z`;
 
-const caps = along(CAP_ROW.a, CAP_ROW.b, 27, 8);
-const sleeves = along(SLEEVE_ROW.a, SLEEVE_ROW.b, 27, 20);
-const flowers = along(FLOWER_ROW.a, FLOWER_ROW.b, 29, 10);
-const lotuses = along(LOTUS_ROW.a, LOTUS_ROW.b, 30, 6);
-
-// 풍경을 거는 자리: 왼쪽에서 세 번째 꽃 서까래 끝 아래
-export const BELL_HOOK: Pt = { x: flowers[2].x, y: flowers[2].y + 12 };
+// 풍경을 거는 자리 = 첫 연꽃 가운데 아래
+export const BELL_HOOK: Pt = { x: 330, y: 528 };
 
 export function Eave({ width }: { width: number }) {
   return (
     <Stage width={width}>
-      {/* 맨 아래 초록 단청 덩어리 (오른쪽 아래로 물결 끝) */}
-      <Path
-        d="M172 196 L404 128 L404 236 C390 238 384 224 370 226 C356 228 352 214 338 216 C324 218 320 206 306 208 C292 210 286 200 272 202 C258 204 252 196 238 198 C222 200 214 204 196 206 Z"
-        fill={C.green}
-      />
-      <G fill="none" strokeLinecap="round">
-        <Path d="M214 210 C270 196 330 184 404 168" stroke={C.yellow} strokeWidth={2.6} />
-        <Path d="M222 216 C280 202 338 190 404 176" stroke={C.greenLight} strokeWidth={2} />
-        <Path d="M240 220 C296 208 350 196 404 186" stroke={C.greenDark} strokeWidth={3} />
+      <Defs>
+        <ClipPath id="news-green">
+          <Path d={GREEN_MASS} />
+        </ClipPath>
+        <ClipPath id="news-tile">
+          <Path d={TILE_MASS} />
+        </ClipPath>
+      </Defs>
+
+      {/* 초록 단청 · 물결 끝 줄무늬 · 서까래 · 도리 · 덩굴 · 연꽃 */}
+      <Path d={GREEN_MASS} fill={C.green} />
+      <G clipPath="url(#news-green)" fill="none">
+        <Path d={LOBE_LINE} transform="translate(-6 -34)" stroke={C.greenDark} strokeWidth={6} />
+        <Path d={LOBE_LINE} transform="translate(-4 -22)" stroke={C.yellow} strokeWidth={8} />
+        <Path d={LOBE_LINE} transform="translate(-2 -12)" stroke={C.greenLight} strokeWidth={6} />
+        <G stroke={C.rafter} strokeWidth={9}>
+          {LOBES.slice(1, 5).map((p, i) => (
+            <Path key={p.x} d={`M${p.x} ${p.y + 4} L840 ${[617, 556, 492, 425][i]}`} />
+          ))}
+        </G>
       </G>
-      {/* 서까래: 도리에서 오른쪽 아래로 */}
-      <G stroke={C.rafter} strokeWidth={3.4} strokeLinecap="round">
-        {[0.18, 0.36, 0.54, 0.72, 0.9].map((u) => {
-          const s = lerp(BEAM.a, BEAM.b, u);
-          return <Path key={u} d={`M${f1(s.x)} ${f1(s.y)} L${f1(s.x + 34)} ${f1(s.y + 62)}`} />;
-        })}
-      </G>
-      {/* 도리 (갈색 들보) · 연두 덩굴 */}
+      {LOWER_LOTUS.map((p) => (
+        <Lotus key={p.x} p={p} />
+      ))}
+      <Path d="M380 531 L840 379" stroke={C.beam} strokeWidth={18} />
       <Path
-        d={`M${BEAM.a.x} ${BEAM.a.y} L${BEAM.b.x} ${BEAM.b.y}`}
-        stroke={C.beam}
-        strokeWidth={7}
-        strokeLinecap="round"
-      />
-      <Path
-        d="M232 194 C226 190 220 194 224 198 C228 201 234 197 236 192 C250 188 300 172 404 146"
+        d="M392 527 C430 537 470 540 500 535 C515 532 528 524 526 514 C524 505 512 505 510 513 C508 520 518 524 524 518 C560 505 640 482 840 408"
         fill="none"
         stroke={C.vine}
-        strokeWidth={1.6}
+        strokeWidth={6}
         strokeLinecap="round"
       />
-      {/* 뒷줄 연꽃 서까래 끝 */}
-      {lotuses.map((p, i) => (
-        <LotusEnd key={i} p={p} r={11} />
+      {UPPER_LOTUS.map((p) => (
+        <Lotus key={p.x} p={p} />
       ))}
-      {/* 기와면 (격자무늬) */}
-      <Path
-        d={`M${RIDGE.a.x} ${RIDGE.a.y} L${RIDGE.b.x} ${RIDGE.b.y} L${CAP_ROW.b.x} ${CAP_ROW.b.y + 4} L${CAP_ROW.a.x - 6} ${CAP_ROW.a.y + 6} Z`}
-        fill={C.roof}
-      />
-      <G stroke={C.roofLine} strokeWidth={0.7}>
-        {[0.25, 0.5, 0.75].map((k) => {
-          const a = lerp(RIDGE.a, CAP_ROW.a, k);
-          const b = lerp(RIDGE.b, CAP_ROW.b, k);
-          return <Path key={k} d={`M${f1(a.x)} ${f1(a.y)} L${f1(b.x)} ${f1(b.y)}`} />;
-        })}
-        {along(RIDGE.a, RIDGE.b, 9, 4).map((p, i) => {
-          const q = lerp(CAP_ROW.a, CAP_ROW.b, (p.x - RIDGE.a.x) / (RIDGE.b.x - RIDGE.a.x));
-          return <Path key={i} d={`M${f1(p.x)} ${f1(p.y + 4)} L${f1(q.x)} ${f1(q.y - 8)}`} />;
-        })}
-      </G>
-      {/* 파란 통 기와 (큰 기와 끝 아래) */}
-      {sleeves.map((p, i) => (
-        <G key={i} transform={`rotate(-14 ${f1(p.x)} ${f1(p.y)})`}>
-          <Ellipse cx={p.x} cy={p.y} rx={14} ry={9} fill={C.sleeve} />
-          <Ellipse cx={p.x - 3} cy={p.y + 2} rx={8} ry={6} fill={C.sleeveDark} />
+
+      {/* 검은 기와 덩어리 · 기와 결 · 남색 띠 · 수막새 */}
+      <Path d={TILE_MASS} fill={C.tile} />
+      <G clipPath="url(#news-tile)">
+        <G fill="none" stroke={C.tileLine} strokeWidth={1.4}>
+          {TILE_ROWS.map((dy) => (
+            <Path key={dy} d={tileRow(dy)} />
+          ))}
+          {tileJoints.map((d) => (
+            <Path key={d} d={d} />
+          ))}
         </G>
+        <Path d={band(118, 176)} fill={C.navyDeep} />
+        <Path d={band(42, 102)} fill={C.navy} />
+        {UPPER_DISCS.map((p) => (
+          <Disc key={p.x} p={p} r={26} />
+        ))}
+        {LOWER_DISCS.map((p) => (
+          <Disc key={p.x} p={p} r={30} />
+        ))}
+      </G>
+
+      {/* 꽃 서까래 끝 */}
+      {FLOWERS.map((p) => (
+        <FlowerEnd key={p.x} p={p} />
       ))}
-      {/* 큰 기와 끝 */}
-      {caps.map((p, i) => (
-        <CapEnd key={i} p={p} r={13} />
-      ))}
-      {/* 앞줄 꽃 서까래 끝 */}
-      {flowers.map((p, i) => (
-        <FlowerEnd key={i} p={p} r={11} />
-      ))}
+
       {/* 용마루 */}
       <Path
-        d={`M${RIDGE.a.x} ${RIDGE.a.y} L${RIDGE.b.x} ${RIDGE.b.y}`}
-        stroke={C.ridge}
-        strokeWidth={12}
-        strokeLinecap="round"
+        d={`${RIDGE_TOP} L834 102 Q558 229 286 276 C278 272 276 258 282 252 Z`}
+        fill={C.ridge}
       />
-      <Path
-        d={`M${RIDGE.a.x + 2} ${RIDGE.a.y - 4} L${RIDGE.b.x} ${RIDGE.b.y - 4}`}
-        stroke={C.ridgeTop}
-        strokeWidth={2.4}
-        strokeLinecap="round"
-      />
-      {/* 왼쪽 끝 들린 기와 (크고 짙은 타원) */}
-      <G transform="rotate(-38 104 126)">
-        <Ellipse cx={104} cy={126} rx={17} ry={22} fill={C.cap} stroke={C.capRim} strokeWidth={1} />
-        <Ellipse
-          cx={104}
-          cy={126}
-          rx={9}
-          ry={12}
-          fill="none"
-          stroke={C.capPattern}
-          strokeWidth={0.9}
-        />
-        <Ellipse
-          cx={104}
-          cy={126}
-          rx={3.5}
-          ry={5}
-          fill="none"
-          stroke={C.capPattern}
-          strokeWidth={0.9}
-        />
-      </G>
+      <Path d="M285 255 Q558 208 834 81" fill="none" stroke={C.ridgeTop} strokeWidth={4} />
     </Stage>
   );
 }
 
-// 풍경: 긴 줄 · 종(점무늬 띠) · 아래 줄 · 물고기. 맨 위(줄 끝)를 중심으로 흔든다
-export const BELL = { width: 34, height: 84 } as const;
+// ── 풍경 ──────────────────────────────────────────────
+// 긴 줄 · 종(가로줄 · 점무늬 치마) · 아래 줄 · 물고기. 맨 위 가운데(줄 끝)를 중심으로 흔든다
+export const BELL = { width: 98, height: 220, hookX: 48 } as const;
 
-export function WindBell() {
+export function WindBell({ width }: { width: number }) {
   return (
-    <Svg width={BELL.width} height={BELL.height} viewBox="0 0 34 84">
-      <Path d="M17 0 V24" stroke={C.string} strokeWidth={1} />
-      <Path d="M7 50 C7 34 11 24 17 24 C23 24 27 34 27 50 Z" fill={C.bronze} />
-      <Path d="M3 48 C3 46 5 45 8 45 H26 C29 45 31 46 31 48 V52 H3 Z" fill={C.bronzeDark} />
-      <G fill={C.bronzeDot}>
-        {[8, 12.5, 17, 21.5, 26].map((x) => (
-          <Circle key={x} cx={x} cy={48.5} r={0.9} />
+    <Svg
+      width={width}
+      height={(width * BELL.height) / BELL.width}
+      viewBox={`0 0 ${BELL.width} ${BELL.height}`}
+    >
+      <Path d="M48 0 V80 M48 156 V194" stroke={C.string} strokeWidth={1.8} />
+      <Circle cx={48} cy={79} r={3.5} fill={C.bell} />
+      <Path d="M21 128 C21 100 30 82 48 82 C66 82 75 100 75 128 Z" fill={C.bell} />
+      <Path
+        d="M21 126 L75 126 C78 140 82 150 86 155 Q48 162 10 155 C14 150 18 140 21 126 Z"
+        fill={C.bell}
+      />
+      <Path d="M20 128 H76" stroke={C.bellLine} strokeWidth={1.2} />
+      <G fill={C.bellDot}>
+        {[24, 36, 48, 60, 72].map((x) => (
+          <Circle key={x} cx={x} cy={145} r={2.2} />
         ))}
       </G>
-      <Path d="M17 52 V70" stroke={C.string} strokeWidth={1} />
-      <Path d="M7 76 C9 71 19 71 23 75 L30 71 L29 80 L23 77 C19 81 9 81 7 76 Z" fill={C.fish} />
+      <Circle cx={48} cy={191} r={2.4} fill={C.string} />
+      <Path
+        d="M14 207 C18 196 40 193 62 197 C70 199 76 202 80 205 L94 197 L90 207 L94 217 L80 210 C72 215 62 218 50 218 C34 219 18 216 14 207 Z"
+        fill={C.fish}
+      />
     </Svg>
   );
 }
 
-// 종이 울릴 때 옆에 번지는 짧은 선
+// 물고기를 맞을 때 옆에 번지는 짧은 선
 export function RingMarks({ size }: { size: number }) {
   return (
     <Svg width={size} height={size} viewBox="0 0 30 30">

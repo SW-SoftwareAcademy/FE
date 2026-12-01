@@ -6,7 +6,7 @@ const ANTIC_START = 1500;
 const SWAT_START = 1800;
 const SWAT_PEAK = 2020;
 const HOP_END = 2360;
-const SWAT_ANGLE = 100;
+const SWAT_ANGLE = 125;
 // 앞발이 가장 높이 올라간 순간 풍경 물고기를 친다
 export const HIT_AT = SWAT_PEAK - 10;
 
@@ -53,7 +53,7 @@ export const tigerRig = (t: number): TigerRig => {
   const release = easeInOut(clamp01((t - SWAT_START) / (SWAT_PEAK - SWAT_START)));
   const settle = t >= SWAT_PEAK ? 1 : 0;
 
-  // 앞발: 준비 때 뒤로 -25 → 타격 때 +100(왼쪽 옆으로 뻗음) → 감쇠하며 0 으로
+  // 앞발: 준비 때 뒤로 -25 → 타격 때 +125(왼쪽 위로 뻗음) → 감쇠하며 0 으로
   let swatArm = -25 * antic * (1 - release) + SWAT_ANGLE * release;
   if (settle) {
     const d = t - SWAT_PEAK;
