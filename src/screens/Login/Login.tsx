@@ -76,19 +76,15 @@ export default function Login() {
 
   return (
     <SafeAreaView edges={["top", "bottom"]} className="flex-1 bg-paper">
-      <View className="h-14 flex-row items-center justify-between px-4">
-        {canGoBack ? (
-          <Pressable onPress={() => router.back()} hitSlop={8} accessibilityLabel={t("뒤로 가기")}>
-            <ChevronLeft size={26} color={colors.ink} />
-          </Pressable>
-        ) : (
-          <View />
-        )}
-        {!canGoBack && (
-          <Pressable onPress={() => router.replace("/")} hitSlop={8}>
-            <Text className="text-[14px] text-sub underline">둘러보기</Text>
-          </Pressable>
-        )}
+      <View className="h-14 flex-row items-center px-4">
+        {/* 이전 화면이 없으면(로그아웃 · 세션 만료로 바로 온 경우) 뒤로 가기는 홈으로 */}
+        <Pressable
+          onPress={() => (canGoBack ? router.back() : router.replace("/"))}
+          hitSlop={8}
+          accessibilityLabel={t("뒤로 가기")}
+        >
+          <ChevronLeft size={26} color={colors.ink} />
+        </Pressable>
       </View>
       <KeyboardAvoidingView
         className="flex-1"
