@@ -10,9 +10,9 @@ import Animated, {
   withTiming,
 } from "react-native-reanimated";
 import Svg from "react-native-svg";
-import LogoIcon from "@/assets/icons/common/logo.svg";
 import HanjiBackground from "@/features/auth/components/HanjiBackground";
 import RopeStrand from "@/features/auth/components/RopeStrand";
+import SplashLogo from "@/features/auth/components/SplashLogo";
 import {
   KNOT_PIECES,
   STAGE_HEIGHT,
@@ -25,15 +25,15 @@ const PAPER = "#F7F2E8";
 const KNOT_DONE_MS = TIMELINE_MS * 0.944;
 const HOLD_MS = 200;
 const FADE_MS = 380;
-// 움직임 줄이기 설정이면 매듭 없이 로고만 잠깐
+// 움직임 줄이기 설정이면 풀지 않고 매듭 · 로고를 잠깐 보여 준 뒤 걷는다
 const REDUCED_HOLD_MS = 600;
 
-// 앱 시작 스플래시: 한지 바탕 위 장구매듭이 Figma 타이밍대로 한 가닥씩 풀린 뒤 로고만 남고 걷힌다
+// 앱 시작 스플래시: 한지 바탕 위 장구매듭이 한 가닥씩 풀리고, 로고도 조각조각 사라진 뒤 걷힌다 (Figma 타이밍)
 export default function SplashOverlay({ onDone }: { onDone: () => void }) {
   const { width, height } = useWindowDimensions();
   const scale = Math.max(width / STAGE_WIDTH, height / STAGE_HEIGHT);
   const reduceMotion = useReducedMotion();
-  const time = useSharedValue(reduceMotion ? TIMELINE_MS : 0);
+  const time = useSharedValue(0);
   const fade = useSharedValue(1);
 
   useEffect(() => {
@@ -67,9 +67,7 @@ export default function SplashOverlay({ onDone }: { onDone: () => void }) {
             <RopeStrand key={strand.id} strand={strand} time={time} />
           ))}
         </Svg>
-        <View style={styles.logo}>
-          <LogoIcon width={300} height={60} />
-        </View>
+        <SplashLogo time={time} />
       </View>
     </Animated.View>
   );
@@ -83,5 +81,4 @@ const styles = StyleSheet.create({
     backgroundColor: PAPER,
     overflow: "hidden",
   },
-  logo: { position: "absolute", left: 45, top: 506 },
 });
