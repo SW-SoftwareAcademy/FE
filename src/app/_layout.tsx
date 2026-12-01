@@ -17,6 +17,7 @@ import ToastHost from "@/shared/components/ui/ToastHost";
 import useAppLanguage from "@/shared/i18n/useAppLanguage";
 import { useSessionStore } from "@/shared/stores/sessionStore";
 import { setupForegroundNotification } from "@/shared/lib/notifications";
+import { installWebDragScroll } from "@/shared/lib/webDragScroll";
 import { setSessionExpiredHandler } from "@/shared/api/client";
 import { queryClient } from "@/shared/api/queryClient";
 import { setupReactQueryNative } from "@/shared/api/reactQueryNative";
@@ -26,6 +27,7 @@ import { fonts } from "@/shared/theme/colors";
 SplashScreen.preventAutoHideAsync();
 setupForegroundNotification();
 setupReactQueryNative();
+installWebDragScroll();
 
 // 토큰 재발급까지 실패하면 로그아웃 처리 후 로그인 화면으로
 setSessionExpiredHandler(() => {
