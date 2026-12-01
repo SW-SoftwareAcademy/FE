@@ -1,7 +1,8 @@
 import { Image } from "expo-image";
 import { router } from "expo-router";
 import { Heart, MessageCircle } from "lucide-react-native";
-import { Pressable, View } from "react-native";
+import { useState } from "react";
+import { Pressable, ScrollView, View } from "react-native";
 import usePostLike from "@/features/artistProfile/hooks/usePostLike";
 import LinkedItemCard from "@/features/news/components/LinkedItemCard";
 import type { NewsPost } from "@/features/news/types";
@@ -11,6 +12,8 @@ import { formatRelativeTime } from "@/shared/lib/format";
 import { colors } from "@/shared/theme/colors";
 import { useT } from "@/shared/i18n";
 
+const MULTI_IMAGE_GAP = 10;
+
 function PostImages({
   images,
   fit = "cover",
@@ -18,6 +21,8 @@ function PostImages({
   images: NewsPost["images"];
   fit?: NewsPost["imageFit"];
 }) {
+  const [contentWidth, setContentWidth] = useState(0);
+
   if (images.length === 0) return null;
 
   if (images.length === 1) {
@@ -36,17 +41,25 @@ function PostImages({
     );
   }
 
+  // 여러 장이면 두 장씩 보이게 두고 옆으로 넘겨 나머지를 본다
+  const imageWidth = (contentWidth - MULTI_IMAGE_GAP) / 2;
   return (
-    <View className="flex-row gap-2.5">
-      {images.slice(0, 2).map((image, index) => (
-        <Image
-          key={index}
-          source={image}
-          style={{ flex: 1, height: 140, borderRadius: 12 }}
-          contentFit="cover"
-          transition={150}
-        />
-      ))}
+    <View onLayout={(event) => setContentWidth(event.nativeEvent.layout.width)}>
+      <ScrollView
+        horizontal
+        showsHorizontalScrollIndicator={false}
+        contentContainerStyle={{ gap: MULTI_IMAGE_GAP }}
+      >
+        {images.map((image, index) => (
+          <Image
+            key={index}
+            source={image}
+            style={{ width: imageWidth > 0 ? imageWidth : 0, height: 140, borderRadius: 12 }}
+            contentFit="cover"
+            transition={150}
+          />
+        ))}
+      </ScrollView>
     </View>
   );
 }
