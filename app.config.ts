@@ -37,7 +37,7 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
   android: {
     package: "com.jogakbo.app",
     adaptiveIcon: {
-      backgroundColor: "#F3EEDF",
+      backgroundColor: "#FFFEFB",
       foregroundImage: "./assets/images/android-icon-foreground.png",
       backgroundImage: "./assets/images/android-icon-background.png",
       monochromeImage: "./assets/images/android-icon-monochrome.png",
@@ -79,7 +79,7 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
     [
       "expo-splash-screen",
       {
-        backgroundColor: "#F3EEDF",
+        backgroundColor: "#FFFEFB",
         image: "./assets/images/splash-icon.png",
         imageWidth: 76,
       },
