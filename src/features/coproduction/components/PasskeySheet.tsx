@@ -4,6 +4,7 @@ import { toUsdc } from "@/features/coproduction/lib/boardingEstimate";
 import BottomSheet from "@/shared/components/ui/BottomSheet";
 import Text from "@/shared/components/ui/Text";
 import { formatWon } from "@/shared/lib/currency";
+import { env } from "@/shared/lib/env";
 import { colors } from "@/shared/theme/colors";
 
 interface PasskeySheetProps {
@@ -48,6 +49,12 @@ export default function PasskeySheet({
         <Row label="원화 기준" value={formatWon(amount)} />
         {circle ? (
           <>
+            {env.web3DemoAmountDivisor > 1 && (
+              <Row
+                label="시연 보관 금액"
+                value={`${toUsdc(amount / env.web3DemoAmountDivisor)} USDC (1/${env.web3DemoAmountDivisor})`}
+              />
+            )}
             <Row label="보관" value="작가 발송 확인 전까지 안전결제" />
             <Row label="네트워크" value="Base Sepolia 테스트 · 실제 청구 없음" />
           </>

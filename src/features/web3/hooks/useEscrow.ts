@@ -2,7 +2,12 @@
 // 서버가 만든 챌린지를 구매자가 Circle SDK 로 직접 승인하고, 완료는 체인 이벤트로 확인한다.
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { isWeb3Enabled } from "@/shared/lib/env";
-import { type DisputePhoto, escrowApi, type EscrowStatus } from "@/features/web3/api/escrowApi";
+import {
+  type DemoOperation,
+  type DisputePhoto,
+  escrowApi,
+  type EscrowStatus,
+} from "@/features/web3/api/escrowApi";
 import { web3Keys } from "@/features/web3/hooks/useCircleWallet";
 import { CircleSdkError, circleSdk } from "@/features/web3/lib/circleSdk";
 import { useCircleSessionStore } from "@/features/web3/store/circleSessionStore";
@@ -81,5 +86,19 @@ export const useOpenDispute = (participationId: number) => {
       await circleSdk.execute(session, [challengeId]);
     },
     onSettled: after,
+  });
+};
+
+// 시연 버튼: 서버 운영 지갑이 기록하고 확정까지 기다린다. 확인 블록이 지나면 상태가 바뀌어 한 번 더 확인
+const DEMO_RECHECK_MS = 6000;
+
+export const useDemoOperate = (participationId: number) => {
+  const after = useAfterChain(participationId);
+  return useMutation({
+    mutationFn: (operation: DemoOperation) => escrowApi.demoOperate(participationId, operation),
+    onSettled: () => {
+      after();
+      setTimeout(after, DEMO_RECHECK_MS);
+    },
   });
 };
