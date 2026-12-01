@@ -47,21 +47,10 @@ const TIGER = {
 };
 // Figma cloud1~3 (원래 크기 × 배율), 엽서 자리 · 흐르는 폭 · 한 번 오가는 시간
 const CLOUDS = [
-  { Art: Cloud1, w: 321, h: 124, scale: 0.85, left: -30, top: 232, sway: 12, period: 9000 },
-  { Art: Cloud2, w: 420, h: 159, scale: 0.55, left: 95, top: 148, sway: 10, period: 11000 },
-  { Art: Cloud3, w: 236, h: 97, scale: 0.58, left: 553, top: 95, sway: 12, period: 13000 },
-  { Art: Cloud3, w: 236, h: 97, scale: 0.32, left: 283, top: 213, sway: 8, period: 9900 },
+  { Art: Cloud1, w: 321, h: 124, scale: 1.15, left: -50, top: 225, sway: 14, period: 9000 },
+  { Art: Cloud2, w: 420, h: 159, scale: 0.78, left: 55, top: 128, sway: 12, period: 11000 },
+  { Art: Cloud3, w: 236, h: 97, scale: 0.9, left: 500, top: 70, sway: 14, period: 13000 },
 ];
-const HILL_CLOUD = {
-  Art: Cloud3,
-  w: 236,
-  h: 97,
-  scale: 0.42,
-  left: 70,
-  top: 772,
-  sway: 8,
-  period: 11700,
-};
 // 구름 시계 한 바퀴 (각 구름 주기의 공배수에 가깝게 길게)
 const CLOUD_LOOP = 9000 * 11 * 13;
 
@@ -212,7 +201,6 @@ export default function NewsBanner({ message }: { message?: string }) {
       <View style={full}>
         <Mountains width={width} />
       </View>
-      <DriftingCloud cloud={HILL_CLOUD} clock={cloudClock} s={s} />
       <View style={full}>
         <Eave width={width} />
       </View>
@@ -253,14 +241,14 @@ export default function NewsBanner({ message }: { message?: string }) {
           <TigerArm size={tigerW} side="swat" />
         </Animated.View>
       </Place>
-      {/* 안내 문구 (팔로우한 작가가 없을 때): 엽서의 'Korea' 글자 자리, 오른쪽 정렬 */}
+      {/* 안내 문구 (팔로우한 작가가 없을 때): 풍경 왼쪽 빈 하늘, 왼쪽 정렬 */}
       {message && (
         <View
           className="absolute"
-          style={{ right: 40 * s, top: (742 - STAGE.top) * s, maxWidth: 124 }}
+          style={{ left: 36 * s, top: (600 - STAGE.top) * s, maxWidth: 124 }}
         >
           <Text
-            className="text-right font-bold text-[13px] leading-[19px] text-ink"
+            className="font-bold text-[13px] leading-[19px] text-ink"
             lineBreakStrategyIOS="hangul-word"
             style={{ wordBreak: "keep-all" } as object}
           >
