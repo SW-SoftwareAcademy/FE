@@ -39,19 +39,11 @@ const getInfo = (ticket: Ticket, t: Translate) => {
     return `${base}${amount}`;
   }
   if (status === "boarding") {
-    const { currentQuantity, goalQuantity, daysLeft } = item;
-    const dDay = daysLeft !== undefined ? `D-${daysLeft}` : "";
-    const closing = dDay ? t(" · 마감 {{dDay}}", { dDay }) : "";
-    // 달성률(%)은 뱃표에 보여 주지 않는다 (Figma: 나라 · 수량 · 모인 수량 · 마감)
-    if (currentQuantity === undefined || goalQuantity === undefined) {
-      return `${base}${closing}`;
-    }
-    const left = goalQuantity - currentQuantity;
-    const progress =
-      left > 0 && left <= 5
-        ? `${t("{{n}}개 남음", { n: left })}${dDay ? ` · ${dDay}` : ""}`
-        : `${t("{{current}}/{{goal}}개", { current: currentQuantity, goal: goalQuantity })}${closing}`;
-    return `${base} · ${progress}`;
+    const { daysLeft } = item;
+    // 뱃표에는 내가 산 개수만 (모인 수량 · 달성률은 보여 주지 않는다)
+    return daysLeft !== undefined
+      ? `${base}${t(" · 마감 {{dDay}}", { dDay: `D-${daysLeft}` })}`
+      : base;
   }
   if (status === "waiting") {
     return t("대기 {{n}}번 · 자리가 나면 알려드려요", { n: item.waitNumber });
