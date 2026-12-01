@@ -32,7 +32,7 @@ import { requireLogin } from "@/features/auth/store/loginGateStore";
 import { getApiErrorMessage } from "@/shared/api/apiError";
 import { toServerId } from "@/shared/api/serverId";
 import BackHeader from "@/shared/components/layout/BackHeader";
-import Button from "@/shared/components/ui/Button";
+import CenterButton from "@/shared/components/ui/CenterButton";
 import Skeleton from "@/shared/components/ui/Skeleton";
 import Text from "@/shared/components/ui/Text";
 import { TAB_BAR_HEIGHT } from "@/shared/constants/layout";
@@ -101,14 +101,7 @@ function TabMessage({ message, onRetry }: { message: string; onRetry?: () => voi
   return (
     <View className="items-center gap-4 px-5 pt-12">
       <Text className="text-center text-[14px] text-sub">{message}</Text>
-      {onRetry && (
-        <Button
-          label="다시 시도"
-          variant="outline"
-          className="h-11 rounded-full px-8"
-          onPress={onRetry}
-        />
-      )}
+      {onRetry && <CenterButton label="다시 시도" onPress={onRetry} />}
     </View>
   );
 }

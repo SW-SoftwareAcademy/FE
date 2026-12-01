@@ -27,7 +27,7 @@ import type {
 } from "@/features/ticket/types";
 import MainHeader from "@/shared/components/layout/MainHeader";
 import TopTabs from "@/shared/components/layout/TopTabs";
-import Button from "@/shared/components/ui/Button";
+import CenterButton from "@/shared/components/ui/CenterButton";
 import Chip from "@/shared/components/ui/Chip";
 import EmptyState from "@/shared/components/ui/EmptyState";
 import Skeleton from "@/shared/components/ui/Skeleton";
@@ -98,12 +98,7 @@ function ErrorState({ onRetry }: { onRetry: () => void }) {
       <View className="h-[120px] w-[120px] rounded-full bg-[#E8E2D6]" />
       <Text className="mt-6 font-bold text-[17px]">뱃표를 불러오지 못했어요</Text>
       <Text className="mt-1.5 text-[13px] text-sub">인터넷 연결을 확인하고 다시 시도해 주세요</Text>
-      <Button
-        label="다시 시도"
-        variant="outline"
-        className="mt-6 h-11 w-[152px]"
-        onPress={onRetry}
-      />
+      <CenterButton label="다시 시도" className="mt-6" onPress={onRetry} />
     </View>
   );
 }
@@ -118,9 +113,8 @@ function EmptyTickets() {
         title="아직 탑승한 배가 없어요"
         description="마음에 드는 굿즈 배에 탑승해 보세요"
         action={
-          <Button
+          <CenterButton
             label="공동제작 둘러보기"
-            className="w-[200px]"
             onPress={() => router.navigate("/coproduction")}
           />
         }

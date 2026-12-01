@@ -28,7 +28,7 @@ import type { Ticket } from "@/features/ticket/types";
 import type { TicketPaymentDetailsCheckoutState, TicketRefund } from "@/shared/api/generated/model";
 import BackHeader from "@/shared/components/layout/BackHeader";
 import EscrowSection from "@/features/web3/components/EscrowSection";
-import Button from "@/shared/components/ui/Button";
+import CenterButton from "@/shared/components/ui/CenterButton";
 import { isWeb3Enabled } from "@/shared/lib/env";
 import ConfirmDialog from "@/shared/components/ui/ConfirmDialog";
 import Skeleton from "@/shared/components/ui/Skeleton";
@@ -600,12 +600,7 @@ export default function TicketDetail() {
       {isError ? (
         <View className="flex-1 items-center justify-center px-5">
           <Text className="text-[14px] text-sub">뱃표를 불러오지 못했어요</Text>
-          <Button
-            label="다시 시도"
-            variant="outline"
-            className="mt-4 h-11 w-[152px]"
-            onPress={() => refetch()}
-          />
+          <CenterButton label="다시 시도" className="mt-4" onPress={() => refetch()} />
         </View>
       ) : isPending && toServerId(ticketId) !== undefined ? (
         <View className="gap-4 px-5 pt-3">

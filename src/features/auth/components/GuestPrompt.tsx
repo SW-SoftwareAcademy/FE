@@ -1,6 +1,6 @@
 import { router } from "expo-router";
-import { Pressable, View } from "react-native";
-import Button from "@/shared/components/ui/Button";
+import { View } from "react-native";
+import CenterButton from "@/shared/components/ui/CenterButton";
 import Text from "@/shared/components/ui/Text";
 
 interface GuestPromptProps {
@@ -17,17 +17,15 @@ export default function GuestPrompt({ title, description, bottomInset = 0 }: Gue
     >
       <Text className="font-bold text-[18px]">{title}</Text>
       <Text className="mt-1.5 text-center text-[13px] text-sub">{description}</Text>
-      <Button
+      <CenterButton
         label="로그인"
-        className="mt-6 w-[200px]"
+        className="mt-6"
         onPress={() => router.push({ pathname: "/auth/login", params: { back: "1" } })}
+        secondary={{
+          label: "회원가입",
+          onPress: () => router.push({ pathname: "/auth/signup", params: { back: "1" } }),
+        }}
       />
-      <Pressable
-        onPress={() => router.push({ pathname: "/auth/signup", params: { back: "1" } })}
-        className="mt-4 py-1"
-      >
-        <Text className="text-[14px] text-sub underline">회원가입</Text>
-      </Pressable>
     </View>
   );
 }

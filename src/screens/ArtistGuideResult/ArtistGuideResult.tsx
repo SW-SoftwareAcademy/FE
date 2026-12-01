@@ -30,6 +30,7 @@ import {
 import type { GuideAnalysis, GuideAnalysisResult, GuideLevel } from "@/features/guide/types";
 import BackHeader from "@/shared/components/layout/BackHeader";
 import Button from "@/shared/components/ui/Button";
+import CenterButton from "@/shared/components/ui/CenterButton";
 import Chip from "@/shared/components/ui/Chip";
 import QueryErrorView from "@/shared/components/ui/QueryErrorView";
 import Text from "@/shared/components/ui/Text";
@@ -540,10 +541,8 @@ export default function ArtistGuideResult() {
             {analysis?.status === "analyzing" ? "아직 분석하고 있어요" : "아직 분석 결과가 없어요"}
           </Text>
           {analysis && analysis.status !== "draft" && (
-            <Button
+            <CenterButton
               label={analysis.status === "analyzing" ? "진행 보기" : "입력 고치기"}
-              variant="outline"
-              className="w-[160px]"
               onPress={() =>
                 analysis.status === "analyzing"
                   ? router.replace({

@@ -13,7 +13,7 @@ import {
 import { invalidateApi } from "@/shared/api/queryClient";
 import BackHeader from "@/shared/components/layout/BackHeader";
 import Avatar from "@/shared/components/ui/Avatar";
-import Button from "@/shared/components/ui/Button";
+import CenterButton from "@/shared/components/ui/CenterButton";
 import QueryErrorView from "@/shared/components/ui/QueryErrorView";
 import Text from "@/shared/components/ui/Text";
 import VerifiedBadge from "@/shared/components/ui/VerifiedBadge";
@@ -119,9 +119,9 @@ function EmptyFollowing() {
       <Text className="mt-1.5 text-[13px] text-sub">
         작가를 팔로우하면 새 배 소식을 먼저 알려드려요
       </Text>
-      <Button
+      <CenterButton
         label="작가 둘러보기"
-        className="mt-6 w-[200px]"
+        className="mt-6"
         onPress={() => router.navigate("/artists")}
       />
     </View>
