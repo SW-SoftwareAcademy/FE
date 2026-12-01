@@ -1,4 +1,3 @@
-import { Image } from "expo-image";
 import type { ReactNode } from "react";
 import { useEffect } from "react";
 import { useWindowDimensions, View } from "react-native";
@@ -16,15 +15,23 @@ import Cloud1 from "@/assets/icons/main/news/cloud1.svg";
 import Cloud2 from "@/assets/icons/main/news/cloud2.svg";
 import Cloud3 from "@/assets/icons/main/news/cloud3.svg";
 import { BELL, Eave, RingMarks, STAGE, Sun, WindBell } from "@/features/news/components/bannerArt";
-import { bellAngle, CYCLE, ringPulse, tigerPose } from "@/features/news/lib/bannerMotion";
+import {
+  TIGER_BOX,
+  TIGER_PIVOT,
+  TigerArm,
+  TigerBody,
+  TigerEyes,
+  TigerHead,
+  TigerTail,
+} from "@/features/news/components/tigerArt";
+import { bellAngle, CYCLE, ringPulse, tigerRig } from "@/features/news/lib/bannerMotion";
 import Text from "@/shared/components/ui/Text";
-
-const tiger = require("@/assets/images/main/news/empty-tiger.webp");
 
 // 배치 (무대 390×280 기준). 산은 Figma 산(342×228)을 줄여 아래에 깐다
 const MOUNTAIN = { width: 342 * 0.7, height: 228 * 0.7, top: 130, lefts: [175, -70] };
-const BELL_HOOK = { x: 215, y: 150 };
-const TIGER = { size: 90, left: 172, bottom: 4 };
+const BELL_HOOK = { x: 196, y: 153 };
+// 호랑이는 앞발을 들면 풍경 물고기에 닿는 자리에 선다 (무대 좌표, 배율)
+const TIGER = { left: 186, top: 160, scale: 0.75 };
 // Figma cloud1~3 (원래 크기 × 배율) · 흐르는 폭 · 한 번 오가는 시간
 const CLOUDS = [
   { Art: Cloud2, w: 420, h: 159, scale: 0.36, left: -6, top: 64, sway: 9, period: 9000 },
@@ -78,7 +85,7 @@ function DriftingCloud({
 }
 
 // 소식 탭 맨 위 배너 (Figma 'f레퍼런스 화면' 참고): 해 · 흐르는 구름 · 단청 처마에 달린 풍경,
-// 호랑이가 뛰어올라 풍경 물고기를 치며 논다. 시계 하나에서 곡선으로 계산해 스플래시처럼 자연스럽게
+// 부위별로 그린 호랑이가 앞발로 풍경 물고기를 치며 논다. 시계 하나에서 곡선으로 계산해 스플래시처럼 자연스럽게
 export default function NewsBanner({ message }: { message?: string }) {
   const { width } = useWindowDimensions();
   const s = width / STAGE.width;
@@ -111,20 +118,45 @@ export default function NewsBanner({ message }: { message?: string }) {
     const pulse = ringPulse(clock.value);
     return { opacity: pulse.opacity, transform: [{ scale: pulse.scale }] };
   });
-  const tigerStyle = useAnimatedStyle(() => {
-    const pose = tigerPose(clock.value);
+  // 호랑이 부위별 움직임 (회전 중심은 각 부위의 관절 자리)
+  const origin = (p: { x: number; y: number }) =>
+    `${(p.x / TIGER_BOX.width) * 100}% ${(p.y / TIGER_BOX.height) * 100}%`;
+  const tigerRoot = useAnimatedStyle(() => {
+    const r = tigerRig(clock.value);
     return {
-      transformOrigin: "50% 100%",
+      transformOrigin: origin(TIGER_PIVOT.feet),
       transform: [
-        { translateY: pose.y * s },
-        { rotate: `${pose.rotate}deg` },
-        { scaleX: pose.scaleX },
-        { scaleY: pose.scaleY },
+        { translateY: r.hop * s },
+        { rotate: `${r.lean}deg` },
+        { scaleX: r.scaleX },
+        { scaleY: r.scaleY },
       ],
     };
   });
+  const tailStyle = useAnimatedStyle(() => ({
+    transformOrigin: origin(TIGER_PIVOT.tail),
+    transform: [{ rotate: `${tigerRig(clock.value).tail}deg` }],
+  }));
+  const headStyle = useAnimatedStyle(() => ({
+    transformOrigin: origin(TIGER_PIVOT.neck),
+    transform: [{ rotate: `${tigerRig(clock.value).head}deg` }],
+  }));
+  const eyeStyle = useAnimatedStyle(() => ({
+    transformOrigin: `50% ${(48 / TIGER_BOX.height) * 100}%`,
+    transform: [{ scaleY: tigerRig(clock.value).blink }],
+  }));
+  const swatArmStyle = useAnimatedStyle(() => ({
+    transformOrigin: origin(TIGER_PIVOT.swatShoulder),
+    transform: [{ rotate: `${tigerRig(clock.value).swatArm}deg` }],
+  }));
+  const restArmStyle = useAnimatedStyle(() => ({
+    transformOrigin: origin(TIGER_PIVOT.restShoulder),
+    transform: [{ rotate: `${tigerRig(clock.value).restArm}deg` }],
+  }));
 
-  const tigerTop = STAGE.height - TIGER.size - TIGER.bottom;
+  const tigerW = TIGER_BOX.width * TIGER.scale * s;
+  const tigerH = TIGER_BOX.height * TIGER.scale * s;
+  const fill = { position: "absolute" as const, left: 0, top: 0, width: tigerW, height: tigerH };
 
   return (
     <View
@@ -174,14 +206,32 @@ export default function NewsBanner({ message }: { message?: string }) {
       >
         <RingMarks size={30 * s} />
       </Place>
+      {/* 호랑이: 꼬리 · 몸 · 쉬는 팔 · 머리(눈) · 치는 팔 순서로 겹친다 */}
       <Place
         left={TIGER.left * s}
-        top={tigerTop * s}
-        width={TIGER.size * s}
-        height={TIGER.size * s}
-        style={tigerStyle}
+        top={TIGER.top * s}
+        width={tigerW}
+        height={tigerH}
+        style={tigerRoot}
       >
-        <Image source={tiger} style={{ width: "100%", height: "100%" }} contentFit="contain" />
+        <Animated.View style={[fill, tailStyle]}>
+          <TigerTail size={tigerW} />
+        </Animated.View>
+        <View style={fill}>
+          <TigerBody size={tigerW} />
+        </View>
+        <Animated.View style={[fill, restArmStyle]}>
+          <TigerArm size={tigerW} side="rest" />
+        </Animated.View>
+        <Animated.View style={[fill, headStyle]}>
+          <TigerHead size={tigerW} />
+          <Animated.View style={[fill, eyeStyle]}>
+            <TigerEyes size={tigerW} />
+          </Animated.View>
+        </Animated.View>
+        <Animated.View style={[fill, swatArmStyle]}>
+          <TigerArm size={tigerW} side="swat" />
+        </Animated.View>
       </Place>
       {/* 안내 문구 (팔로우한 작가가 없을 때) */}
       {message && (
