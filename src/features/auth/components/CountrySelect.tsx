@@ -1,11 +1,10 @@
-import { Check, ChevronRight } from "lucide-react-native";
+import { Check, ChevronDown, ChevronUp } from "lucide-react-native";
 import { useState } from "react";
 import { Pressable, View } from "react-native";
 import { SIGNUP_COUNTRIES } from "@/features/auth/constants";
 import { useSettingsStore } from "@/features/settings/store/settingsStore";
 import { useGetCountries } from "@/shared/api/generated/common/common";
 import { STALE_TIME } from "@/shared/api/queryClient";
-import BottomSheet from "@/shared/components/ui/BottomSheet";
 import Text from "@/shared/components/ui/Text";
 import { COUNTRY_LABEL, type CountryCode } from "@/shared/constants/country";
 import { colors } from "@/shared/theme/colors";
@@ -49,19 +48,20 @@ export default function CountrySelect({ value, onChange }: CountrySelectProps) {
     <View>
       <Text className="mb-2 font-medium text-[13px] text-[#4D4D4D]">현재 내 위치 (필수)</Text>
       <Pressable
-        onPress={() => setOpen(true)}
+        onPress={() => setOpen((prev) => !prev)}
+        accessibilityState={{ expanded: open }}
         className="h-[52px] flex-row items-center justify-between rounded-[10px] border border-line bg-card px-4"
       >
         <Text className="font-medium text-[15px]">{selectedName}</Text>
-        <ChevronRight size={18} color={colors.sub} />
+        {/* 꺽쇠: 닫힘=위, 열림=아래 */}
+        {open ? (
+          <ChevronDown size={18} color={colors.sub} />
+        ) : (
+          <ChevronUp size={18} color={colors.sub} />
+        )}
       </Pressable>
-      <Text className="mt-1.5 text-[12px] text-sub">
-        이 나라로 갈 수 있는 공동제작만 보여요 · 마이페이지에서 바꿀 수 있어요
-      </Text>
-      <BottomSheet visible={open} onClose={() => setOpen(false)}>
-        <Text className="font-bold text-[18px]">현재 내 위치</Text>
-        <Text className="mt-1 text-[13px] text-sub">굿즈를 받을 나라를 골라 주세요</Text>
-        <View className="mt-4 gap-1 pb-2">
+      {open && (
+        <View className="mt-1.5 rounded-[10px] border border-line bg-card p-1">
           {countries.map(({ code, name }) => (
             <Pressable
               key={code}
@@ -69,7 +69,7 @@ export default function CountrySelect({ value, onChange }: CountrySelectProps) {
                 onChange(code);
                 setOpen(false);
               }}
-              className={`h-12 flex-row items-center justify-between rounded-xl px-4 ${
+              className={`h-12 flex-row items-center justify-between rounded-lg px-3 ${
                 code === value ? "bg-tint" : ""
               }`}
             >
@@ -78,7 +78,10 @@ export default function CountrySelect({ value, onChange }: CountrySelectProps) {
             </Pressable>
           ))}
         </View>
-      </BottomSheet>
+      )}
+      <Text className="mt-1.5 text-[12px] text-sub">
+        이 나라로 갈 수 있는 공동제작만 보여요 · 마이페이지에서 바꿀 수 있어요
+      </Text>
     </View>
   );
 }

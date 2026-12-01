@@ -36,8 +36,8 @@ export function FieldMessage({ status, children }: { status: FieldStatus; childr
   if (status === "success") {
     return (
       <View className="mt-1.5 flex-row items-center gap-1">
-        <Check size={13} color={colors.ink} />
-        <Text className="text-[12px]">{children}</Text>
+        <Check size={13} color={POSITIVE} />
+        <Text className="text-[12px] text-[#4F7A5A]">{children}</Text>
       </View>
     );
   }
@@ -94,7 +94,6 @@ export default function AuthInput({
               )}
             </Pressable>
           )}
-          {status === "success" && editable && <Check size={18} color={colors.ink} />}
         </View>
         {action}
       </View>
