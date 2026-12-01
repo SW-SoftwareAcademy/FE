@@ -73,7 +73,7 @@ function LaunchBody({ detail: item }: { detail: CoproductionDetail }) {
         </Pressable>
         <Pressable
           onPress={close}
-          className="h-[52px] items-center justify-center rounded-[10px] bg-navy"
+          className="h-[52px] items-center justify-center rounded-[10px] bg-navy active:bg-navy-pressed"
         >
           <Text className="font-bold text-[16px] text-white">확인</Text>
         </Pressable>

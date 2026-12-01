@@ -171,7 +171,7 @@ export default function PaymentPendingBody({
           <>
             <Pressable
               onPress={openPaySheet}
-              className="h-[52px] items-center justify-center rounded-[10px] bg-navy"
+              className="h-[52px] items-center justify-center rounded-[10px] bg-navy active:bg-navy-pressed"
             >
               <Text className="font-bold text-[16px] text-white">
                 {`${t(cardFailed ? "카드 바꾸고 결제하기" : "결제하기")} · ${formatWon(amount)}`}

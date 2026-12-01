@@ -33,7 +33,7 @@ export default function ReviewChoiceGroup({
               accessibilityRole="radio"
               accessibilityState={{ selected }}
               className={`h-11 flex-1 items-center justify-center rounded-[10px] border ${
-                selected ? "border-navy bg-navy" : "border-line bg-card"
+                selected ? "border-navy bg-navy active:bg-navy-pressed" : "border-line bg-card"
               }`}
             >
               <Text className={`text-[14px] ${selected ? "font-bold text-white" : "text-ink"}`}>

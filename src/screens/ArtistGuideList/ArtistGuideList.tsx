@@ -170,7 +170,7 @@ export default function ArtistGuideList() {
       )}
       <Pressable
         onPress={() => router.push("/artist/plan/new")}
-        className="absolute right-5 h-[45px] flex-row items-center gap-1 rounded-full bg-navy pl-3.5 pr-4"
+        className="absolute right-5 h-[45px] flex-row items-center gap-1 rounded-full bg-navy pl-3.5 pr-4 active:bg-navy-pressed"
         style={{
           bottom: TAB_BAR_HEIGHT - 10,
           shadowColor: "#000",

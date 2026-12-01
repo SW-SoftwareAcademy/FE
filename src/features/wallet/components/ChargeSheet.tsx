@@ -41,7 +41,7 @@ function AmountChip({
   return (
     <Pressable
       onPress={onPress}
-      className={`rounded-full px-3.5 py-[7px] ${selected ? "bg-navy" : "border border-line bg-card"}`}
+      className={`rounded-full px-3.5 py-[7px] ${selected ? "bg-navy active:bg-navy-pressed" : "border border-line bg-card"}`}
     >
       <Text className={`text-[13px] ${selected ? "font-bold text-white" : "font-medium"}`}>
         {label}
@@ -225,7 +225,7 @@ export default function ChargeSheet({ visible, suggestedAmount, onClose }: Charg
         onPress={charge}
         disabled={!valid}
         className={`mt-6 h-[52px] items-center justify-center rounded-[10px] ${
-          valid ? "bg-navy" : "bg-[#E5E5E5]"
+          valid ? "bg-navy active:bg-navy-pressed" : "bg-[#E5E5E5]"
         }`}
       >
         <Text className={`font-bold text-[15px] ${valid ? "text-white" : "text-sub"}`}>

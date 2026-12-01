@@ -153,7 +153,7 @@ export default function PaySheet({
         onPress={() => selected && onPay(selected.id)}
         disabled={!selected}
         className={`mt-5 h-[52px] items-center justify-center rounded-[10px] ${
-          selected ? "bg-navy" : "bg-[#E5E5E5]"
+          selected ? "bg-navy active:bg-navy-pressed" : "bg-[#E5E5E5]"
         }`}
       >
         <Text className={`font-bold text-[16px] ${selected ? "text-white" : "text-sub"}`}>

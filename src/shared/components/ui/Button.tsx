@@ -28,7 +28,7 @@ export default function Button({
       onPress={onPress}
       disabled={disabled}
       className={`h-[52px] flex-row items-center justify-center gap-2 rounded-xl ${
-        isFilled ? "bg-navy" : "border border-navy bg-card"
+        isFilled ? "bg-navy active:bg-navy-pressed" : "border border-navy bg-card"
       } ${disabled ? "opacity-40" : ""} ${className}`}
     >
       {icon}

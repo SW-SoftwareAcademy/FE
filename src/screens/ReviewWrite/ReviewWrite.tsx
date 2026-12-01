@@ -171,7 +171,7 @@ function ReviewForm({ ticket }: { ticket: Ticket }) {
         <Pressable
           onPress={() => submit()}
           disabled={!isValid}
-          className={`h-[52px] items-center justify-center rounded-[10px] ${isValid ? "bg-navy" : "bg-[#E5E5E5]"}`}
+          className={`h-[52px] items-center justify-center rounded-[10px] ${isValid ? "bg-navy active:bg-navy-pressed" : "bg-[#E5E5E5]"}`}
         >
           <Text className={`font-bold text-[16px] ${isValid ? "text-white" : "text-sub"}`}>
             후기 등록하기

@@ -133,7 +133,7 @@ function PaymentMethodView({
       <Text className="mt-2 text-[12px] text-sub">USDC는 미국·일본·필리핀에서만 쓸 수 있어요</Text>
       <Pressable
         onPress={() => onConfirm(pendingId)}
-        className="mt-6 h-[52px] items-center justify-center rounded-[10px] bg-navy"
+        className="mt-6 h-[52px] items-center justify-center rounded-[10px] bg-navy active:bg-navy-pressed"
       >
         <Text className="font-bold text-[16px] text-white">확인</Text>
       </Pressable>
@@ -296,7 +296,7 @@ export default function BoardingSheet({
             }
             disabled={!canConfirm}
             className={`mt-5 h-[52px] items-center justify-center rounded-[10px] ${
-              canConfirm ? "bg-navy" : "bg-[#E5E5E5]"
+              canConfirm ? "bg-navy active:bg-navy-pressed" : "bg-[#E5E5E5]"
             }`}
           >
             <Text className={`font-bold text-[16px] ${canConfirm ? "text-white" : "text-ink"}`}>

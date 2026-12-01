@@ -62,7 +62,7 @@ export default function PaymentExpiredBody({ item }: { item: CoproductionDetail 
               params: { artistId: item.artistId, tab: "ships" },
             })
           }
-          className="h-[52px] items-center justify-center rounded-[10px] bg-navy"
+          className="h-[52px] items-center justify-center rounded-[10px] bg-navy active:bg-navy-pressed"
         >
           <Text className="font-bold text-[16px] text-white">
             {t("{{name}} 작가 다른 배 보기", { name: item.artistName })}

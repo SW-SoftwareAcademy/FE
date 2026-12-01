@@ -239,7 +239,7 @@ function CheckoutBody({
           onPress={() => (pg ? setOpen(true) : prepare())}
           disabled={blocked || isPending || open}
           className={`h-[52px] items-center justify-center rounded-[10px] ${
-            blocked || isPending ? "bg-[#E5E5E5]" : "bg-navy"
+            blocked || isPending ? "bg-[#E5E5E5]" : "bg-navy active:bg-navy-pressed"
           }`}
         >
           <Text

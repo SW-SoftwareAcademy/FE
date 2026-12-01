@@ -23,7 +23,7 @@ function BottomButton({ label, onPress }: { label: string; onPress: () => void }
     <View className="border-t border-line bg-paper px-5 pb-3 pt-3">
       <Pressable
         onPress={onPress}
-        className="h-[52px] items-center justify-center rounded-[10px] bg-navy"
+        className="h-[52px] items-center justify-center rounded-[10px] bg-navy active:bg-navy-pressed"
       >
         <Text className="font-bold text-[16px] text-white">{label}</Text>
       </Pressable>

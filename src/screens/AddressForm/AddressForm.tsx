@@ -178,7 +178,7 @@ function AddressFormBody({ editing, isFirst, myCountry }: AddressFormBodyProps) 
             onPress={() => submit()}
             disabled={!canSubmit}
             className={`h-[52px] items-center justify-center rounded-xl ${
-              canSubmit ? "bg-navy" : "bg-[#E5E5E5]"
+              canSubmit ? "bg-navy active:bg-navy-pressed" : "bg-[#E5E5E5]"
             }`}
           >
             {isSaving ? (

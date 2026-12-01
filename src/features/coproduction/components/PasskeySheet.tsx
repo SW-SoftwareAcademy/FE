@@ -57,7 +57,7 @@ export default function PasskeySheet({
       </View>
       <Pressable
         onPress={onApprove}
-        className="mt-6 h-[52px] items-center justify-center rounded-[10px] bg-navy"
+        className="mt-6 h-[52px] items-center justify-center rounded-[10px] bg-navy active:bg-navy-pressed"
       >
         <Text className="font-bold text-[16px] text-white">
           {circle ? "지갑 PIN으로 승인" : "Face ID로 승인"}

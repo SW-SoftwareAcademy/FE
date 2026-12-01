@@ -18,7 +18,7 @@ export default function WalletCard({ balance, onPress }: WalletCardProps) {
     return (
       <Pressable
         onPress={onPress}
-        className="flex-row items-center rounded-[14px] bg-navy px-4 py-4"
+        className="flex-row items-center rounded-[14px] bg-navy px-4 py-4 active:bg-navy-pressed"
       >
         <View className="flex-1">
           <Text className="font-medium text-[12px]" style={{ color: SUB_TEXT }}>
@@ -38,7 +38,10 @@ export default function WalletCard({ balance, onPress }: WalletCardProps) {
   }
 
   return (
-    <Pressable onPress={onPress} className="flex-row items-center rounded-[14px] bg-navy px-4 py-4">
+    <Pressable
+      onPress={onPress}
+      className="flex-row items-center rounded-[14px] bg-navy px-4 py-4 active:bg-navy-pressed"
+    >
       <View className="flex-1">
         <Text className="font-medium text-[12px]" style={{ color: SUB_TEXT }}>
           내 지갑 · USDC

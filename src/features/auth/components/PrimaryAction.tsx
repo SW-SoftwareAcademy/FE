@@ -23,7 +23,7 @@ export default function PrimaryAction({
       onPress={onPress}
       disabled={!active}
       className={`h-[52px] flex-row items-center justify-center gap-2 rounded-xl ${
-        enabled ? "bg-navy" : "bg-tint"
+        enabled ? "bg-navy active:bg-navy-pressed" : "bg-tint"
       } ${className}`}
     >
       {loading && <ActivityIndicator color="#FFFFFF" />}

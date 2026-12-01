@@ -3,6 +3,8 @@ const colors = {
   sub: "#6E675D",
   muted: "#8F8F8F",
   navy: "#3F4A7C",
+  // 남색 버튼을 누르는 동안 (살짝 밝게)
+  "navy-pressed": "#56619A",
   wave: "#49548B",
   "nav-off": "#ACAEBF",
   tint: "#F3EEDF",
