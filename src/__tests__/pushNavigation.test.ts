@@ -14,6 +14,18 @@ describe("푸시 알림 누르면 이동", () => {
     );
   });
 
+  it("작가 문의 알림: 답변은 팬 대화로, 새 문의는 작가 앱으로", () => {
+    expect(
+      pushHref({ type: "PROJECT_INQUIRY_ANSWER", targetType: "PROJECT_INQUIRY", targetId: 5 }),
+    ).toEqual({ pathname: "/inquiries/[inquiryId]", params: { inquiryId: "5" } });
+    expect(
+      pushHref({ type: "PROJECT_INQUIRY", targetType: "PROJECT_INQUIRY", targetId: "6" }),
+    ).toEqual({ pathname: "/artist/inquiries/[inquiryId]", params: { inquiryId: "6" } });
+    expect(toAppNotification({ notificationId: 3, type: "PROJECT_INQUIRY_ANSWER" }).category).toBe(
+      "작가 답변",
+    );
+  });
+
   it("대상이 없거나 앱에 화면이 없으면 알림 목록", () => {
     expect(pushHref({ type: "OPERATION_NOTICE" })).toBe("/notifications");
     expect(pushHref({ targetType: "SUPPORT_INQUIRY", targetId: "3" })).toBe("/notifications");

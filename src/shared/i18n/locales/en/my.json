@@ -377,5 +377,7 @@
   "탈퇴하기": "Delete account",
   "탈퇴할까요?": "Delete your account?",
   "탈퇴한 계정은 다시 쓸 수 없고\n같은 이메일로 7일 동안 가입할 수 없어요": "Deleted accounts can't be used again, and\nyou can't sign up with the same email for 7 days",
-  "더 써볼게요": "I'll stay"
+  "더 써볼게요": "I'll stay",
+  "작가 문의": "Artist inquiry",
+  "작가 답변": "Artist reply"
 }
