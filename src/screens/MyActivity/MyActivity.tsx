@@ -137,7 +137,6 @@ export default function MyActivity() {
     <SafeAreaView edges={["top", "bottom"]} className="flex-1 bg-paper">
       <BackHeader title="내 제안·응답" />
       <TopTabs tabs={tabs} activeKey={tab} onChange={setTab} />
-      <View className="h-px bg-line" />
       {tab === "responses" ? (
         <FlatList
           data={responses.data?.items ?? []}

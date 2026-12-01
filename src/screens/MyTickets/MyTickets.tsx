@@ -291,7 +291,6 @@ export default function MyTickets() {
       ) : (
         <>
           <TopTabs tabs={TABS} activeKey={tab} onChange={setTab} />
-          <View className="h-1 bg-line" />
           <View className="flex-1">
             <TabBody key={tab} tab={tab} />
           </View>
