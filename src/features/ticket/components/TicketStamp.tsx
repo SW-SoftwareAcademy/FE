@@ -38,25 +38,35 @@ export default function TicketStamp({
   large?: boolean;
 }) {
   const { icon: Icon, label, color } = STAMP[status];
+  // Figma 도장: 탑승 중은 속이 찬 사람 모양
+  const filled = status === "boarding";
 
   return (
     <View style={[styles.stamp, large ? styles.large : styles.small, { borderColor: color }]}>
-      <Icon size={large ? 15 : 13} color={color} />
-      <Text style={[styles.text, { color, fontSize: large ? 12 : 11 }]}>{label}</Text>
+      <Icon
+        size={large ? 18 : 16}
+        color={color}
+        fill={filled ? color : "none"}
+        strokeWidth={filled ? 1.5 : 2}
+      />
+      <Text className="font-bold" style={{ color, fontSize: large ? 13 : 12 }}>
+        {label}
+      </Text>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
+  // Figma '도장 · 탑승 중': 시계 방향으로 8도 기운 둥근 네모, 1.6 테두리, 아이콘 위 · 글자 아래
   stamp: {
     borderRadius: 8,
-    borderWidth: 1.5,
+    borderWidth: 1.6,
     alignItems: "center",
     justifyContent: "center",
-    gap: 2,
-    transform: [{ rotate: "-8deg" }],
+    gap: 1,
+    paddingHorizontal: 7,
+    transform: [{ rotate: "8deg" }],
   },
-  small: { width: 60, height: 44 },
-  large: { width: 66, height: 50 },
-  text: { fontFamily: "NotoSansKR-Bold" },
+  small: { minWidth: 53, height: 44 },
+  large: { minWidth: 62, height: 50 },
 });

@@ -1,5 +1,6 @@
 import { Image } from "expo-image";
 import { StyleSheet, View } from "react-native";
+import TicketShape from "@/features/ticket/components/TicketShape";
 import TicketStamp from "@/features/ticket/components/TicketStamp";
 import type { Ticket } from "@/features/ticket/types";
 import Text from "@/shared/components/ui/Text";
@@ -7,21 +8,27 @@ import { useT } from "@/shared/i18n";
 import { ticketCountryLabel } from "@/features/ticket/lib/toTicket";
 import { colors } from "@/shared/theme/colors";
 
-const NOTCH = 16;
 const STUB = 96;
 
 export default function TicketPass({ ticket }: { ticket: Ticket }) {
   const t = useT();
   const { item, meta, status } = ticket;
   const urgent = status === "paymentDue";
-  const borderColor = urgent ? colors.terra : colors.line;
   const waiting = status === "waiting" || status === "waitEnded";
   const quantityLabel = `${meta.option ? `${meta.option} ` : ""}${t("{{n}}개", { n: item.myQuantity ?? 0 })}`;
 
   return (
-    <View style={[styles.card, { borderColor, borderWidth: urgent ? 2 : 1 }]}>
-      <View className="flex-1 px-4 py-4">
-        <View className="flex-row gap-3">
+    <View style={styles.card}>
+      {/* 외곽은 파인 자리까지 한 덩어리로 (목록 뱃표와 같음) */}
+      <TicketShape
+        notchFromRight={STUB + 1}
+        fill={colors.card}
+        stroke={urgent ? colors.terra : colors.line}
+        strokeWidth={urgent ? 2 : 1}
+      />
+      {/* 왼쪽: 그림 · 글자를 뱃표 위아래 가운데에 */}
+      <View className="flex-1 justify-center px-4 py-4">
+        <View className="flex-row items-center gap-3">
           <Image
             source={item.image}
             contentFit={item.imageFit}
@@ -49,40 +56,41 @@ export default function TicketPass({ ticket }: { ticket: Ticket }) {
           </View>
         </View>
       </View>
-      <View style={[styles.divider, { borderColor }]} />
-      <View style={[styles.notch, styles.notchTop, { borderColor }]} />
-      <View style={[styles.notch, styles.notchBottom, { borderColor }]} />
-      <View className="items-center py-4" style={{ width: STUB }}>
-        <Text className="text-[12px] text-sub">{waiting ? "대기 순번" : "탑승 번호"}</Text>
-        <Text className="font-bold text-[20px]">
-          {waiting ? t("{{n}}번", { n: item.waitNumber }) : `No.${item.boardingNumber}`}
-        </Text>
-        <View className="mt-auto">
-          <TicketStamp status={status} large />
+      {/* 절취선 (점선) */}
+      <View style={styles.divider} />
+      {/* 오른쪽: 탑승 번호 · 도장 */}
+      <View style={styles.stub}>
+        <View className="items-center">
+          <Text className="font-medium text-[12px] text-sub">
+            {waiting ? "대기 순번" : "탑승 번호"}
+          </Text>
+          <Text className="font-bold text-[20px] leading-[26px]">
+            {waiting ? t("{{n}}번", { n: item.waitNumber }) : `No.${item.boardingNumber}`}
+          </Text>
         </View>
+        <TicketStamp status={status} large />
       </View>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  card: {
-    flexDirection: "row",
-    minHeight: 168,
-    borderRadius: 16,
-    backgroundColor: colors.card,
-    overflow: "hidden",
-  },
-  divider: { borderLeftWidth: 1, borderStyle: "dashed", marginVertical: 12 },
-  notch: {
+  card: { flexDirection: "row", minHeight: 168 },
+  divider: {
     position: "absolute",
-    right: STUB - NOTCH / 2,
-    width: NOTCH,
-    height: NOTCH,
-    borderRadius: NOTCH / 2,
-    borderWidth: 1,
-    backgroundColor: colors.paper,
+    right: STUB,
+    top: 12,
+    bottom: 12,
+    borderLeftWidth: 1.5,
+    borderStyle: "dashed",
+    borderColor: colors.line,
   },
-  notchTop: { top: -NOTCH / 2 },
-  notchBottom: { bottom: -NOTCH / 2 },
+  stub: {
+    width: STUB,
+    alignItems: "center",
+    justifyContent: "space-between",
+    paddingTop: 16,
+    paddingBottom: 12,
+    gap: 8,
+  },
 });
