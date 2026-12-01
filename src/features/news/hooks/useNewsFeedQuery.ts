@@ -2,6 +2,7 @@ import { toFollowingStory, toNewsPost, toOpenItem } from "@/features/news/api/ne
 import type { NewsFeedResponse } from "@/features/news/types";
 import { useGetPostFeedInfinite } from "@/shared/api/generated/artist-post/artist-post";
 import { useGetMyFollowings } from "@/shared/api/generated/member/member";
+import { isForbidden } from "@/shared/api/apiError";
 import { flattenPages, pageInfiniteOptions } from "@/shared/api/pagination";
 import { useSessionStore } from "@/shared/stores/sessionStore";
 
@@ -43,15 +44,18 @@ export default function useNewsFeedQuery() {
     },
   );
 
-  const data: NewsFeedResponse | undefined = !isLoggedIn
-    ? EMPTY_FEED
-    : feed.data && { ...feed.data, stories: stories.data ?? [] };
+  // 작가 계정은 서버가 403 → 팔로우한 작가가 없는 상태로 보여 준다
+  const forbidden = isForbidden(feed.error);
+  const data: NewsFeedResponse | undefined =
+    !isLoggedIn || forbidden
+      ? EMPTY_FEED
+      : feed.data && { ...feed.data, stories: stories.data ?? [] };
 
   return {
     data,
-    error: feed.error,
+    error: forbidden ? null : feed.error,
     isPending: isLoggedIn && feed.isPending,
-    isError: feed.isError,
+    isError: feed.isError && !forbidden,
     refetch: feed.refetch,
     hasNextPage: feed.hasNextPage,
     isFetchingNextPage: feed.isFetchingNextPage,

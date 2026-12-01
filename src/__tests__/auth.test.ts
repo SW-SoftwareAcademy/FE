@@ -3,7 +3,7 @@ import { verifyEmailCode } from "@/features/auth/api/signupApi";
 import { useArtistApplyStore } from "@/features/artistApply/store/artistApplyStore";
 import { logout, toSessionUser } from "@/features/auth/lib/session";
 import { needsArtistApply, syncArtistStatus } from "@/features/auth/lib/syncArtistStatus";
-import { ApiError } from "@/shared/api/apiError";
+import { ApiError, isForbidden } from "@/shared/api/apiError";
 import {
   confirmEmailVerification,
   login,
@@ -126,6 +126,26 @@ describe("작가 신청 상태 동기화", () => {
     useArtistApplyStore.getState().setStatus("pending");
     syncArtistStatus(toSessionUser(SESSION.member, "email"));
     expect(useArtistApplyStore.getState().status).toBe("none");
+  });
+});
+
+describe("로그인 모드", () => {
+  const base = { memberId: 1, email: "a@b.c", nickname: "하늘조각", provider: "email" } as const;
+
+  it("승인된 작가는 작가 모드로, 팬 · 심사 중 작가는 팬 모드로 시작한다", () => {
+    const { signIn } = useSessionStore.getState();
+    signIn({ ...base, role: "artist", artistReview: "approved" });
+    expect(useSessionStore.getState().mode).toBe("artist");
+    signIn({ ...base, role: "artist", artistReview: "pending" });
+    expect(useSessionStore.getState().mode).toBe("fan");
+    signIn({ ...base, role: "fan" });
+    expect(useSessionStore.getState().mode).toBe("fan");
+  });
+
+  it("403 만 빈 목록으로 넘긴다", () => {
+    expect(isForbidden(new ApiError({ status: 403, code: "AUTH403_02", message: "" }))).toBe(true);
+    expect(isForbidden(new ApiError({ status: 500, code: "X", message: "" }))).toBe(false);
+    expect(isForbidden(undefined)).toBe(false);
   });
 });
 
