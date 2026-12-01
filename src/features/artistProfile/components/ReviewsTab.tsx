@@ -1,4 +1,4 @@
-import { ChevronDown, CircleHelp, EllipsisVertical, ThumbsUp } from "lucide-react-native";
+import { ChevronDown, EllipsisVertical, ThumbsUp } from "lucide-react-native";
 import { Image } from "expo-image";
 import { Fragment } from "react";
 import { Pressable, ScrollView, View } from "react-native";
@@ -153,10 +153,6 @@ export default function ReviewsTab({
           <Text className="font-bold text-[18px]">이전 공동제작 후기</Text>
           <Text className="font-bold text-[18px] text-coral">{reviewSummary.totalCount}</Text>
         </View>
-        <Pressable className="flex-row items-center gap-1" hitSlop={6}>
-          <Text className="text-[12px] text-sub">운영정책</Text>
-          <CircleHelp size={16} color={colors.sub} />
-        </Pressable>
       </View>
       <View className="mt-4 gap-3 border-b border-line pb-5">
         {reviewSummary.scores.map((score) => (
