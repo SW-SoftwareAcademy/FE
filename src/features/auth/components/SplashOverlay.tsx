@@ -14,7 +14,7 @@ import LogoIcon from "@/assets/icons/common/logo.svg";
 import HanjiBackground from "@/features/auth/components/HanjiBackground";
 import RopeStrand from "@/features/auth/components/RopeStrand";
 import {
-  KNOT_STRANDS,
+  KNOT_PIECES,
   STAGE_HEIGHT,
   STAGE_WIDTH,
   TIMELINE_MS,
@@ -63,7 +63,7 @@ export default function SplashOverlay({ onDone }: { onDone: () => void }) {
           viewBox={`0 0 ${STAGE_WIDTH} ${STAGE_HEIGHT}`}
           style={StyleSheet.absoluteFill}
         >
-          {KNOT_STRANDS.map((strand) => (
+          {KNOT_PIECES.map((strand) => (
             <RopeStrand key={strand.id} strand={strand} time={time} />
           ))}
         </Svg>

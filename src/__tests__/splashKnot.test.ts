@@ -1,4 +1,7 @@
 import {
+  buildBridges,
+  KNOT_LINKS,
+  KNOT_PIECES,
   KNOT_STRANDS,
   polylineLength,
   samplePath,
@@ -46,5 +49,28 @@ describe("스플래시 매듭", () => {
     expect(parts.every((value) => value >= 0)).toBe(true);
     expect(sum(patterned)).toBeCloseTo(101, 1);
     expect(trimDash(100, 0.5, 0.5)).toBe("0 101");
+  });
+
+  it("끊긴 조각을 곡선으로 이어 홍색 · 먹색 끈이 한 줄로 지나간다", () => {
+    const bridges = buildBridges();
+    expect(bridges).toHaveLength(KNOT_LINKS.length);
+    expect(KNOT_PIECES).toHaveLength(KNOT_STRANDS.length + KNOT_LINKS.length);
+    const byId = new Map(KNOT_STRANDS.map((strand) => [strand.id, strand]));
+    const tipOf = (id: string, end: "start" | "end") => {
+      const strand = byId.get(id)!;
+      const points = samplePath(strand.d, strand.x, strand.y);
+      return end === "start" ? points[0] : points[points.length - 1];
+    };
+    bridges.forEach((bridge, index) => {
+      const { from, to } = KNOT_LINKS[index];
+      const points = samplePath(bridge.d);
+      const [sx, sy] = tipOf(from[0], from[1]);
+      const [ex, ey] = tipOf(to[0], to[1]);
+      expect(Math.hypot(points[0][0] - sx, points[0][1] - sy)).toBeLessThan(0.05);
+      const last = points[points.length - 1];
+      expect(Math.hypot(last[0] - ex, last[1] - ey)).toBeLessThan(0.05);
+      // 같은 색 끈끼리만 잇는다
+      expect(byId.get(from[0])!.color).toBe(byId.get(to[0])!.color);
+    });
   });
 });
