@@ -1,7 +1,12 @@
 import { Image } from "expo-image";
 import { router } from "expo-router";
 import { Pressable, View } from "react-native";
-import { amountProgress, publicStatusLabel } from "@/features/coproduction/lib/status";
+import ImageStatusPill from "@/features/coproduction/components/ImageStatusPill";
+import {
+  amountProgress,
+  isRecruitClosed,
+  publicStatusLabel,
+} from "@/features/coproduction/lib/status";
 import type { CoproductionSummary } from "@/features/coproduction/types";
 import Text from "@/shared/components/ui/Text";
 import { formatWon } from "@/shared/lib/currency";
@@ -19,23 +24,28 @@ function ProgressLine({ ratio, color }: { ratio: number; color: string }) {
   );
 }
 
+// 마감이 이만큼 남으면 남은 날짜를 주황색으로
+export const URGENT_DAYS = 3;
+
 function CardProgress({ item }: { item: CoproductionSummary }) {
   const t = useT();
   if (item.status === "recruiting" && !item.closed) {
     // 목표 판정은 금액 기준이라 달성률로 막대를 채운다 (100% 넘으면 막대는 가득)
-    const { funded, goal, rate } = amountProgress(item);
+    const { funded, rate } = amountProgress(item);
+    // 3일 이하로 남으면 게이지와 같은 주황색으로 (Figma b · 제작 · 목록 · 풀 스크롤)
+    const urgent = item.daysLeft <= URGENT_DAYS;
 
     return (
       <View className="mt-1">
-        <View className="flex-row items-end justify-between">
+        <View className="flex-row items-end gap-1.5">
           <Text className="font-bold text-[15px] text-coral">{rate}%</Text>
-          <Text className="mb-px font-bold text-[12px]">
+          <Text className="mb-px flex-1 text-[12px] text-sub" numberOfLines={1}>
+            {t("{{amount}}원", { amount: funded.toLocaleString("ko-KR") })}
+          </Text>
+          <Text className={`mb-px font-bold text-[12px] ${urgent ? "text-coral" : "text-ink"}`}>
             {t("{{n}}일 남음", { n: item.daysLeft })}
           </Text>
         </View>
-        <Text className="text-[12px] text-sub" numberOfLines={1}>
-          {formatWon(funded)} / {formatWon(goal)}
-        </Text>
         <View className="mt-2">
           <ProgressLine ratio={rate / 100} color={colors.coral} />
         </View>
@@ -90,6 +100,15 @@ export default function CoproductionCard({ item }: { item: CoproductionSummary }
           style={{ width: "100%", height: "100%" }}
           contentFit={item.imageFit}
           transition={150}
+        />
+        <ImageStatusPill
+          kind={
+            isRecruitClosed(item)
+              ? "closed"
+              : item.status === "recruiting"
+                ? "recruiting"
+                : "paying"
+          }
         />
       </View>
       <Text className="mt-2.5 text-[12px] text-sub">{item.artistName}</Text>

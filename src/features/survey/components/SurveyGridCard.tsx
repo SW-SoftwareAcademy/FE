@@ -1,6 +1,8 @@
 import { Image } from "expo-image";
 import { router } from "expo-router";
 import { Pressable, View } from "react-native";
+import { URGENT_DAYS } from "@/features/coproduction/components/CoproductionCard";
+import ImageStatusPill from "@/features/coproduction/components/ImageStatusPill";
 import useSurveyTotals from "@/features/survey/hooks/useSurveyTotals";
 import { getCurrentPrice } from "@/features/survey/lib/tier";
 import type { Survey } from "@/features/survey/types";
@@ -26,9 +28,7 @@ export default function SurveyGridCard({ survey }: { survey: Survey }) {
           contentFit="cover"
           transition={150}
         />
-        <View className="absolute left-2 top-2 rounded-md bg-navy px-1.5 py-0.5">
-          <Text className="font-bold text-[11px] text-white">수요조사 중</Text>
-        </View>
+        <ImageStatusPill kind="survey" />
       </View>
       <Text className="mt-2.5 text-[12px] text-sub">{survey.artistName}</Text>
       <Text className="font-medium text-[14px]" numberOfLines={1}>
@@ -41,7 +41,11 @@ export default function SurveyGridCard({ survey }: { survey: Survey }) {
         <Text className="font-bold text-[13px] text-navy">
           {t("{{people}}명 · {{n}}개", { people: respondentCount, n: totalQuantity })}
         </Text>
-        <Text className="text-[13px] text-sub">D-{survey.dDay}</Text>
+        <Text
+          className={`text-[13px] ${survey.dDay <= URGENT_DAYS ? "font-bold text-coral" : "text-sub"}`}
+        >
+          D-{survey.dDay}
+        </Text>
       </View>
     </Pressable>
   );

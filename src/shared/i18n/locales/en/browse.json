@@ -427,6 +427,14 @@
   "새 수요조사": "New survey",
   "수요조사 참여하기": "Join the survey",
   "배 보러 가기": "See the ship",
-  "지금 많이 타는 배": "Popular ships now",
-  "전체 배": "All ships"
+  "전체 배": "All ships",
+  "지금 모집 중인 배가 없어요": "No ships are boarding right now",
+  "인기 있는 배": "Popular ships",
+  "{{amount}}원": "₩{{amount}}",
+  "굿즈 이름이나 작가로 찾기": "Search goods or artists",
+  "찾는 배가 없어요": "No ships found",
+  "다른 이름으로 찾아보세요": "Try a different name",
+  "지금 해당하는 배가 없어요": "No ships here right now",
+  "새 공동제작이 열리면 알려드릴게요": "We'll let you know when a new co-production opens",
+  "인기순": "Popular"
 }
