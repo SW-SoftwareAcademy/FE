@@ -4,6 +4,7 @@ import { Pressable, ScrollView, View } from "react-native";
 import SuggestedArtistRow from "@/features/artist/components/SuggestedArtistRow";
 import useSuggestedArtistsQuery from "@/features/artist/hooks/useSuggestedArtistsQuery";
 import FollowingStories from "@/features/news/components/FollowingStories";
+import NewsBanner from "@/features/news/components/NewsBanner";
 import NewsFeedSkeleton from "@/features/news/components/NewsFeedSkeleton";
 import NewsPostItem from "@/features/news/components/NewsPostItem";
 import OpenItemRow from "@/features/news/components/OpenItemRow";
@@ -43,11 +44,11 @@ function EmptyFollowing() {
   const { data: artists = [] } = useSuggestedArtistsQuery(5);
 
   return (
-    <View className="pt-8">
+    <View className="pt-7">
       <EmptyState
         image={emptyTiger}
-        imageWidth={130}
-        imageHeight={130}
+        imageWidth={111}
+        imageHeight={118}
         title="아직 팔로우한 작가가 없어요"
         description={"마음에 드는 작가를 팔로우 하고 나와 맞는 작품을\n만나보세요"}
       />
@@ -85,6 +86,8 @@ export default function ArtistNews() {
       }}
       scrollEventThrottle={200}
     >
+      {/* 맨 위 배너 (Figma 작가소식 메인화면) · 팔로우 전후 모두 */}
+      <NewsBanner />
       {isPending ? (
         <NewsFeedSkeleton />
       ) : !data ? (
