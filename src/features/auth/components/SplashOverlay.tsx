@@ -4,114 +4,72 @@ import Animated, {
   Easing,
   runOnJS,
   useAnimatedStyle,
+  useReducedMotion,
   useSharedValue,
   withDelay,
   withTiming,
 } from "react-native-reanimated";
-import CenterOne from "@/assets/icons/start/splash/center-1.svg";
-import CenterTwo from "@/assets/icons/start/splash/center-2.svg";
-import CenterThree from "@/assets/icons/start/splash/center-3.svg";
-import LineBottomLeft from "@/assets/icons/start/splash/line-bottom-left.svg";
-import LineBottomRight from "@/assets/icons/start/splash/line-bottom-right.svg";
-import LineTopLeft from "@/assets/icons/start/splash/line-top-left.svg";
-import LineTopRight from "@/assets/icons/start/splash/line-top-right.svg";
-import LoopLeftBottom from "@/assets/icons/start/splash/loop-left-bottom.svg";
-import LoopLeftEnd from "@/assets/icons/start/splash/loop-left-end.svg";
-import LoopLeftTop from "@/assets/icons/start/splash/loop-left-top.svg";
-import LoopRightBottom from "@/assets/icons/start/splash/loop-right-bottom.svg";
-import LoopRightEnd from "@/assets/icons/start/splash/loop-right-end.svg";
-import LoopRightTop from "@/assets/icons/start/splash/loop-right-top.svg";
+import Svg from "react-native-svg";
 import LogoIcon from "@/assets/icons/common/logo.svg";
+import HanjiBackground from "@/features/auth/components/HanjiBackground";
+import RopeStrand from "@/features/auth/components/RopeStrand";
+import {
+  KNOT_STRANDS,
+  STAGE_HEIGHT,
+  STAGE_WIDTH,
+  TIMELINE_MS,
+} from "@/features/auth/lib/splashKnot";
 
-const STAGE_WIDTH = 390;
-const STAGE_HEIGHT = 844;
-const BACKGROUND = "#F7F2E8";
-const STEP_MS = 380;
-const EASE = Easing.out(Easing.cubic);
+const PAPER = "#F7F2E8";
+// 마지막 가닥이 풀리는 시점(0.944) 뒤 잠깐 머물렀다가 화면을 걷는다
+const KNOT_DONE_MS = TIMELINE_MS * 0.944;
+const HOLD_MS = 200;
+const FADE_MS = 380;
+// 움직임 줄이기 설정이면 매듭 없이 로고만 잠깐
+const REDUCED_HOLD_MS = 600;
 
-type Motion = { delay: number; x?: number; y?: number; scale?: number };
-
-function Piece({ motion, children }: { motion: Motion; children: React.ReactNode }) {
-  const progress = useSharedValue(0);
-
-  useEffect(() => {
-    progress.value = withDelay(motion.delay, withTiming(1, { duration: STEP_MS, easing: EASE }));
-  }, [motion.delay, progress]);
-
-  const style = useAnimatedStyle(() => ({
-    opacity: 1 - progress.value,
-    transform: [
-      { translateX: (motion.x ?? 0) * progress.value },
-      { translateY: (motion.y ?? 0) * progress.value },
-      { scale: 1 - (1 - (motion.scale ?? 1)) * progress.value },
-    ],
-  }));
-
-  return <Animated.View style={[StyleSheet.absoluteFill, style]}>{children}</Animated.View>;
-}
-
-const svg = (Component: typeof CenterOne, height = STAGE_HEIGHT, top = 0) => (
-  <Component width={STAGE_WIDTH} height={height} style={{ position: "absolute", top }} />
-);
-
+// 앱 시작 스플래시: 한지 바탕 위 장구매듭이 Figma 타이밍대로 한 가닥씩 풀린 뒤 로고만 남고 걷힌다
 export default function SplashOverlay({ onDone }: { onDone: () => void }) {
   const { width, height } = useWindowDimensions();
   const scale = Math.max(width / STAGE_WIDTH, height / STAGE_HEIGHT);
+  const reduceMotion = useReducedMotion();
+  const time = useSharedValue(reduceMotion ? TIMELINE_MS : 0);
   const fade = useSharedValue(1);
-  const logo = useSharedValue(1);
 
   useEffect(() => {
-    logo.value = withDelay(STEP_MS * 5, withTiming(0, { duration: STEP_MS }));
+    if (!reduceMotion) {
+      time.value = withTiming(TIMELINE_MS, { duration: TIMELINE_MS, easing: Easing.linear });
+    }
     fade.value = withDelay(
-      STEP_MS * 6,
-      withTiming(0, { duration: STEP_MS }, (finished) => {
+      reduceMotion ? REDUCED_HOLD_MS : KNOT_DONE_MS + HOLD_MS,
+      withTiming(0, { duration: FADE_MS }, (finished) => {
         if (finished) runOnJS(onDone)();
       }),
     );
-  }, [fade, logo, onDone]);
+  }, [fade, onDone, reduceMotion, time]);
 
   const containerStyle = useAnimatedStyle(() => ({ opacity: fade.value }));
-  const logoStyle = useAnimatedStyle(() => ({ opacity: logo.value }));
 
   return (
     <Animated.View
       pointerEvents="none"
       style={[StyleSheet.absoluteFill, styles.container, containerStyle]}
     >
-      <View
-        style={{
-          width: STAGE_WIDTH,
-          height: STAGE_HEIGHT,
-          transform: [{ scale }],
-        }}
-      >
-        <View style={styles.glow} />
-        <Piece motion={{ delay: STEP_MS, y: 160 }}>
-          {svg(LineBottomLeft)}
-          {svg(LineBottomRight, 889.5)}
-        </Piece>
-        <Piece motion={{ delay: STEP_MS * 1.6, y: -160 }}>
-          {svg(LineTopLeft, 856.5, -12.5)}
-          {svg(LineTopRight, 903, -12.5)}
-        </Piece>
-        <Piece motion={{ delay: STEP_MS * 2.4, x: -90 }}>
-          {svg(LoopLeftTop)}
-          {svg(LoopLeftEnd)}
-          {svg(LoopLeftBottom)}
-        </Piece>
-        <Piece motion={{ delay: STEP_MS * 2.4, x: 90 }}>
-          {svg(LoopRightTop)}
-          {svg(LoopRightEnd)}
-          {svg(LoopRightBottom)}
-        </Piece>
-        <Piece motion={{ delay: STEP_MS * 3.4, scale: 0.4 }}>
-          {svg(CenterOne)}
-          {svg(CenterTwo)}
-          {svg(CenterThree)}
-        </Piece>
-        <Animated.View style={[styles.logo, logoStyle]}>
+      <View style={{ width: STAGE_WIDTH, height: STAGE_HEIGHT, transform: [{ scale }] }}>
+        <HanjiBackground />
+        <Svg
+          width={STAGE_WIDTH}
+          height={STAGE_HEIGHT}
+          viewBox={`0 0 ${STAGE_WIDTH} ${STAGE_HEIGHT}`}
+          style={StyleSheet.absoluteFill}
+        >
+          {KNOT_STRANDS.map((strand) => (
+            <RopeStrand key={strand.id} strand={strand} time={time} />
+          ))}
+        </Svg>
+        <View style={styles.logo}>
           <LogoIcon width={300} height={60} />
-        </Animated.View>
+        </View>
       </View>
     </Animated.View>
   );
@@ -122,17 +80,8 @@ const styles = StyleSheet.create({
     zIndex: 100,
     alignItems: "center",
     justifyContent: "center",
-    backgroundColor: BACKGROUND,
+    backgroundColor: PAPER,
     overflow: "hidden",
-  },
-  glow: {
-    position: "absolute",
-    left: 45,
-    top: 190,
-    width: 300,
-    height: 280,
-    borderRadius: 150,
-    backgroundColor: "rgba(209, 164, 84, 0.06)",
   },
   logo: { position: "absolute", left: 45, top: 506 },
 });
