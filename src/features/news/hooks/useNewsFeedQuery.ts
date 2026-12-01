@@ -19,7 +19,8 @@ const EMPTY_FEED: NewsFeedResponse = {
 // 팔로우한 작가 소식 (최근 7일, 무한 스크롤) + 위쪽 팔로우 작가 줄
 // 로그인하지 않으면 팔로우가 없는 상태로 보여 준다
 export default function useNewsFeedQuery() {
-  const isLoggedIn = useSessionStore((state) => state.isLoggedIn);
+  // 팬 API 는 구매자 모드에서만 부른다 (작가 모드 화면 뒤에 남은 팬 탭이 계속 부르지 않게)
+  const isLoggedIn = useSessionStore((state) => state.isLoggedIn && state.mode === "fan");
 
   const feed = useGetPostFeedInfinite<Omit<NewsFeedResponse, "stories">>(undefined, {
     query: {
