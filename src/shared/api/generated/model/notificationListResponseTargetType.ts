@@ -19,4 +19,5 @@ export const NotificationListResponseTargetType = {
   SETTLEMENT: "SETTLEMENT",
   SUPPORT_INQUIRY: "SUPPORT_INQUIRY",
   PAYOUT_ACCOUNT: "PAYOUT_ACCOUNT",
+  PROJECT_INQUIRY: "PROJECT_INQUIRY",
 } as const;

@@ -42,6 +42,12 @@ const OPERATION_NAMES: Record<string, string> = {
   "GET /api/v1/projects/{projectId}": "getProject",
   "GET /api/v1/projects/{projectId}/quote": "getProjectQuote",
   "GET /api/v1/projects/{projectId}/inquiries": "getProjectInquiries",
+  "POST /api/v1/projects/{projectId}/inquiries": "createProjectInquiry",
+  "GET /api/v1/projects/inquiries/me": "getMyProjectInquiries",
+  "GET /api/v1/projects/inquiries/{inquiryId}": "getMyProjectInquiry",
+  "GET /api/v1/artists/me/inquiries": "getReceivedInquiries",
+  "GET /api/v1/artists/me/inquiries/{inquiryId}": "getReceivedInquiry",
+  "POST /api/v1/artists/me/inquiries/{inquiryId}/answer": "answerReceivedInquiry",
   "PUT /api/v1/projects/{projectId}/like": "likeProject",
   "DELETE /api/v1/projects/{projectId}/like": "unlikeProject",
   "POST /api/v1/projects/{projectId}/participations": "boardProject",
@@ -160,6 +166,8 @@ const PAGED_OPERATIONS = [
   "getReceivedProposals",
   "getMySettlements",
   "getMyGoodsAnalyses",
+  "getMyProjectInquiries",
+  "getReceivedInquiries",
 ];
 
 type Schema = { $ref?: string; properties?: Record<string, Schema> };

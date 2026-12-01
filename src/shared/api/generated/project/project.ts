@@ -664,161 +664,6 @@ export const useCreateProject = <TError = ErrorType<unknown>, TContext = unknown
   return useMutation(getCreateProjectMutationOptions(options), queryClient);
 };
 /**
- * 모집·제작 현황, 단가 구간, 나라별 배송 정보를 공개합니다.
- * 로그인하면 내 나라 배송 가능 여부와 본인의 작가 팔로우·공동제작 좋아요 여부가 표시됩니다.
- * 로그인한 팬에게는 현재 탑승 상태를 표시하며, 결제 진행 중이면 대기 인원과 결제 완료 인원을 표시합니다.
- * TAKEN_DOWN은200과 최소 정보입니다. refundStatus는 NO_REFUND/IN_PROGRESS/ACTION_REQUIRED/INTEGRATION_PENDING/COMPLETED 환불 진행 요약이며, POLICY_PENDING은 정책 확정 전에 내려간 옛 작업입니다. 실제 작업이 없으면 null입니다.
- * @summary 공동제작 상세 조회
- */
-export const getProject = (
-  projectId: number,
-  params?: GetProjectParams,
-  options?: SecondParameter<typeof apiClient>,
-  signal?: AbortSignal,
-) => {
-  return apiClient<ProjectDetailResponse>(
-    { url: `/api/v1/projects/${projectId}`, method: "GET", params, signal },
-    options,
-  );
-};
-
-export const getGetProjectQueryKey = (projectId: number, params?: GetProjectParams) => {
-  return [`/api/v1/projects/${projectId}`, ...(params ? [params] : [])] as const;
-};
-
-export const getGetProjectQueryOptions = <
-  TData = Awaited<ReturnType<typeof getProject>>,
-  TError = ErrorType<unknown>,
->(
-  projectId: number,
-  params?: GetProjectParams,
-  options?: {
-    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof getProject>>, TError, TData>>;
-    request?: SecondParameter<typeof apiClient>;
-  },
-) => {
-  const { query: queryOptions, request: requestOptions } = options ?? {};
-
-  const queryKey = queryOptions?.queryKey ?? getGetProjectQueryKey(projectId, params);
-
-  const queryFn: QueryFunction<Awaited<ReturnType<typeof getProject>>> = ({ signal }) =>
-    getProject(projectId, params, requestOptions, signal);
-
-  return {
-    queryKey,
-    queryFn,
-    enabled: projectId !== null && projectId !== undefined,
-    ...queryOptions,
-  } as UseQueryOptions<Awaited<ReturnType<typeof getProject>>, TError, TData> & {
-    queryKey: DataTag<QueryKey, TData, TError>;
-  };
-};
-
-export type GetProjectQueryResult = NonNullable<Awaited<ReturnType<typeof getProject>>>;
-export type GetProjectQueryError = ErrorType<unknown>;
-
-/**
- * 모집·제작 현황, 단가 구간, 나라별 배송 정보를 공개합니다.
- * 로그인하면 내 나라 배송 가능 여부와 본인의 작가 팔로우·공동제작 좋아요 여부가 표시됩니다.
- * 로그인한 팬에게는 현재 탑승 상태를 표시하며, 결제 진행 중이면 대기 인원과 결제 완료 인원을 표시합니다.
- * TAKEN_DOWN은200과 최소 정보입니다. refundStatus는 NO_REFUND/IN_PROGRESS/ACTION_REQUIRED/INTEGRATION_PENDING/COMPLETED 환불 진행 요약이며, POLICY_PENDING은 정책 확정 전에 내려간 옛 작업입니다. 실제 작업이 없으면 null입니다.
- * @summary 공동제작 상세 조회
- */
-export function useGetProject<
-  TData = Awaited<ReturnType<typeof getProject>>,
-  TError = ErrorType<unknown>,
->(
-  projectId: number,
-  params: undefined | GetProjectParams,
-  options: {
-    query: Partial<UseQueryOptions<Awaited<ReturnType<typeof getProject>>, TError, TData>> &
-      Pick<
-        DefinedInitialDataOptions<
-          Awaited<ReturnType<typeof getProject>>,
-          TError,
-          Awaited<ReturnType<typeof getProject>>
-        >,
-        "initialData"
-      >;
-    request?: SecondParameter<typeof apiClient>;
-  },
-  queryClient?: QueryClient,
-): DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
-/**
- * 모집·제작 현황, 단가 구간, 나라별 배송 정보를 공개합니다.
- * 로그인하면 내 나라 배송 가능 여부와 본인의 작가 팔로우·공동제작 좋아요 여부가 표시됩니다.
- * 로그인한 팬에게는 현재 탑승 상태를 표시하며, 결제 진행 중이면 대기 인원과 결제 완료 인원을 표시합니다.
- * TAKEN_DOWN은200과 최소 정보입니다. refundStatus는 NO_REFUND/IN_PROGRESS/ACTION_REQUIRED/INTEGRATION_PENDING/COMPLETED 환불 진행 요약이며, POLICY_PENDING은 정책 확정 전에 내려간 옛 작업입니다. 실제 작업이 없으면 null입니다.
- * @summary 공동제작 상세 조회
- */
-export function useGetProject<
-  TData = Awaited<ReturnType<typeof getProject>>,
-  TError = ErrorType<unknown>,
->(
-  projectId: number,
-  params?: GetProjectParams,
-  options?: {
-    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof getProject>>, TError, TData>> &
-      Pick<
-        UndefinedInitialDataOptions<
-          Awaited<ReturnType<typeof getProject>>,
-          TError,
-          Awaited<ReturnType<typeof getProject>>
-        >,
-        "initialData"
-      >;
-    request?: SecondParameter<typeof apiClient>;
-  },
-  queryClient?: QueryClient,
-): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
-/**
- * 모집·제작 현황, 단가 구간, 나라별 배송 정보를 공개합니다.
- * 로그인하면 내 나라 배송 가능 여부와 본인의 작가 팔로우·공동제작 좋아요 여부가 표시됩니다.
- * 로그인한 팬에게는 현재 탑승 상태를 표시하며, 결제 진행 중이면 대기 인원과 결제 완료 인원을 표시합니다.
- * TAKEN_DOWN은200과 최소 정보입니다. refundStatus는 NO_REFUND/IN_PROGRESS/ACTION_REQUIRED/INTEGRATION_PENDING/COMPLETED 환불 진행 요약이며, POLICY_PENDING은 정책 확정 전에 내려간 옛 작업입니다. 실제 작업이 없으면 null입니다.
- * @summary 공동제작 상세 조회
- */
-export function useGetProject<
-  TData = Awaited<ReturnType<typeof getProject>>,
-  TError = ErrorType<unknown>,
->(
-  projectId: number,
-  params?: GetProjectParams,
-  options?: {
-    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof getProject>>, TError, TData>>;
-    request?: SecondParameter<typeof apiClient>;
-  },
-  queryClient?: QueryClient,
-): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
-/**
- * 모집·제작 현황, 단가 구간, 나라별 배송 정보를 공개합니다.
- * 로그인하면 내 나라 배송 가능 여부와 본인의 작가 팔로우·공동제작 좋아요 여부가 표시됩니다.
- * 로그인한 팬에게는 현재 탑승 상태를 표시하며, 결제 진행 중이면 대기 인원과 결제 완료 인원을 표시합니다.
- * TAKEN_DOWN은200과 최소 정보입니다. refundStatus는 NO_REFUND/IN_PROGRESS/ACTION_REQUIRED/INTEGRATION_PENDING/COMPLETED 환불 진행 요약이며, POLICY_PENDING은 정책 확정 전에 내려간 옛 작업입니다. 실제 작업이 없으면 null입니다.
- * @summary 공동제작 상세 조회
- */
-export function useGetProject<
-  TData = Awaited<ReturnType<typeof getProject>>,
-  TError = ErrorType<unknown>,
->(
-  projectId: number,
-  params?: GetProjectParams,
-  options?: {
-    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof getProject>>, TError, TData>>;
-    request?: SecondParameter<typeof apiClient>;
-  },
-  queryClient?: QueryClient,
-): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
-  const queryOptions = getGetProjectQueryOptions(projectId, params, options);
-
-  const query = useQuery(queryOptions, queryClient) as UseQueryResult<TData, TError> & {
-    queryKey: DataTag<QueryKey, TData, TError>;
-  };
-
-  return withQueryKey(query, queryOptions.queryKey);
-}
-
-/**
  * 최신 문의와 답변을 조회합니다. 비밀 문의의 본문과 답변은 작성자에게만 표시합니다.
  * @summary 공동제작 문의 목록
  */
@@ -1170,6 +1015,161 @@ export function useGetProjectInquiries<
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
   const queryOptions = getGetProjectInquiriesQueryOptions(projectId, params, options);
+
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<TData, TError> & {
+    queryKey: DataTag<QueryKey, TData, TError>;
+  };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+/**
+ * 모집·제작 현황, 단가 구간, 나라별 배송 정보를 공개합니다.
+ * 로그인하면 내 나라 배송 가능 여부와 본인의 작가 팔로우·공동제작 좋아요 여부가 표시됩니다.
+ * 로그인한 팬에게는 현재 탑승 상태를 표시하며, 결제 진행 중이면 대기 인원과 결제 완료 인원을 표시합니다.
+ * TAKEN_DOWN은200과 최소 정보입니다. refundStatus는 NO_REFUND/IN_PROGRESS/ACTION_REQUIRED/INTEGRATION_PENDING/COMPLETED 환불 진행 요약이며, POLICY_PENDING은 정책 확정 전에 내려간 옛 작업입니다. 실제 작업이 없으면 null입니다.
+ * @summary 공동제작 상세 조회
+ */
+export const getProject = (
+  projectId: number,
+  params?: GetProjectParams,
+  options?: SecondParameter<typeof apiClient>,
+  signal?: AbortSignal,
+) => {
+  return apiClient<ProjectDetailResponse>(
+    { url: `/api/v1/projects/${projectId}`, method: "GET", params, signal },
+    options,
+  );
+};
+
+export const getGetProjectQueryKey = (projectId: number, params?: GetProjectParams) => {
+  return [`/api/v1/projects/${projectId}`, ...(params ? [params] : [])] as const;
+};
+
+export const getGetProjectQueryOptions = <
+  TData = Awaited<ReturnType<typeof getProject>>,
+  TError = ErrorType<unknown>,
+>(
+  projectId: number,
+  params?: GetProjectParams,
+  options?: {
+    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof getProject>>, TError, TData>>;
+    request?: SecondParameter<typeof apiClient>;
+  },
+) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getGetProjectQueryKey(projectId, params);
+
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof getProject>>> = ({ signal }) =>
+    getProject(projectId, params, requestOptions, signal);
+
+  return {
+    queryKey,
+    queryFn,
+    enabled: projectId !== null && projectId !== undefined,
+    ...queryOptions,
+  } as UseQueryOptions<Awaited<ReturnType<typeof getProject>>, TError, TData> & {
+    queryKey: DataTag<QueryKey, TData, TError>;
+  };
+};
+
+export type GetProjectQueryResult = NonNullable<Awaited<ReturnType<typeof getProject>>>;
+export type GetProjectQueryError = ErrorType<unknown>;
+
+/**
+ * 모집·제작 현황, 단가 구간, 나라별 배송 정보를 공개합니다.
+ * 로그인하면 내 나라 배송 가능 여부와 본인의 작가 팔로우·공동제작 좋아요 여부가 표시됩니다.
+ * 로그인한 팬에게는 현재 탑승 상태를 표시하며, 결제 진행 중이면 대기 인원과 결제 완료 인원을 표시합니다.
+ * TAKEN_DOWN은200과 최소 정보입니다. refundStatus는 NO_REFUND/IN_PROGRESS/ACTION_REQUIRED/INTEGRATION_PENDING/COMPLETED 환불 진행 요약이며, POLICY_PENDING은 정책 확정 전에 내려간 옛 작업입니다. 실제 작업이 없으면 null입니다.
+ * @summary 공동제작 상세 조회
+ */
+export function useGetProject<
+  TData = Awaited<ReturnType<typeof getProject>>,
+  TError = ErrorType<unknown>,
+>(
+  projectId: number,
+  params: undefined | GetProjectParams,
+  options: {
+    query: Partial<UseQueryOptions<Awaited<ReturnType<typeof getProject>>, TError, TData>> &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getProject>>,
+          TError,
+          Awaited<ReturnType<typeof getProject>>
+        >,
+        "initialData"
+      >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+  queryClient?: QueryClient,
+): DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * 모집·제작 현황, 단가 구간, 나라별 배송 정보를 공개합니다.
+ * 로그인하면 내 나라 배송 가능 여부와 본인의 작가 팔로우·공동제작 좋아요 여부가 표시됩니다.
+ * 로그인한 팬에게는 현재 탑승 상태를 표시하며, 결제 진행 중이면 대기 인원과 결제 완료 인원을 표시합니다.
+ * TAKEN_DOWN은200과 최소 정보입니다. refundStatus는 NO_REFUND/IN_PROGRESS/ACTION_REQUIRED/INTEGRATION_PENDING/COMPLETED 환불 진행 요약이며, POLICY_PENDING은 정책 확정 전에 내려간 옛 작업입니다. 실제 작업이 없으면 null입니다.
+ * @summary 공동제작 상세 조회
+ */
+export function useGetProject<
+  TData = Awaited<ReturnType<typeof getProject>>,
+  TError = ErrorType<unknown>,
+>(
+  projectId: number,
+  params?: GetProjectParams,
+  options?: {
+    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof getProject>>, TError, TData>> &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getProject>>,
+          TError,
+          Awaited<ReturnType<typeof getProject>>
+        >,
+        "initialData"
+      >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * 모집·제작 현황, 단가 구간, 나라별 배송 정보를 공개합니다.
+ * 로그인하면 내 나라 배송 가능 여부와 본인의 작가 팔로우·공동제작 좋아요 여부가 표시됩니다.
+ * 로그인한 팬에게는 현재 탑승 상태를 표시하며, 결제 진행 중이면 대기 인원과 결제 완료 인원을 표시합니다.
+ * TAKEN_DOWN은200과 최소 정보입니다. refundStatus는 NO_REFUND/IN_PROGRESS/ACTION_REQUIRED/INTEGRATION_PENDING/COMPLETED 환불 진행 요약이며, POLICY_PENDING은 정책 확정 전에 내려간 옛 작업입니다. 실제 작업이 없으면 null입니다.
+ * @summary 공동제작 상세 조회
+ */
+export function useGetProject<
+  TData = Awaited<ReturnType<typeof getProject>>,
+  TError = ErrorType<unknown>,
+>(
+  projectId: number,
+  params?: GetProjectParams,
+  options?: {
+    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof getProject>>, TError, TData>>;
+    request?: SecondParameter<typeof apiClient>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * 모집·제작 현황, 단가 구간, 나라별 배송 정보를 공개합니다.
+ * 로그인하면 내 나라 배송 가능 여부와 본인의 작가 팔로우·공동제작 좋아요 여부가 표시됩니다.
+ * 로그인한 팬에게는 현재 탑승 상태를 표시하며, 결제 진행 중이면 대기 인원과 결제 완료 인원을 표시합니다.
+ * TAKEN_DOWN은200과 최소 정보입니다. refundStatus는 NO_REFUND/IN_PROGRESS/ACTION_REQUIRED/INTEGRATION_PENDING/COMPLETED 환불 진행 요약이며, POLICY_PENDING은 정책 확정 전에 내려간 옛 작업입니다. 실제 작업이 없으면 null입니다.
+ * @summary 공동제작 상세 조회
+ */
+export function useGetProject<
+  TData = Awaited<ReturnType<typeof getProject>>,
+  TError = ErrorType<unknown>,
+>(
+  projectId: number,
+  params?: GetProjectParams,
+  options?: {
+    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof getProject>>, TError, TData>>;
+    request?: SecondParameter<typeof apiClient>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+  const queryOptions = getGetProjectQueryOptions(projectId, params, options);
 
   const query = useQuery(queryOptions, queryClient) as UseQueryResult<TData, TError> & {
     queryKey: DataTag<QueryKey, TData, TError>;
