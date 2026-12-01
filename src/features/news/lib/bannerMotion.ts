@@ -2,13 +2,13 @@
 // 키프레임 대신 물리처럼 이어지는 곡선(포물선 점프 · 감쇠 진자 · 스프링 착지)이라 끊김이 없다
 
 export const CYCLE = 3600;
-const IDLE_END = 1400;
-const CROUCH = 300;
-const AIR = 560;
-const TAKEOFF = IDLE_END + CROUCH;
-const LAND = TAKEOFF + AIR;
-// 점프 꼭대기에서 앞발로 풍경 물고기를 친다
-export const HIT_AT = TAKEOFF + AIR / 2;
+const ANTIC_START = 1500;
+const SWAT_START = 1800;
+const SWAT_PEAK = 2020;
+const HOP_END = 2360;
+const SWAT_ANGLE = 125;
+// 앞발이 가장 높이 올라간 순간 풍경 물고기를 친다
+export const HIT_AT = SWAT_PEAK - 10;
 
 const clamp01 = (x: number) => {
   "worklet";
@@ -18,44 +18,79 @@ const easeInOut = (x: number) => {
   "worklet";
   return x < 0.5 ? 2 * x * x : 1 - Math.pow(-2 * x + 2, 2) / 2;
 };
+// 반복 주기(CYCLE)를 나누어떨어지는 주기의 사인 → 반복 이음매가 없다
+const wave = (t: number, period: number) => {
+  "worklet";
+  return Math.sin((t / period) * Math.PI * 2);
+};
+// t 이후 감쇠 진동 (t 전에는 0)
+const ring = (t: number, from: number, amp: number, decay: number, period: number) => {
+  "worklet";
+  if (t < from) return 0;
+  const d = t - from;
+  return amp * Math.exp(-d / decay) * Math.sin((d / period) * Math.PI * 2);
+};
 
-export interface TigerPose {
-  y: number;
-  rotate: number;
+export interface TigerRig {
+  hop: number;
+  lean: number;
   scaleX: number;
   scaleY: number;
+  swatArm: number;
+  restArm: number;
+  head: number;
+  tail: number;
+  blink: number;
 }
 
-// 호랑이: 숨쉬기 → 웅크림(준비) → 포물선 점프(위로 늘어남) → 착지 스프링(눌렸다 살짝 튀며 가라앉음)
-export const tigerPose = (t: number, jumpHeight = 18): TigerPose => {
+// 호랑이 동작 (각도는 도, 시계 방향이 +):
+// 숨쉬기 · 꼬리 흔들기 · 눈 깜빡임 → 웅크리며 팔을 뒤로(준비) → 몸을 뻗어 살짝 뛰며 앞발로 위를 휙(타격)
+// → 팔이 스프링처럼 되돌아오고 착지 · 꼬리와 머리가 한 박자 늦게 따라 흔들림
+export const tigerRig = (t: number): TigerRig => {
   "worklet";
-  // 늘 깔리는 숨쉬기 (주기를 CYCLE 의 약수로 해 반복 이음매가 없다)
-  const breath = Math.sin((t / (CYCLE / 2)) * Math.PI * 2) * 0.012;
-  let y = 0;
-  let rotate = 0;
-  let squash = 0;
+  const breath = wave(t, CYCLE / 2) * 0.012;
+  const antic = easeInOut(clamp01((t - ANTIC_START) / (SWAT_START - ANTIC_START)));
+  const release = easeInOut(clamp01((t - SWAT_START) / (SWAT_PEAK - SWAT_START)));
+  const settle = t >= SWAT_PEAK ? 1 : 0;
 
-  if (t >= IDLE_END && t < TAKEOFF) {
-    // 웅크리기
-    squash = easeInOut(clamp01((t - IDLE_END) / CROUCH)) * 0.1;
-    y = squash * 14;
-  } else if (t >= TAKEOFF && t < LAND) {
-    const p = (t - TAKEOFF) / AIR;
-    // 포물선, 뛰어오르는 순간 위로 늘어났다가 공중에서 원래대로
-    y = -4 * jumpHeight * p * (1 - p);
-    const stretch = -0.09 * Math.pow(1 - p, 2) + 0.03 * Math.pow(p, 3);
-    // 웅크림 → 늘어남을 한 프레임에 바꾸지 않고 잠깐 섞어서 넘긴다
-    const k = easeInOut(clamp01(p / 0.15));
-    squash = 0.1 * (1 - k) + stretch * k;
-    y += 1.4 * (1 - k);
-    rotate = -7 * Math.sin(Math.PI * p);
-  } else if (t >= LAND) {
-    // 착지: 감쇠 스프링 (공중 끝 모양에서 이어서 눌렸다 살짝 튀며 가라앉음)
-    const d = t - LAND;
-    squash = 0.13 * Math.exp(-d / 110) * Math.sin((d + 12) / 55);
-    y = squash * 10;
+  // 앞발: 준비 때 뒤로 -25 → 타격 때 +125(왼쪽 위로 뻗음) → 감쇠하며 0 으로
+  let swatArm = -25 * antic * (1 - release) + SWAT_ANGLE * release;
+  if (settle) {
+    const d = t - SWAT_PEAK;
+    const back = easeInOut(clamp01(d / 520));
+    swatArm = SWAT_ANGLE * (1 - back) + ring(t, SWAT_PEAK, 10, 160, 260);
   }
-  return { y, rotate, scaleX: 1 + squash * 0.6 - breath * 0.4, scaleY: 1 - squash + breath };
+
+  // 몸: 준비 때 뒤로 기울며 웅크림 → 앞으로 뻗으며 살짝 뜀 → 착지 스프링
+  const hopP = clamp01((t - SWAT_START) / (HOP_END - SWAT_START));
+  const hop = 3 * antic * (1 - release) - 9 * Math.sin(Math.PI * hopP) * (t < HOP_END ? 1 : 0);
+  const lean =
+    5 * antic * (1 - release) - 6 * release * (1 - easeInOut(clamp01((t - SWAT_PEAK) / 600)));
+  const land = ring(t, HOP_END, 0.09, 120, 300);
+  const squash = 0.08 * antic * (1 - release) - 0.06 * release * (1 - hopP) + Math.abs(land);
+
+  return {
+    hop,
+    lean,
+    scaleX: 1 + squash * 0.6 - breath * 0.4,
+    scaleY: 1 - squash + breath,
+    swatArm,
+    restArm:
+      wave(t, CYCLE / 2) * 3 - 12 * release * (1 - easeInOut(clamp01((t - SWAT_PEAK) / 500))),
+    // 풍경 쪽을 올려다보다가 맞힌 뒤 고개를 살짝 흔든다
+    head:
+      -6 +
+      wave(t, CYCLE) * 2 -
+      6 * antic * (1 - easeInOut(clamp01((t - SWAT_PEAK) / 700))) +
+      ring(t, HIT_AT + 60, 5, 220, 320),
+    // 꼬리는 늘 살랑이고, 타격 뒤 한 박자 늦게 크게
+    tail: wave(t, CYCLE / 2) * 9 + ring(t, HIT_AT + 120, 16, 420, 700),
+    // 눈 깜빡임 (두 번)
+    blink:
+      1 -
+      0.92 * Math.max(0, Math.sin(clamp01((t - 700) / 150) * Math.PI)) -
+      0.92 * Math.max(0, Math.sin(clamp01((t - 3050) / 150) * Math.PI)),
+  };
 };
 
 // 풍경: 늘 바람에 살짝 흔들리다가, 맞으면 크게 흔들렸다 감쇠
