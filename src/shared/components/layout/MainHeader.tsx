@@ -1,4 +1,5 @@
 import { router } from "expo-router";
+import { requireLogin } from "@/features/auth/store/loginGateStore";
 import { Bell, MapPin, Search } from "lucide-react-native";
 import { Pressable, View } from "react-native";
 import LogoIcon from "@/assets/icons/common/logo.svg";
@@ -22,7 +23,10 @@ export default function MainHeader({
   onPressLogo,
   onPressCountry,
   onPressSearch,
-  onPressNotification = () => router.push("/notifications"),
+  // 로그인 전이면 알림 화면 대신 로그인 안내 팝업
+  onPressNotification = () => {
+    if (requireLogin("로그인하고 알림을 확인해요")) router.push("/notifications");
+  },
 }: MainHeaderProps) {
   const myCountry = useMyCountry();
   return (

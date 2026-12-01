@@ -29,12 +29,25 @@ const FADE_MS = 380;
 const REDUCED_HOLD_MS = 600;
 
 // 앱 시작 스플래시: 한지 바탕 위 장구매듭이 한 가닥씩 풀리고, 로고도 조각조각 사라진 뒤 걷힌다 (Figma 타이밍)
-export default function SplashOverlay({ onDone }: { onDone: () => void }) {
+export default function SplashOverlay({
+  onCovered,
+  onDone,
+}: {
+  // 화면을 다 덮은 뒤 한 번 (이때 아래 화면을 갈 곳으로 바꿔 둔다)
+  onCovered?: () => void;
+  onDone: () => void;
+}) {
   const { width, height } = useWindowDimensions();
   const scale = Math.max(width / STAGE_WIDTH, height / STAGE_HEIGHT);
   const reduceMotion = useReducedMotion();
   const time = useSharedValue(0);
   const fade = useSharedValue(1);
+
+  useEffect(() => {
+    // 첫 그림이 올라간 다음 프레임에 (내비게이션도 준비된 뒤)
+    const frame = requestAnimationFrame(() => onCovered?.());
+    return () => cancelAnimationFrame(frame);
+  }, [onCovered]);
 
   useEffect(() => {
     if (!reduceMotion) {
