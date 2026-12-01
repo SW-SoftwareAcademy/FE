@@ -30,7 +30,9 @@ export const useSessionStore = create<SessionState>()(
     (set) => ({
       isLoggedIn: false,
       mode: "fan",
-      signIn: (user) => set({ isLoggedIn: true, user, mode: "fan" }),
+      // 승인된 작가는 로그인하면 바로 작가 모드(작가 홈)로 시작한다
+      signIn: (user) =>
+        set({ isLoggedIn: true, user, mode: isApprovedArtist(user) ? "artist" : "fan" }),
       setLoggedIn: (isLoggedIn) => {
         // 로그아웃이면 토큰도 함께 지운다
         if (!isLoggedIn) tokenStorage.clear();

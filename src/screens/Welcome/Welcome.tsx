@@ -13,12 +13,14 @@ const AUTO_SKIP_MS = 2200;
 export default function Welcome() {
   const t = useT();
   const nickname = useSessionStore((state) => state.user?.nickname);
-  const goHome = () => router.replace("/");
+  // 작가 모드로 로그인했으면 작가 홈, 아니면 팬 홈
+  const home = useSessionStore((state) => (state.mode === "artist" ? "/artist" : "/"));
+  const goHome = () => router.replace(home);
 
   useEffect(() => {
-    const timer = setTimeout(() => router.replace("/"), AUTO_SKIP_MS);
+    const timer = setTimeout(() => router.replace(home), AUTO_SKIP_MS);
     return () => clearTimeout(timer);
-  }, []);
+  }, [home]);
 
   return (
     <SafeAreaView edges={["top", "bottom"]} className="flex-1 bg-paper">

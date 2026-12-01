@@ -3,6 +3,7 @@ import { toTicket, toTicketStatus } from "@/features/ticket/lib/toTicket";
 import type { Ticket, TicketStatus, TicketTab } from "@/features/ticket/types";
 import { useGetMyParticipationsInfinite } from "@/shared/api/generated/boat-ticket/boat-ticket";
 import type { TicketListItemDisplayState as ItemDisplayState } from "@/shared/api/generated/model";
+import { isForbidden } from "@/shared/api/apiError";
 import { flattenPages, pageInfiniteOptions } from "@/shared/api/pagination";
 import { useSessionStore } from "@/shared/stores/sessionStore";
 
@@ -32,7 +33,10 @@ export function useMyTicketList(tab: TicketTab) {
     return result;
   }, [pages]);
 
-  return { ...query, tickets, counts, pendingPayment: pages?.[0]?.pendingPayment };
+  // 작가 계정은 서버가 403 → 뱃표 없음으로 보여 준다
+  const isError = query.isError && !isForbidden(query.error);
+
+  return { ...query, isError, tickets, counts, pendingPayment: pages?.[0]?.pendingPayment };
 }
 
 // 진행 중 + 지난 뱃표 (마이페이지 등 개수·찾기용)
