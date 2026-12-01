@@ -11,7 +11,7 @@ import useWalletView from "@/features/wallet/hooks/useWalletView";
 import { formatTxDate, formatUsd, formatUsdc } from "@/features/wallet/lib/walletFormat";
 import type { WalletTx, WalletTxKind } from "@/features/wallet/types";
 import BackHeader from "@/shared/components/layout/BackHeader";
-import Button from "@/shared/components/ui/Button";
+import CenterButton from "@/shared/components/ui/CenterButton";
 import SortMenu from "@/shared/components/ui/SortMenu";
 import Text from "@/shared/components/ui/Text";
 import { useT } from "@/shared/i18n";
@@ -63,7 +63,7 @@ function NoWallet() {
       <Text className="mt-1.5 text-center text-[13px] text-sub">
         지갑이 있으면 공동제작을 USDC로 바로 결제할 수 있어요
       </Text>
-      <Button label="지갑 만들기" className="mt-6 w-[200px]" onPress={() => setOpen(true)} />
+      <CenterButton label="지갑 만들기" className="mt-6" onPress={() => setOpen(true)} />
       <WalletCreateSheet visible={open} onClose={() => setOpen(false)} />
     </View>
   );

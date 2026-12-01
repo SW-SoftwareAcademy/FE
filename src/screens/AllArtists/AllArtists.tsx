@@ -21,7 +21,7 @@ import {
 } from "@/features/artist/types";
 import { getApiErrorMessage } from "@/shared/api/apiError";
 import BackHeader from "@/shared/components/layout/BackHeader";
-import Button from "@/shared/components/ui/Button";
+import CenterButton from "@/shared/components/ui/CenterButton";
 import Chip from "@/shared/components/ui/Chip";
 import EmptyState from "@/shared/components/ui/EmptyState";
 import SearchInput from "@/shared/components/ui/SearchInput";
@@ -153,14 +153,7 @@ export default function AllArtists() {
               imageHeight={150}
               title="작가 목록을 불러오지 못했어요"
               description={getApiErrorMessage(error, "잠시 후 다시 시도해 주세요")}
-              action={
-                <Button
-                  label="다시 시도"
-                  variant="outline"
-                  className="h-11 rounded-full px-8"
-                  onPress={() => refetch()}
-                />
-              }
+              action={<CenterButton label="다시 시도" onPress={() => refetch()} />}
             />
           </View>
         ) : data && data.artists.length === 0 ? (
@@ -172,10 +165,8 @@ export default function AllArtists() {
               title="조건에 맞는 작가가 없어요"
               description="조건을 하나씩 풀어 보세요"
               action={
-                <Button
+                <CenterButton
                   label="필터 초기화"
-                  variant="outline"
-                  className="h-11 rounded-full px-8"
                   onPress={() => {
                     setFilter(EMPTY_ARTIST_FILTER);
                     setKeyword("");

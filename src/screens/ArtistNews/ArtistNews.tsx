@@ -10,7 +10,7 @@ import OpenItemRow from "@/features/news/components/OpenItemRow";
 import useNewsFeedQuery from "@/features/news/hooks/useNewsFeedQuery";
 import type { NewsPost } from "@/features/news/types";
 import { getApiErrorMessage } from "@/shared/api/apiError";
-import Button from "@/shared/components/ui/Button";
+import CenterButton from "@/shared/components/ui/CenterButton";
 import EmptyState from "@/shared/components/ui/EmptyState";
 import Text from "@/shared/components/ui/Text";
 import { TAB_BAR_HEIGHT } from "@/shared/constants/layout";
@@ -92,12 +92,7 @@ export default function ArtistNews() {
           <Text className="text-center text-[14px] text-sub">
             {getApiErrorMessage(error, "소식을 불러오지 못했어요")}
           </Text>
-          <Button
-            label="다시 시도"
-            variant="outline"
-            className="h-11 rounded-full px-8"
-            onPress={() => refetch()}
-          />
+          <CenterButton label="다시 시도" onPress={() => refetch()} />
         </View>
       ) : data.followingCount === 0 ? (
         <EmptyFollowing />

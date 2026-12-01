@@ -11,7 +11,7 @@ import type { CoproductionFilter, CoproductionSort } from "@/features/coproducti
 import { useUnreadNotificationCount } from "@/features/notification/store/notificationListStore";
 import SurveyGridCard from "@/features/survey/components/SurveyGridCard";
 import MainHeader from "@/shared/components/layout/MainHeader";
-import Button from "@/shared/components/ui/Button";
+import CenterButton from "@/shared/components/ui/CenterButton";
 import Chip from "@/shared/components/ui/Chip";
 import EmptyState from "@/shared/components/ui/EmptyState";
 import SortMenu from "@/shared/components/ui/SortMenu";
@@ -28,12 +28,7 @@ function ErrorState({ message, onRetry }: { message: string; onRetry: () => void
       <View className="h-[120px] w-[120px] rounded-full bg-[#E8E2D6]" />
       <Text className="mt-6 font-bold text-[17px]">목록을 불러오지 못했어요</Text>
       <Text className="mt-1.5 text-center text-[13px] text-sub">{message}</Text>
-      <Button
-        label="다시 시도"
-        variant="outline"
-        className="mt-6 h-11 w-[152px]"
-        onPress={onRetry}
-      />
+      <CenterButton label="다시 시도" className="mt-6" onPress={onRetry} />
     </View>
   );
 }
@@ -104,14 +99,7 @@ export default function CoproductionList() {
                   ? "새로 열리면 알려드릴게요"
                   : "모집 중인 배에 먼저 탑승해 보세요"
               }
-              action={
-                <Button
-                  label="전체 배 보기"
-                  variant="outline"
-                  className="h-11 w-[180px] rounded-full"
-                  onPress={() => setFilter("all")}
-                />
-              }
+              action={<CenterButton label="전체 배 보기" onPress={() => setFilter("all")} />}
             />
           </View>
         ) : (

@@ -11,7 +11,7 @@ import {
 } from "@/features/artistInquiry/lib/receivedInquiry";
 import { getApiErrorMessage } from "@/shared/api/apiError";
 import BackHeader from "@/shared/components/layout/BackHeader";
-import Button from "@/shared/components/ui/Button";
+import CenterButton from "@/shared/components/ui/CenterButton";
 import Chip from "@/shared/components/ui/Chip";
 import EmptyState from "@/shared/components/ui/EmptyState";
 import Skeleton from "@/shared/components/ui/Skeleton";
@@ -49,14 +49,7 @@ export default function ArtistInquiries() {
             imageHeight={130}
             title="문의를 불러오지 못했어요"
             description={getApiErrorMessage(query.error, "잠시 후 다시 시도해 주세요")}
-            action={
-              <Button
-                label="다시 시도"
-                variant="outline"
-                className="h-11 rounded-full px-8"
-                onPress={() => query.refetch()}
-              />
-            }
+            action={<CenterButton label="다시 시도" onPress={() => query.refetch()} />}
           />
         </View>
       );

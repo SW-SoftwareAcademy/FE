@@ -19,6 +19,7 @@ import RankRowSkeleton from "@/features/ranking/components/RankRowSkeleton";
 import useArtistRankingQuery from "@/features/ranking/hooks/useArtistRankingQuery";
 import { getApiErrorMessage } from "@/shared/api/apiError";
 import Button from "@/shared/components/ui/Button";
+import CenterButton from "@/shared/components/ui/CenterButton";
 import SearchInput from "@/shared/components/ui/SearchInput";
 import SectionHeader from "@/shared/components/ui/SectionHeader";
 import Text from "@/shared/components/ui/Text";
@@ -113,12 +114,7 @@ function SearchResult({ keyword }: { keyword: string }) {
         <Text className="text-center text-[14px] text-sub">
           {getApiErrorMessage(error, "검색 결과를 불러오지 못했어요")}
         </Text>
-        <Button
-          label="다시 시도"
-          variant="outline"
-          className="h-11 rounded-full px-8"
-          onPress={() => refetch()}
-        />
+        <CenterButton label="다시 시도" onPress={() => refetch()} />
       </View>
     );
   }

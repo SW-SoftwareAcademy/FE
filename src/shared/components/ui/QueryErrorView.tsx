@@ -1,5 +1,5 @@
 import { View } from "react-native";
-import Button from "@/shared/components/ui/Button";
+import CenterButton from "@/shared/components/ui/CenterButton";
 import Text from "@/shared/components/ui/Text";
 import { getApiErrorMessage } from "@/shared/api/apiError";
 
@@ -20,7 +20,7 @@ export default function QueryErrorView({
       <Text className="text-center text-[14px] text-sub">
         {getApiErrorMessage(error, fallback)}
       </Text>
-      <Button label="다시 시도" variant="outline" className="mt-4 w-[160px]" onPress={onRetry} />
+      <CenterButton label="다시 시도" className="mt-4" onPress={onRetry} />
     </View>
   );
 }

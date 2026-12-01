@@ -18,7 +18,7 @@ import { useGetMe } from "@/shared/api/generated/member/member";
 import type { TicketPaymentDetails } from "@/shared/api/generated/model";
 import { STALE_TIME } from "@/shared/api/queryClient";
 import BackHeader, { goBack } from "@/shared/components/layout/BackHeader";
-import Button from "@/shared/components/ui/Button";
+import CenterButton from "@/shared/components/ui/CenterButton";
 import Skeleton from "@/shared/components/ui/Skeleton";
 import Text from "@/shared/components/ui/Text";
 import { useT } from "@/shared/i18n";
@@ -280,12 +280,7 @@ export default function TicketCheckout() {
       ) : isError ? (
         <View className="flex-1 items-center justify-center px-5">
           <Text className="text-[14px] text-sub">결제 정보를 불러오지 못했어요</Text>
-          <Button
-            label="다시 시도"
-            variant="outline"
-            className="mt-4 h-11 w-[152px]"
-            onPress={() => refetch()}
-          />
+          <CenterButton label="다시 시도" className="mt-4" onPress={() => refetch()} />
         </View>
       ) : isPending || !data ? (
         <View className="gap-3 px-5 pt-3">
