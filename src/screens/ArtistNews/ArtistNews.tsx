@@ -12,14 +12,11 @@ import useNewsFeedQuery from "@/features/news/hooks/useNewsFeedQuery";
 import type { NewsPost } from "@/features/news/types";
 import { getApiErrorMessage } from "@/shared/api/apiError";
 import CenterButton from "@/shared/components/ui/CenterButton";
-import EmptyState from "@/shared/components/ui/EmptyState";
 import Text from "@/shared/components/ui/Text";
 import { TAB_BAR_HEIGHT } from "@/shared/constants/layout";
 import { isWithinHours } from "@/shared/lib/format";
 import { isNearBottom } from "@/shared/lib/scroll";
 import { useT } from "@/shared/i18n";
-
-const emptyTiger = require("@/assets/images/main/news/empty-tiger.webp");
 
 function NewsSectionHeader({
   title,
@@ -45,14 +42,7 @@ function EmptyFollowing() {
 
   return (
     <View className="pt-7">
-      <EmptyState
-        image={emptyTiger}
-        imageWidth={111}
-        imageHeight={118}
-        title="아직 팔로우한 작가가 없어요"
-        description={"마음에 드는 작가를 팔로우 하고 나와 맞는 작품을\n만나보세요"}
-      />
-      <View className="mt-7 flex-row items-end justify-between px-5">
+      <View className="flex-row items-end justify-between px-5">
         <Text className="font-bold text-[16px]">이런 작가는 어때요?</Text>
         <Pressable onPress={() => router.push("/artists")} hitSlop={8}>
           <Text className="text-[13px] text-muted">더보기</Text>
@@ -87,7 +77,11 @@ export default function ArtistNews() {
       scrollEventThrottle={200}
     >
       {/* 맨 위 배너 (Figma 작가소식 메인화면) · 팔로우 전후 모두 */}
-      <NewsBanner />
+      <NewsBanner
+        message={
+          data?.followingCount === 0 ? "더 많은 작가를 팔로우하고 소식을 받아보세요" : undefined
+        }
+      />
       {isPending ? (
         <NewsFeedSkeleton />
       ) : !data ? (
