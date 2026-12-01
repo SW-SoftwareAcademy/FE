@@ -10,7 +10,6 @@ import {
 import type {
   ClosedReason,
   CoproductionDetail,
-  CoproductionFilter,
   CoproductionStatus,
   CoproductionSummary,
   CoproductionTier,
@@ -21,7 +20,6 @@ import type {
 import { toSurveyFromListItem } from "@/features/survey/lib/mappers";
 import type {
   ProjectDetailResponseArtistSummary as ArtistSummary,
-  GetProjectsStatus,
   ProjectPriceTier as PriceTier,
   ProjectDetailResponse,
   ProjectInquiryItem,
@@ -41,13 +39,6 @@ interface InquiryAnswer {
   content?: string;
   answeredAt?: string;
 }
-
-export const FILTER_TO_STATUS: Record<CoproductionFilter, GetProjectsStatus> = {
-  all: "ALL",
-  survey: "SURVEY",
-  paying: "PAYMENT",
-  closed: "CLOSED",
-};
 
 const STATUS_MAP: Partial<Record<ServerProjectStatus, CoproductionStatus>> = {
   RECRUITING: "recruiting",

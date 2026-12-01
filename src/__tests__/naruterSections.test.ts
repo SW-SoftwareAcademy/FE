@@ -1,4 +1,8 @@
-import { latestBanners, popularPicks } from "@/features/coproduction/lib/naruterSections";
+import {
+  latestBanners,
+  popularPicks,
+  sortOngoingShips,
+} from "@/features/coproduction/lib/naruterSections";
 import type { CoproductionSummary, NaruterItem } from "@/features/coproduction/types";
 import type { Survey } from "@/features/survey/types";
 
@@ -44,5 +48,35 @@ describe("나루터 배너 · 인기 줄", () => {
   it("인기 줄은 모집 중인 배를 달성률 높은 순으로", () => {
     const items = [ship("1", 30), ship("2", 90), ship("3", 60), survey("5")];
     expect(popularPicks(items).map((item) => item.id)).toEqual(["2", "3", "1"]);
+  });
+});
+
+describe("전체 배 정렬", () => {
+  const surveyWith = (id: string, base: number, first: number): NaruterItem => ({
+    kind: "survey",
+    data: {
+      id,
+      status: "open",
+      baseQuantity: base,
+      tiers: [{ minQuantity: first, price: 1 }],
+    } as Survey,
+  });
+  // 서버가 준 순서 = 마감 임박순
+  const items = [
+    ship("1", 100, { closed: "failed" } as never),
+    ship("2", 40),
+    surveyWith("7", 9, 10),
+    ship("3", 70, { status: "paying" }),
+    ship("4", 10, { status: "shipped" }),
+    survey("8", "opened"),
+  ];
+  const ids = (list: NaruterItem[]) => list.map((item) => `${item.kind[0]}${item.data.id}`);
+
+  it("마감 임박순은 마감 끝난 배를 빼고 서버 순서 그대로", () => {
+    expect(ids(sortOngoingShips(items, "deadline"))).toEqual(["c2", "s7", "c3"]);
+  });
+
+  it("인기순은 달성률(수요조사는 첫 구간 대비 수량) 높은 순", () => {
+    expect(ids(sortOngoingShips(items, "popular"))).toEqual(["s7", "c3", "c2"]);
   });
 });
