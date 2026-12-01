@@ -1,4 +1,6 @@
+import { Image } from "expo-image";
 import { Pressable, View } from "react-native";
+import { loginMagpie } from "@/features/auth/components/GuestPrompt";
 import BottomSheet from "@/shared/components/ui/BottomSheet";
 import Text from "@/shared/components/ui/Text";
 
@@ -20,11 +22,18 @@ export default function LoginRequiredSheet({
   return (
     <BottomSheet visible={visible} onClose={onClose}>
       <View className="pb-6">
-        <Text className="font-bold text-[18px]">{title}</Text>
-        <Text className="mt-1.5 text-[13px] text-sub">로그인하면 보던 화면으로 바로 돌아와요</Text>
+        <View className="flex-row items-center gap-3">
+          <View className="flex-1">
+            <Text className="font-bold text-[18px]">{title}</Text>
+            <Text className="mt-1.5 text-[13px] text-sub">
+              로그인하면 보던 화면으로 바로 돌아와요
+            </Text>
+          </View>
+          <Image source={loginMagpie} style={{ width: 64, height: 92 }} contentFit="contain" />
+        </View>
         <Pressable
           onPress={onLogin}
-          className="mt-8 h-[52px] items-center justify-center rounded-[10px] bg-navy active:bg-navy-pressed"
+          className="mt-6 h-[52px] items-center justify-center rounded-[10px] bg-navy active:bg-navy-pressed"
         >
           <Text className="font-bold text-[16px] text-white">로그인</Text>
         </Pressable>
