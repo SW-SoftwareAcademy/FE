@@ -12,7 +12,7 @@ interface CenterButtonProps {
 }
 
 // 빈 화면 · 오류 · 로그인 안내처럼 화면 가운데에 놓는 버튼.
-// 남색 테두리 · 흰 바탕 · 남색 글자, 양끝이 둥근 알약 모양, 하단 고정 버튼보다 작게
+// 남색 바탕 · 흰 글자, 양끝이 둥근 알약 모양, 하단 고정 버튼보다 작게
 export default function CenterButton({
   label,
   onPress,
@@ -26,11 +26,11 @@ export default function CenterButton({
         onPress={onPress}
         disabled={disabled}
         accessibilityRole="button"
-        className={`h-11 min-w-[140px] items-center justify-center rounded-full border border-navy bg-card px-7 active:bg-tint ${
+        className={`h-11 min-w-[140px] items-center justify-center rounded-full bg-navy px-7 active:bg-navy-pressed ${
           disabled ? "opacity-40" : ""
         }`}
       >
-        <Text className="font-bold text-[15px] text-navy">{label}</Text>
+        <Text className="font-bold text-[15px] text-white">{label}</Text>
       </Pressable>
       {secondary && (
         <Pressable
