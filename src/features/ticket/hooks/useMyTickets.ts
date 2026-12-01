@@ -14,7 +14,8 @@ const toTickets = (items: Parameters<typeof toTicket>[0][]) =>
 
 // 탭별 내 뱃표 (무한 스크롤)
 export function useMyTicketList(tab: TicketTab) {
-  const isLoggedIn = useSessionStore((state) => state.isLoggedIn);
+  // 팬 API 는 구매자 모드에서만 부른다
+  const isLoggedIn = useSessionStore((state) => state.isLoggedIn && state.mode === "fan");
   const query = useGetMyParticipationsInfinite(
     { tab: TAB_PARAM[tab] },
     { query: { ...pageInfiniteOptions, enabled: isLoggedIn } },

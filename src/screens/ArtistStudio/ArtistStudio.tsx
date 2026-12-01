@@ -211,7 +211,8 @@ export default function ArtistStudio() {
         )}
         <FlatList
           data={visibleShips}
-          keyExtractor={(item) => item.id}
+          // 수요조사 · 공동제작은 id 체계가 따로라 같은 숫자가 겹칠 수 있다
+          keyExtractor={(item) => `${item.surveyId ? "survey" : "ship"}-${item.id}`}
           renderItem={({ item }) => (
             <StudioShipRow
               ship={item}
