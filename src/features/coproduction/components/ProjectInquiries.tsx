@@ -49,6 +49,7 @@ export default function ProjectInquiries({ projectId, artistName }: ProjectInqui
   return (
     <InquiryList
       inquiries={data.inquiries}
+      projectId={projectId}
       totalCount={data.totalCount}
       footer={
         hasNextPage ? (
