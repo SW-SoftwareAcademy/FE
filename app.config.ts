@@ -59,10 +59,15 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
     favicon: "./assets/images/favicon.png",
   },
   plugins: [
+    // 알림 색상: 앱 값이 라이브러리 기본값을 덮도록 tools:replace (firebase.json 대신).
+    // Manifest 수정은 뒤에 등록된 플러그인부터 실행되므로 맨 앞에 둬야 다른 플러그인이 넣은 값까지 고친다
+    "./plugins/withNotificationColorReplace",
     "expo-router",
     // Circle 지갑 SDK: iOS Podfile 저장소(연결 방식은 dynamic 유지), Android GitHub Packages 저장소(인증은 PWSDK_MAVEN_* 환경변수)
     "./plugins/withCirclePwPodSource",
     "./plugins/withCirclePwMaven",
+    // Android 릴리스 서명: 키 경로·비밀번호는 ~/.gradle/gradle.properties(JOGAKBO_UPLOAD_*)에만
+    "./plugins/withAndroidReleaseSigning",
     ...(googleIosUrlScheme
       ? [
           ["@react-native-google-signin/google-signin", { iosUrlScheme: googleIosUrlScheme }] as [
@@ -84,6 +89,14 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
       {
         ios: {
           useFrameworks: "dynamic",
+        },
+        android: {
+          // 릴리스 빌드 코드 축소(R8): Circle SDK 가 쓰지 않는 Firebase 소셜 로그인 클래스를 참조해서 경고만 끈다
+          // (R8 이 만든 missing_rules.txt 그대로)
+          extraProguardRules: [
+            "-dontwarn com.google.firebase.auth.ktx.AuthKt",
+            "-dontwarn com.google.firebase.ktx.Firebase",
+          ].join("\n"),
         },
       },
     ],
