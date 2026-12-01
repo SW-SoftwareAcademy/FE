@@ -5,8 +5,11 @@ import { ScrollView, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import CoproductionCard from "@/features/coproduction/components/CoproductionCard";
 import CoproductionGridSkeleton from "@/features/coproduction/components/CoproductionCardSkeleton";
+import NaruterBanner from "@/features/coproduction/components/NaruterBanner";
+import PopularShipsRow from "@/features/coproduction/components/PopularShipsRow";
 import { EMPTY_FILTER_LABEL, FILTER_LABEL, SORT_LABEL } from "@/features/coproduction/constants";
 import useNaruterListQuery from "@/features/coproduction/hooks/useNaruterListQuery";
+import useNaruterSectionsQuery from "@/features/coproduction/hooks/useNaruterSectionsQuery";
 import type { CoproductionFilter, CoproductionSort } from "@/features/coproduction/types";
 import { useUnreadNotificationCount } from "@/features/notification/store/notificationListStore";
 import SurveyGridCard from "@/features/survey/components/SurveyGridCard";
@@ -48,6 +51,15 @@ export default function CoproductionList() {
   } = useNaruterListQuery(filter);
   const unreadCount = useUnreadNotificationCount();
   const t = useT();
+  // 전체 칩일 때만 맨 위 배너(최근 올린 배) · 인기 줄을 목록 위에 얹는다
+  const showSections = filter === "all";
+  const { banners, popular } = useNaruterSectionsQuery(showSections);
+  const sortRow = (
+    <View className="flex-row items-center justify-between px-5 pb-4 pt-5">
+      {showSections ? <Text className="font-bold text-[18px]">전체 배</Text> : <View />}
+      <SortMenu value={sort} labels={SORT_LABEL} onChange={setSort} bold />
+    </View>
+  );
 
   return (
     <SafeAreaView edges={["top"]} className="flex-1 bg-paper">
@@ -72,9 +84,7 @@ export default function CoproductionList() {
           ))}
         </ScrollView>
       </View>
-      <View className="flex-row justify-end px-5 pb-4 pt-5">
-        <SortMenu value={sort} labels={SORT_LABEL} onChange={setSort} bold />
-      </View>
+      {!showSections && sortRow}
       <View className="flex-1">
         {isError ? (
           <ErrorState
@@ -106,6 +116,15 @@ export default function CoproductionList() {
           <FlashList
             data={data ?? []}
             numColumns={2}
+            ListHeaderComponent={
+              showSections ? (
+                <View className="pt-4">
+                  <NaruterBanner items={banners} />
+                  <PopularShipsRow items={popular} />
+                  {sortRow}
+                </View>
+              ) : null
+            }
             keyExtractor={(item) => `${item.kind}-${item.data.id}`}
             renderItem={({ item, index }) => (
               <View className={`pb-7 ${index % 2 === 0 ? "pl-5 pr-1.5" : "pl-1.5 pr-5"}`}>
