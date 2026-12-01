@@ -22,7 +22,16 @@ export interface EscrowStatus {
   pending: { kind: EscrowPendingKind; challengeId: string; txHash: string | null } | null;
   transactions: EscrowTransaction[];
   nextActions: EscrowNextAction[];
+  // 시연 서버만: 금액 나누기 · 구매자가 누르는 시연 버튼 (아니면 null)
+  demo?: EscrowDemo | null;
 }
+
+export interface EscrowDemo {
+  amountDivisor: number;
+  selfServe: boolean;
+}
+
+export type DemoOperation = "ship" | "resolve";
 
 export interface PaymentRequest {
   orderId: string;
@@ -30,6 +39,7 @@ export interface PaymentRequest {
   shipDeadline: string;
   escrowAddress: string;
   challengeIds: string[];
+  demo?: EscrowDemo | null;
 }
 
 export interface DisputePhoto {
@@ -71,6 +81,14 @@ export const escrowApi = {
   receiptConfirmation: (participationId: number) =>
     web3Request<{ challengeId: string }>({
       url: `${orderPath(participationId)}/receipt-confirmation`,
+      method: "POST",
+      headers: { "Idempotency-Key": idempotencyKey() },
+    }),
+
+  // 시연 전용: 운영 쪽 단계(작가 발송 · 분쟁 환불 결정)를 시연 서버 운영 지갑이 기록한다
+  demoOperate: (participationId: number, operation: DemoOperation) =>
+    web3Request<{ txHash: string }>({
+      url: `${orderPath(participationId)}/${operation === "ship" ? "demo-shipment" : "demo-resolution"}`,
       method: "POST",
       headers: { "Idempotency-Key": idempotencyKey() },
     }),

@@ -4,6 +4,7 @@ import { useState } from "react";
 import { Linking, Pressable, TextInput, View } from "react-native";
 import type { EscrowStatus } from "@/features/web3/api/escrowApi";
 import {
+  useDemoOperate,
   useEscrowAction,
   useEscrowStatusQuery,
   useOpenDispute,
@@ -73,13 +74,21 @@ export default function EscrowSection({ participationId }: { participationId: nu
   const { data: status } = useEscrowStatusQuery(participationId);
   const action = useEscrowAction(participationId);
   const dispute = useOpenDispute(participationId);
+  const demo = useDemoOperate(participationId);
   const [sheet, setSheet] = useState<"refund" | "receipt" | "dispute" | null>(null);
 
   if (!status || status.state === "NONE") return null;
   const text = describeEscrow(status);
   if (!text) return null;
 
-  const busy = action.isPending || dispute.isPending || Boolean(status.pending);
+  const busy = action.isPending || dispute.isPending || demo.isPending || Boolean(status.pending);
+  // 시연 서버에서만: 운영 쪽 단계를 받은 사람이 직접 눌러 본다
+  const demoShip =
+    status.demo?.selfServe &&
+    status.state === "FUNDED" &&
+    !status.nextActions.includes("CLAIM_REFUND");
+  const demoResolve = status.demo?.selfServe && status.state === "DISPUTED";
+  const divisor = status.demo?.amountDivisor ?? 1;
   const lastTx = status.transactions.at(-1);
   const can = (next: EscrowStatus["nextActions"][number]) =>
     !busy && status.nextActions.includes(next);
@@ -104,6 +113,7 @@ export default function EscrowSection({ participationId }: { participationId: nu
         <Text className="mt-1.5 text-[13px] leading-[20px]">{text[1]}</Text>
         <Text className="mt-1.5 text-[12px] text-sub">
           안전결제 · Base Sepolia 테스트 USDC · 실제 청구 없음
+          {divisor > 1 ? ` · 시연은 가격의 1/${divisor}` : ""}
         </Text>
       </View>
       {lastTx && (
@@ -131,6 +141,31 @@ export default function EscrowSection({ participationId }: { participationId: nu
           {can("CLAIM_REFUND") && (
             <Button label="환불받기" className="flex-1" onPress={() => setSheet("refund")} />
           )}
+        </View>
+      )}
+      {(demoShip || demoResolve) && (
+        <View className="mt-3">
+          <Button
+            label={
+              demo.isPending
+                ? "블록체인에 기록하고 있어요"
+                : demoShip
+                  ? "시연: 작가가 발송했어요"
+                  : "시연: 운영자가 환불로 결정"
+            }
+            variant="outline"
+            disabled={busy}
+            onPress={() =>
+              demo.mutate(demoShip ? "ship" : "resolve", {
+                onSuccess: () =>
+                  useToastStore.getState().show("기록했어요 · 블록체인에서 확인되면 반영돼요"),
+                onError,
+              })
+            }
+          />
+          <Text className="mt-1.5 text-[12px] text-sub">
+            시연용 버튼이에요 · 실제 서비스에서는 작가와 운영팀이 처리해요
+          </Text>
         </View>
       )}
       <ConfirmDialog
