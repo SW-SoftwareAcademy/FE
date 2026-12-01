@@ -3,6 +3,7 @@ import { ChevronRight } from "lucide-react-native";
 import { Linking, Pressable, StyleSheet, View } from "react-native";
 import useApproxWon from "@/shared/hooks/useApproxWon";
 import { withApprox } from "@/shared/lib/approxWon";
+import TicketShape from "@/features/ticket/components/TicketShape";
 import TicketStamp from "@/features/ticket/components/TicketStamp";
 import type { Ticket, TicketStatus } from "@/features/ticket/types";
 import Text from "@/shared/components/ui/Text";
@@ -11,7 +12,8 @@ import { ticketCountryLabel } from "@/features/ticket/lib/toTicket";
 import { formatWon } from "@/shared/lib/currency";
 import { colors } from "@/shared/theme/colors";
 
-const NOTCH = 14;
+// 오른쪽 탑승 번호 칸 폭 (Figma: 절취선 x=264 / 350)
+const STUB_WIDTH = 86;
 
 const PAST_STATUSES: TicketStatus[] = ["received", "cancelled", "failed", "expired", "waitEnded"];
 
@@ -37,15 +39,12 @@ const getInfo = (ticket: Ticket, t: Translate) => {
     return `${base}${amount}`;
   }
   if (status === "boarding") {
-    const { currentQuantity, goalQuantity, daysLeft, achievementRate } = item;
+    const { currentQuantity, goalQuantity, daysLeft } = item;
     const dDay = daysLeft !== undefined ? `D-${daysLeft}` : "";
     const closing = dDay ? t(" · 마감 {{dDay}}", { dDay }) : "";
-    // 목표는 금액 기준이라 달성률을 먼저 보여 준다
-    if (achievementRate !== undefined) {
-      return `${base} · ${achievementRate}%${closing}`;
-    }
+    // 달성률(%)은 뱃표에 보여 주지 않는다 (Figma: 나라 · 수량 · 모인 수량 · 마감)
     if (currentQuantity === undefined || goalQuantity === undefined) {
-      return base;
+      return `${base}${closing}`;
     }
     const left = goalQuantity - currentQuantity;
     const progress =
@@ -99,23 +98,27 @@ export default function TicketCard({ ticket, onPress }: TicketCardProps) {
   const waiting = status === "waiting" || status === "waitEnded";
   const refund = status === "failed" && ticket.refundAmount ? ticket.refundAmount : undefined;
   const urgent = status === "paymentDue";
-  const borderColor = urgent ? colors.terra : colors.line;
   const trackingUrl = status === "launched" ? meta.trackingUrl : undefined;
 
   return (
-    <Pressable
-      onPress={onPress}
-      style={[styles.card, { borderColor, borderWidth: urgent ? 2 : 1 }]}
-    >
-      <View className="flex-1 px-3.5 py-3.5">
-        <View className="flex-row gap-3">
+    <Pressable onPress={onPress} style={styles.card}>
+      {/* 외곽은 파인 자리까지 한 덩어리로 (Figma 뱃표 외곽) */}
+      <TicketShape
+        notchFromRight={STUB_WIDTH + 1}
+        fill={colors.card}
+        stroke={urgent ? colors.terra : colors.line}
+        strokeWidth={urgent ? 2 : 1}
+      />
+      {/* 왼쪽: 그림 · 글자를 뱃표 위아래 가운데에 */}
+      <View className="flex-1 justify-center py-4 pl-4 pr-3.5">
+        <View className="flex-row items-center gap-2.5">
           <Image
             source={item.image}
             contentFit={item.imageFit}
-            style={{ width: 60, height: 60, borderRadius: 8, backgroundColor: colors.tint }}
+            style={{ width: 60, height: 60, borderRadius: 10, backgroundColor: colors.tint }}
           />
           <View className="flex-1">
-            <Text className="font-bold text-[16px]" numberOfLines={1}>
+            <Text className="font-bold text-[15px]" numberOfLines={1}>
               {item.title}
             </Text>
             <Text className="mt-0.5 text-[12px] text-sub">
@@ -124,17 +127,20 @@ export default function TicketCard({ ticket, onPress }: TicketCardProps) {
             {trackingUrl ? (
               <Pressable
                 onPress={() => Linking.openURL(trackingUrl)}
-                className="mt-2 flex-row items-center"
+                className="mt-1.5 flex-row items-center"
                 hitSlop={6}
               >
-                <Text className="shrink text-[12px] text-navy" numberOfLines={1}>
+                <Text
+                  className="shrink font-medium text-[12px] leading-[17px] text-navy"
+                  numberOfLines={1}
+                >
                   {getInfo(ticket, t)}
                 </Text>
-                <ChevronRight size={13} color={colors.navy} />
+                <ChevronRight size={14} color={colors.navy} />
               </Pressable>
             ) : (
               <Text
-                className={`mt-2 text-[12px] ${past ? "text-sub" : "text-navy"}`}
+                className={`mt-1.5 font-medium text-[12px] leading-[17px] ${past ? "text-sub" : "text-navy"}`}
                 numberOfLines={1}
               >
                 {getInfo(ticket, t)}
@@ -150,49 +156,49 @@ export default function TicketCard({ ticket, onPress }: TicketCardProps) {
           </View>
         )}
         {urgent && (
-          <View className="mt-2">
+          <View className="mt-4">
             <Text className="text-[12px] text-sub">남은 시간</Text>
-            <Text className="font-bold text-[22px] text-terra">{item.remainingLabel ?? "-"}</Text>
+            <Text className="font-bold text-[22px] leading-[26px] text-terra">
+              {item.remainingLabel ?? "-"}
+            </Text>
           </View>
         )}
       </View>
-      <View style={[styles.divider, { borderColor }]} />
-      <View style={[styles.notch, styles.notchTop, { borderColor }]} />
-      <View style={[styles.notch, styles.notchBottom, { borderColor }]} />
-      <View className="w-[84px] items-center py-3.5">
-        <Text className="text-[12px] text-sub">{waiting ? "대기 순번" : "탑승 번호"}</Text>
-        <Text className="font-bold text-[17px]">
-          {waiting ? t("{{n}}번", { n: item.waitNumber }) : `No.${item.boardingNumber}`}
-        </Text>
-        <View className="mt-auto">
-          <TicketStamp status={status} />
+      {/* 절취선 (점선) */}
+      <View style={styles.divider} />
+      {/* 오른쪽: 탑승 번호 · 도장 */}
+      <View style={styles.stub}>
+        <View className="items-center">
+          <Text className="font-medium text-[12px] text-sub">
+            {waiting ? "대기 순번" : "탑승 번호"}
+          </Text>
+          <Text className="font-bold text-[16px] leading-[20px]">
+            {waiting ? t("{{n}}번", { n: item.waitNumber }) : `No.${item.boardingNumber}`}
+          </Text>
         </View>
+        <TicketStamp status={status} />
       </View>
     </Pressable>
   );
 }
 
 const styles = StyleSheet.create({
-  card: {
-    flexDirection: "row",
-    borderRadius: 14,
-    backgroundColor: colors.card,
-    overflow: "hidden",
-  },
+  card: { flexDirection: "row", minHeight: 116 },
   divider: {
-    borderLeftWidth: 1,
-    borderStyle: "dashed",
-    marginVertical: 10,
-  },
-  notch: {
     position: "absolute",
-    right: 84 - NOTCH / 2,
-    width: NOTCH,
-    height: NOTCH,
-    borderRadius: NOTCH / 2,
-    borderWidth: 1,
-    backgroundColor: colors.paper,
+    right: STUB_WIDTH,
+    top: 12,
+    bottom: 12,
+    borderLeftWidth: 1.5,
+    borderStyle: "dashed",
+    borderColor: colors.line,
   },
-  notchTop: { top: -NOTCH / 2 },
-  notchBottom: { bottom: -NOTCH / 2 },
+  stub: {
+    width: STUB_WIDTH,
+    alignItems: "center",
+    justifyContent: "space-between",
+    paddingTop: 14,
+    paddingBottom: 8,
+    gap: 8,
+  },
 });
