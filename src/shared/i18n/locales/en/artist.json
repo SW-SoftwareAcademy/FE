@@ -546,5 +546,18 @@
   "이 기획으로 등록하기": "Register with this plan",
   "조각비책 결과": "Playbook result",
   "아직 분석하고 있어요": "Still analyzing",
-  "아직 분석 결과가 없어요": "No analysis result yet"
+  "아직 분석 결과가 없어요": "No analysis result yet",
+  "받은 문의": "Received inquiries",
+  "답변할 문의가 없어요": "No inquiries to answer",
+  "아직 답변한 문의가 없어요": "You haven't answered any inquiries yet",
+  "아직 받은 문의가 없어요": "No inquiries received yet",
+  "팬이 공동제작 상세에서 작가에게 문의할 수 있어요": "Fans can ask you questions from the co-production page",
+  "비밀 문의": "Private inquiry",
+  "답변을 보냈어요": "Answer sent",
+  "문의가 이미 바뀌었어요. 최신 내용을 다시 불러왔어요": "This inquiry has already changed. Loaded the latest version",
+  "답변을 보내지 못했어요": "Couldn't send the answer",
+  "답변을 입력해 주세요": "Write your answer",
+  "답변 내용": "Answer",
+  "답변 보내기": "Send answer",
+  "답변 대기 {{n}}": "{{n}} awaiting reply"
 }

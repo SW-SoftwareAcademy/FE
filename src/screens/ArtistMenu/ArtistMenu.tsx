@@ -3,6 +3,7 @@ import { useState } from "react";
 import { ScrollView } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useSettlements } from "@/features/artistAccount/hooks/useSettlements";
+import { useWaitingInquiryCount } from "@/features/artistInquiry/hooks/useReceivedInquiries";
 import { logout } from "@/features/auth/lib/session";
 import { MenuRow, MenuSection } from "@/features/mypage/components/MenuRow";
 import BackHeader from "@/shared/components/layout/BackHeader";
@@ -16,6 +17,7 @@ export default function ArtistMenu() {
   const t = useT();
   const [logoutOpen, setLogoutOpen] = useState(false);
   const { waitingAmount: waiting } = useSettlements();
+  const waitingInquiries = useWaitingInquiryCount();
 
   return (
     <SafeAreaView edges={["top"]} className="flex-1 bg-paper">
@@ -26,6 +28,11 @@ export default function ArtistMenu() {
             label="판매 · 정산"
             value={t("정산 대기 {{amount}}", { amount: formatWon(waiting) })}
             onPress={() => router.push("/artist/settlement")}
+          />
+          <MenuRow
+            label="받은 문의"
+            value={waitingInquiries > 0 ? t("답변 대기 {{n}}", { n: waitingInquiries }) : undefined}
+            onPress={() => router.push("/artist/inquiries")}
           />
           <MenuRow
             label="연락 채널"
