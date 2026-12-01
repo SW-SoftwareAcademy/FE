@@ -59,9 +59,14 @@ function Stage({ width, children }: { width: number; children: ReactNode }) {
 }
 
 // 하늘: 위는 옅은 청회색, 아래로 갈수록 미색 종이
-export function Sky({ width }: { width: number }) {
+export function Sky({ width, height }: { width: number; height: number }) {
   return (
-    <Stage width={width}>
+    <Svg
+      width={width}
+      height={height}
+      viewBox={`0 ${STAGE.top} ${STAGE.width} ${STAGE.height}`}
+      preserveAspectRatio="none"
+    >
       <Defs>
         <LinearGradient id="news-sky" x1="0" y1="0" x2="0" y2="1">
           <Stop offset="0" stopColor={C.skyTop} />
@@ -71,7 +76,7 @@ export function Sky({ width }: { width: number }) {
         </LinearGradient>
       </Defs>
       <Rect x={0} y={STAGE.top} width={STAGE.width} height={STAGE.height} fill="url(#news-sky)" />
-    </Stage>
+    </Svg>
   );
 }
 
@@ -143,6 +148,28 @@ export function Mountains({ width }: { width: number }) {
         <Path d="M720 1210 C760 1170 800 1140 840 1125 L840 1210 Z" fill="#9AA4B8" />
       </G>
     </Stage>
+  );
+}
+
+// 넓은 화면에서 그림 왼쪽 빈자리를 채우는 산 띠: 그림 왼쪽 끝과 같은 높이 · 색으로 이어진다
+export function HillFiller({ width, span }: { width: number; span: number }) {
+  const bands: [number, string][] = [
+    [820, "#A6B5CD"],
+    [1060, "#5F7DB0"],
+    [1115, "#A9B0BE"],
+    [1160, "#7D8EAE"],
+  ];
+  return (
+    <Svg
+      width={width}
+      height={(width * STAGE.height) / span}
+      viewBox={`0 ${STAGE.top} ${span} ${STAGE.height}`}
+      preserveAspectRatio="none"
+    >
+      {bands.map(([y, color]) => (
+        <Rect key={y} x={0} y={hillY(y)} width={span} height={1210} fill={color} />
+      ))}
+    </Svg>
   );
 }
 

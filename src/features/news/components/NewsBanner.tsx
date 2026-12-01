@@ -16,6 +16,7 @@ import {
   BELL,
   BELL_HOOK,
   Eave,
+  HillFiller,
   Mountains,
   PEAK,
   RingMarks,
@@ -39,6 +40,7 @@ import Text from "@/shared/components/ui/Text";
 
 // 배치는 모두 엽서 좌표 (bannerArt STAGE). 움직임 곡선(bannerMotion)은 옛 무대 390 기준 값이라 UNIT 을 곱한다
 const UNIT = STAGE.width / 390;
+const MAX_HEIGHT = 520;
 // 호랑이: 가운데 봉우리 꼭대기에 서서, 앞발을 들면 풍경 물고기 꼬리에 닿는다
 const TIGER_SCALE = 1.9;
 const TIGER = {
@@ -107,7 +109,10 @@ function DriftingCloud({
 // 부위별로 그린 호랑이가 앞발로 풍경 물고기를 치며 논다. 시계 하나에서 곡선으로 계산해 스플래시처럼 자연스럽게
 export default function NewsBanner({ message }: { message?: string }) {
   const { width } = useWindowDimensions();
-  const s = width / STAGE.width;
+  // 넓은 화면(웹 PC)에서도 배너가 화면을 넘지 않게 높이에 상한을 두고, 그림은 오른쪽에 붙여 처마가 화면 끝까지 이어지고, 왼쪽은 하늘 · 산 띠로 채운다
+  const stageW = Math.min(width, (MAX_HEIGHT * STAGE.width) / STAGE.height);
+  const s = stageW / STAGE.width;
+  const bannerH = STAGE.height * s;
   const reduceMotion = useReducedMotion();
   const clock = useSharedValue(0);
   const cloudClock = useSharedValue(0);
@@ -180,82 +185,94 @@ export default function NewsBanner({ message }: { message?: string }) {
   const fill = { position: "absolute" as const, left: 0, top: 0, width: tigerW, height: tigerH };
 
   return (
-    <View
-      style={{ width, height: STAGE.height * s, overflow: "hidden" }}
-      accessibilityLabel={message}
-    >
+    <View style={{ width, height: bannerH, overflow: "hidden" }} accessibilityLabel={message}>
       <View style={full}>
-        <Sky width={width} />
+        <Sky width={width} height={bannerH} />
       </View>
-      <Place
-        {...at(SUN.x - SUN.r, SUN.y - SUN.r)}
-        width={SUN.r * 2 * s}
-        height={SUN.r * 2 * s}
-        style={sunStyle}
-      >
-        <Sun size={SUN.r * 2 * s} />
-      </Place>
-      {CLOUDS.map((cloud) => (
-        <DriftingCloud key={cloud.period} cloud={cloud} clock={cloudClock} s={s} />
-      ))}
-      <View style={full}>
-        <Mountains width={width} />
-      </View>
-      <View style={full}>
-        <Eave width={width} />
-      </View>
-      <Place
-        {...at(BELL_HOOK.x - BELL.hookX, BELL_HOOK.y)}
-        width={BELL.width * s}
-        height={BELL.height * s}
-        style={bellStyle}
-      >
-        <WindBell width={BELL.width * s} />
-      </Place>
-      <Place
-        {...at(BELL_HOOK.x - 110, BELL_HOOK.y + 170)}
-        width={56 * s}
-        height={56 * s}
-        style={ringStyle}
-      >
-        <RingMarks size={56 * s} />
-      </Place>
-      {/* 호랑이: 꼬리 · 몸 · 쉬는 팔 · 머리(눈) · 치는 팔 순서로 겹친다 */}
-      <Place {...at(TIGER.left, TIGER.top)} width={tigerW} height={tigerH} style={tigerRoot}>
-        <Animated.View style={[fill, tailStyle]}>
-          <TigerTail size={tigerW} />
-        </Animated.View>
-        <View style={fill}>
-          <TigerBody size={tigerW} />
-        </View>
-        <Animated.View style={[fill, restArmStyle]}>
-          <TigerArm size={tigerW} side="rest" />
-        </Animated.View>
-        <Animated.View style={[fill, headStyle]}>
-          <TigerHead size={tigerW} />
-          <Animated.View style={[fill, eyeStyle]}>
-            <TigerEyes size={tigerW} />
-          </Animated.View>
-        </Animated.View>
-        <Animated.View style={[fill, swatArmStyle]}>
-          <TigerArm size={tigerW} side="swat" />
-        </Animated.View>
-      </Place>
-      {/* 안내 문구 (팔로우한 작가가 없을 때): 풍경 왼쪽 빈 하늘, 왼쪽 정렬 */}
-      {message && (
-        <View
-          className="absolute"
-          style={{ left: 36 * s, top: (600 - STAGE.top) * s, maxWidth: 124 }}
-        >
-          <Text
-            className="font-bold text-[13px] leading-[19px] text-ink"
-            lineBreakStrategyIOS="hangul-word"
-            style={{ wordBreak: "keep-all" } as object}
-          >
-            {message}
-          </Text>
+      {width > stageW && (
+        <View style={full}>
+          <HillFiller width={width - stageW + 1} span={(width - stageW + 1) / s} />
         </View>
       )}
+      <View
+        style={{
+          position: "absolute",
+          left: width - stageW,
+          top: 0,
+          width: stageW,
+          height: bannerH,
+        }}
+      >
+        <Place
+          {...at(SUN.x - SUN.r, SUN.y - SUN.r)}
+          width={SUN.r * 2 * s}
+          height={SUN.r * 2 * s}
+          style={sunStyle}
+        >
+          <Sun size={SUN.r * 2 * s} />
+        </Place>
+        {CLOUDS.map((cloud) => (
+          <DriftingCloud key={cloud.period} cloud={cloud} clock={cloudClock} s={s} />
+        ))}
+        <View style={full}>
+          <Mountains width={stageW} />
+        </View>
+        <View style={full}>
+          <Eave width={stageW} />
+        </View>
+        <Place
+          {...at(BELL_HOOK.x - BELL.hookX, BELL_HOOK.y)}
+          width={BELL.width * s}
+          height={BELL.height * s}
+          style={bellStyle}
+        >
+          <WindBell width={BELL.width * s} />
+        </Place>
+        <Place
+          {...at(BELL_HOOK.x - 110, BELL_HOOK.y + 170)}
+          width={56 * s}
+          height={56 * s}
+          style={ringStyle}
+        >
+          <RingMarks size={56 * s} />
+        </Place>
+        {/* 호랑이: 꼬리 · 몸 · 쉬는 팔 · 머리(눈) · 치는 팔 순서로 겹친다 */}
+        <Place {...at(TIGER.left, TIGER.top)} width={tigerW} height={tigerH} style={tigerRoot}>
+          <Animated.View style={[fill, tailStyle]}>
+            <TigerTail size={tigerW} />
+          </Animated.View>
+          <View style={fill}>
+            <TigerBody size={tigerW} />
+          </View>
+          <Animated.View style={[fill, restArmStyle]}>
+            <TigerArm size={tigerW} side="rest" />
+          </Animated.View>
+          <Animated.View style={[fill, headStyle]}>
+            <TigerHead size={tigerW} />
+            <Animated.View style={[fill, eyeStyle]}>
+              <TigerEyes size={tigerW} />
+            </Animated.View>
+          </Animated.View>
+          <Animated.View style={[fill, swatArmStyle]}>
+            <TigerArm size={tigerW} side="swat" />
+          </Animated.View>
+        </Place>
+        {/* 안내 문구 (팔로우한 작가가 없을 때): 풍경 왼쪽 빈 하늘, 왼쪽 정렬 */}
+        {message && (
+          <View
+            className="absolute"
+            style={{ left: 36 * s, top: (600 - STAGE.top) * s, maxWidth: 124 }}
+          >
+            <Text
+              className="font-bold text-[13px] leading-[19px] text-ink"
+              lineBreakStrategyIOS="hangul-word"
+              style={{ wordBreak: "keep-all" } as object}
+            >
+              {message}
+            </Text>
+          </View>
+        )}
+      </View>
     </View>
   );
 }
