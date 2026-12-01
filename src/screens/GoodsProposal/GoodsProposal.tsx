@@ -170,7 +170,7 @@ export default function GoodsProposal() {
           <Pressable
             onPress={() => onSubmit()}
             disabled={!canSubmit}
-            className={`h-[52px] items-center justify-center rounded-[10px] ${canSubmit ? "bg-navy" : "bg-[#E5E5E5]"}`}
+            className={`h-[52px] items-center justify-center rounded-[10px] ${canSubmit ? "bg-navy active:bg-navy-pressed" : "bg-[#E5E5E5]"}`}
           >
             <Text className={`font-bold text-[15px] ${canSubmit ? "text-white" : "text-ink"}`}>
               제안 보내기

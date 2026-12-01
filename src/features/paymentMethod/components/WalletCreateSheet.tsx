@@ -105,7 +105,7 @@ export default function WalletCreateSheet({ visible, onClose, onCreated }: Walle
       </View>
       <Pressable
         onPress={create}
-        className="mt-8 h-[52px] items-center justify-center rounded-[10px] bg-navy"
+        className="mt-8 h-[52px] items-center justify-center rounded-[10px] bg-navy active:bg-navy-pressed"
       >
         <Text className="font-bold text-[15px] text-white">
           {isWeb3Enabled ? "이메일 인증으로 지갑 만들기" : "패스키로 지갑 만들기"}

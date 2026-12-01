@@ -24,7 +24,7 @@ export default function LoginRequiredSheet({
         <Text className="mt-1.5 text-[13px] text-sub">로그인하면 보던 화면으로 바로 돌아와요</Text>
         <Pressable
           onPress={onLogin}
-          className="mt-8 h-[52px] items-center justify-center rounded-[10px] bg-navy"
+          className="mt-8 h-[52px] items-center justify-center rounded-[10px] bg-navy active:bg-navy-pressed"
         >
           <Text className="font-bold text-[16px] text-white">로그인</Text>
         </Pressable>

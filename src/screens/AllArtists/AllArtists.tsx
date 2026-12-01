@@ -104,7 +104,7 @@ export default function AllArtists() {
         <Pressable
           onPress={() => setFilterOpen(true)}
           className={`h-[45px] w-[45px] items-center justify-center rounded-xl ${
-            activeChips.length > 0 ? "bg-navy" : "border border-line bg-card"
+            activeChips.length > 0 ? "bg-navy active:bg-navy-pressed" : "border border-line bg-card"
           }`}
           accessibilityLabel={t("필터")}
         >

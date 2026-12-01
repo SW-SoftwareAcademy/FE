@@ -133,7 +133,7 @@ function ResultBody({
           onPress={() =>
             shareMessage(t("JOGAKBO 공동제작 · {{title}} 같이 타요", { title: item.title }))
           }
-          className="h-9 items-center justify-center rounded-full bg-navy px-5"
+          className="h-9 items-center justify-center rounded-full bg-navy px-5 active:bg-navy-pressed"
         >
           <Text className="font-bold text-[12px] text-white">공유하기</Text>
         </Pressable>
@@ -146,7 +146,7 @@ function ResultBody({
               params: { ticketId: String(result.participationId) },
             })
           }
-          className="h-[52px] items-center justify-center rounded-[10px] bg-navy"
+          className="h-[52px] items-center justify-center rounded-[10px] bg-navy active:bg-navy-pressed"
         >
           <Text className="font-bold text-[15px] text-white">내 뱃표 보기</Text>
         </Pressable>

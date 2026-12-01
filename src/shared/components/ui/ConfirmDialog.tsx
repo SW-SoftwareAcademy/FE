@@ -55,7 +55,7 @@ export default function ConfirmDialog({
             <Pressable
               onPress={onConfirm}
               className={`h-12 flex-1 items-center justify-center rounded-xl ${
-                destructive ? "bg-terra" : "bg-navy"
+                destructive ? "bg-terra" : "bg-navy active:bg-navy-pressed"
               }`}
             >
               <Text className="font-bold text-[15px] text-white">{confirmLabel}</Text>

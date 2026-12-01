@@ -149,7 +149,7 @@ function Composer() {
           onPress={submit}
           disabled={sending}
           className={`h-10 w-10 items-center justify-center rounded-full ${
-            ready ? "bg-navy" : "bg-line"
+            ready ? "bg-navy active:bg-navy-pressed" : "bg-line"
           }`}
           accessibilityRole="button"
           accessibilityLabel={t("문의 보내기")}

@@ -60,7 +60,7 @@ export default function ProfileHeader({
                 if (toggle() && !isFollowing) onFollowed();
               }}
               className={`h-11 flex-1 flex-row items-center justify-center gap-1.5 rounded-[10px] ${
-                isFollowing ? "border border-navy bg-card" : "bg-navy"
+                isFollowing ? "border border-navy bg-card" : "bg-navy active:bg-navy-pressed"
               }`}
               accessibilityLabel={t(isFollowing ? "팔로잉 취소" : "팔로우")}
             >

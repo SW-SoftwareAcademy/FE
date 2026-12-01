@@ -28,7 +28,7 @@ export default function Chip({ label, selected = false, onPress, onRemove }: Chi
     <Pressable
       onPress={onPress}
       className={`h-[34px] items-center justify-center rounded-full border px-3.5 ${
-        selected ? "border-navy bg-navy" : "border-line bg-card"
+        selected ? "border-navy bg-navy active:bg-navy-pressed" : "border-line bg-card"
       }`}
     >
       <Text className={`text-[13px] ${selected ? "font-bold text-white" : "font-medium text-ink"}`}>

@@ -237,7 +237,7 @@ function BottomBar({ item, isGuest }: { item: Detail; isGuest: boolean }) {
           onPress={cta.onPress}
           disabled={!cta.onPress}
           className={`ml-auto h-[52px] flex-1 items-center justify-center rounded-[10px] ${
-            cta.active ? "bg-navy" : "bg-[#E5E5E5]"
+            cta.active ? "bg-navy active:bg-navy-pressed" : "bg-[#E5E5E5]"
           }`}
         >
           <Text className={`font-bold text-[16px] ${cta.active ? "text-white" : "text-sub"}`}>

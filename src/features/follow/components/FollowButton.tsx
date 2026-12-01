@@ -48,7 +48,7 @@ export default function FollowButton({
     <Pressable
       onPress={toggle}
       className={`${sizeClass} items-center justify-center rounded-full ${
-        isFollowing ? "border border-navy bg-card" : "bg-navy"
+        isFollowing ? "border border-navy bg-card" : "bg-navy active:bg-navy-pressed"
       }`}
       accessibilityLabel={t(isFollowing ? "팔로잉 취소" : "팔로우")}
     >

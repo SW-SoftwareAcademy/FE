@@ -101,7 +101,7 @@ export default function PayingShipScroll({ ship, onPress }: PayingShipScrollProp
           <Pressable
             onPress={onRemind}
             disabled={blocked}
-            className={`h-[42px] items-center justify-center rounded-full ${blocked ? "bg-[#A9AECB]" : "bg-navy"}`}
+            className={`h-[42px] items-center justify-center rounded-full ${blocked ? "bg-[#A9AECB]" : "bg-navy active:bg-navy-pressed"}`}
             accessibilityHint={t("보낸 뒤 {{n}}시간 동안은 다시 보낼 수 없어요", {
               n: REMIND_COOLDOWN_HOURS,
             })}

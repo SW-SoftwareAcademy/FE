@@ -161,7 +161,7 @@ export default function ArtistApply() {
             onPress={next}
             disabled={!canNext}
             className={`h-[52px] items-center justify-center rounded-xl ${
-              canNext ? "bg-navy" : "bg-tint"
+              canNext ? "bg-navy active:bg-navy-pressed" : "bg-tint"
             }`}
           >
             {submitApply.isPending ? (

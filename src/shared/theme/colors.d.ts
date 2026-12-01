@@ -3,6 +3,7 @@ export declare const colors: {
   sub: string;
   muted: string;
   navy: string;
+  "navy-pressed": string;
   wave: string;
   "nav-off": string;
   tint: string;

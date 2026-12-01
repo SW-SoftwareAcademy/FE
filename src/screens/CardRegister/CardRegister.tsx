@@ -247,7 +247,7 @@ export default function CardRegister() {
             onPress={() => submit()}
             disabled={!isValid || submitting}
             className={`h-[52px] w-full flex-row items-center justify-center gap-2 rounded-xl ${
-              isValid ? "bg-navy" : "bg-[#E5E5E5]"
+              isValid ? "bg-navy active:bg-navy-pressed" : "bg-[#E5E5E5]"
             }`}
           >
             {submitting && <ActivityIndicator color="#FFFFFF" />}

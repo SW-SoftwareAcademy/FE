@@ -181,7 +181,7 @@ export default function ArtistStudio() {
           </View>
           <Pressable
             onPress={() => setFilterOpen(true)}
-            className={`h-[45px] w-12 items-center justify-center rounded-xl border ${filterActive ? "border-navy bg-navy" : "border-line bg-card"}`}
+            className={`h-[45px] w-12 items-center justify-center rounded-xl border ${filterActive ? "border-navy bg-navy active:bg-navy-pressed" : "border-line bg-card"}`}
             accessibilityRole="button"
             accessibilityLabel={t(filterActive ? "필터 적용됨" : "필터")}
           >
@@ -315,7 +315,7 @@ export default function ArtistStudio() {
       {tab === "ships" && (
         <Pressable
           onPress={() => setCreateOpen(true)}
-          className="absolute right-5 h-[45px] flex-row items-center gap-1 rounded-full bg-navy pl-3.5 pr-4"
+          className="absolute right-5 h-[45px] flex-row items-center gap-1 rounded-full bg-navy pl-3.5 pr-4 active:bg-navy-pressed"
           style={{
             bottom: TAB_BAR_HEIGHT - 10,
             shadowColor: "#000",

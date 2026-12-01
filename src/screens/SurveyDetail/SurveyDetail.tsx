@@ -239,7 +239,7 @@ function SurveyBody({ survey }: { survey: Survey }) {
           onPress={bottomAction.onPress}
           disabled={!bottomAction.onPress}
           className={`h-[52px] items-center justify-center rounded-xl ${
-            bottomAction.filled ? "bg-navy" : "border border-navy bg-card"
+            bottomAction.filled ? "bg-navy active:bg-navy-pressed" : "border border-navy bg-card"
           }`}
         >
           <Text

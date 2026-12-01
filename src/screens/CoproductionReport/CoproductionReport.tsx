@@ -150,7 +150,7 @@ export default function CoproductionReport() {
           onPress={submit}
           disabled={!canSubmit}
           className={`h-[52px] items-center justify-center rounded-[10px] ${
-            canSubmit ? "bg-navy" : "bg-[#E5E5E5]"
+            canSubmit ? "bg-navy active:bg-navy-pressed" : "bg-[#E5E5E5]"
           }`}
         >
           <Text className={`font-bold text-[16px] ${canSubmit ? "text-white" : "text-sub"}`}>

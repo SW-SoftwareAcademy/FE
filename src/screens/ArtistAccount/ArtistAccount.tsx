@@ -84,7 +84,7 @@ export default function ArtistAccount() {
                 </Pressable>
                 <Pressable
                   onPress={() => router.push("/artist/post/new")}
-                  className="h-11 flex-1 flex-row items-center justify-center gap-1 rounded-[10px] bg-navy"
+                  className="h-11 flex-1 flex-row items-center justify-center gap-1 rounded-[10px] bg-navy active:bg-navy-pressed"
                   accessibilityRole="button"
                   accessibilityLabel={t("게시물 올리기")}
                 >

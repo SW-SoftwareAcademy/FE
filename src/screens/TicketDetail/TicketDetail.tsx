@@ -158,7 +158,7 @@ function PrimaryButton({
       onPress={onPress}
       disabled={disabled}
       className={`h-[52px] ${fill ? "flex-1" : "w-full"} items-center justify-center rounded-[10px] ${
-        disabled ? "bg-[#E5E5E5]" : "bg-navy"
+        disabled ? "bg-[#E5E5E5]" : "bg-navy active:bg-navy-pressed"
       }`}
     >
       <Text className={`font-bold text-[16px] ${disabled ? "text-sub" : "text-white"}`}>
