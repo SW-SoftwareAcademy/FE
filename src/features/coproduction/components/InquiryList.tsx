@@ -1,9 +1,17 @@
 import { ChevronRight, CornerDownRight, Lock } from "lucide-react-native";
+import { router } from "expo-router";
 import { Fragment, type ReactNode } from "react";
 import { Pressable, View } from "react-native";
+import { requireLogin } from "@/features/auth/store/loginGateStore";
 import type { Inquiry } from "@/features/coproduction/types";
 import Text from "@/shared/components/ui/Text";
 import { colors } from "@/shared/theme/colors";
+
+// 작가 문의 작성 API 가 아직 없어 1:1 문의(운영팀)로 받는다
+const openInquiry = () => {
+  if (requireLogin("로그인하고 문의해요")) router.push("/support-inquiry");
+};
+const openSupport = () => router.push("/support");
 
 function InquiryItem({ inquiry }: { inquiry: Inquiry }) {
   return (
@@ -58,7 +66,10 @@ export default function InquiryList({ inquiries, totalCount, footer }: InquiryLi
           <Text className="font-bold text-[18px]">작가에게 문의</Text>
           <Text className="font-bold text-[18px] text-coral">{totalCount ?? inquiries.length}</Text>
         </View>
-        <Pressable className="h-8 justify-center rounded-full border border-navy px-3">
+        <Pressable
+          onPress={openInquiry}
+          className="h-8 justify-center rounded-full border border-navy px-3"
+        >
           <Text className="font-medium text-[13px] text-navy">문의하기</Text>
         </Pressable>
       </View>
@@ -66,7 +77,7 @@ export default function InquiryList({ inquiries, totalCount, footer }: InquiryLi
         <Text className="text-[13px] leading-[20px]">
           {"배송·결제·환불 문의는\n고객센터에서 더 빨리 답해 드려요"}
         </Text>
-        <Pressable className="flex-row items-center gap-0.5" hitSlop={6}>
+        <Pressable onPress={openSupport} className="flex-row items-center gap-0.5" hitSlop={6}>
           <Text className="font-medium text-[13px] text-navy">고객센터 가기</Text>
           <ChevronRight size={14} color={colors.navy} />
         </Pressable>
