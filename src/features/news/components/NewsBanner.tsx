@@ -9,18 +9,19 @@ import Animated, {
   withRepeat,
   withTiming,
 } from "react-native-reanimated";
-import BannerMountain from "@/assets/icons/main/news/banner-mountain.svg";
 import Cloud1 from "@/assets/icons/main/news/cloud1.svg";
 import Cloud2 from "@/assets/icons/main/news/cloud2.svg";
 import Cloud3 from "@/assets/icons/main/news/cloud3.svg";
 import {
-  BackHills,
   BELL,
   BELL_HOOK,
   Eave,
+  Mountains,
+  PEAK,
   RingMarks,
   Sky,
   STAGE,
+  SUN,
   Sun,
   WindBell,
 } from "@/features/news/components/bannerArt";
@@ -36,16 +37,31 @@ import {
 import { bellAngle, CYCLE, ringPulse, tigerRig } from "@/features/news/lib/bannerMotion";
 import Text from "@/shared/components/ui/Text";
 
-// 배치 (무대 390×280 기준). 산은 Figma 산(342×228)을 줄여 아래에 깐다
-const MOUNTAIN = { width: 342 * 0.62, height: 228 * 0.62, top: 168, lefts: [196, 44] };
-// 호랑이는 앞발을 들면 풍경 물고기에 닿는 자리에 선다 (무대 좌표, 배율)
-const TIGER = { left: 163, top: 191, scale: 0.7 };
-// Figma cloud1~3 (원래 크기 × 배율) · 흐르는 폭 · 한 번 오가는 시간
+// 배치는 모두 엽서 좌표 (bannerArt STAGE). 움직임 곡선(bannerMotion)은 옛 무대 390 기준 값이라 UNIT 을 곱한다
+const UNIT = STAGE.width / 390;
+// 호랑이: 가운데 봉우리 꼭대기에 서서, 앞발을 들면 풍경 물고기 꼬리에 닿는다
+const TIGER_SCALE = 1.9;
+const TIGER = {
+  left: 333,
+  top: PEAK.y - (TIGER_PIVOT.feet.y + 1) * TIGER_SCALE,
+};
+// Figma cloud1~3 (원래 크기 × 배율), 엽서 자리 · 흐르는 폭 · 한 번 오가는 시간
 const CLOUDS = [
-  { Art: Cloud2, w: 420, h: 159, scale: 0.4, left: -20, top: 52, sway: 6, period: 9000 },
-  { Art: Cloud1, w: 321, h: 124, scale: 0.26, left: 262, top: 6, sway: 6, period: 11000 },
-  { Art: Cloud3, w: 236, h: 97, scale: 0.22, left: 26, top: 200, sway: 4, period: 13000 },
+  { Art: Cloud1, w: 321, h: 124, scale: 0.85, left: -30, top: 232, sway: 12, period: 9000 },
+  { Art: Cloud2, w: 420, h: 159, scale: 0.55, left: 95, top: 148, sway: 10, period: 11000 },
+  { Art: Cloud3, w: 236, h: 97, scale: 0.58, left: 553, top: 95, sway: 12, period: 13000 },
+  { Art: Cloud3, w: 236, h: 97, scale: 0.32, left: 283, top: 213, sway: 8, period: 9900 },
 ];
+const HILL_CLOUD = {
+  Art: Cloud3,
+  w: 236,
+  h: 97,
+  scale: 0.42,
+  left: 70,
+  top: 772,
+  sway: 8,
+  period: 11700,
+};
 // 구름 시계 한 바퀴 (각 구름 주기의 공배수에 가깝게 길게)
 const CLOUD_LOOP = 9000 * 11 * 13;
 
@@ -86,7 +102,13 @@ function DriftingCloud({
     transform: [{ translateX: Math.sin((clock.value / period) * Math.PI * 2) * sway * s }],
   }));
   return (
-    <Place left={left * s} top={top * s} width={w * scale * s} height={h * scale * s} style={style}>
+    <Place
+      left={left * s}
+      top={(top - STAGE.top) * s}
+      width={w * scale * s}
+      height={h * scale * s}
+      style={style}
+    >
       <Art width={w * scale * s} height={h * scale * s} />
     </Place>
   );
@@ -119,7 +141,7 @@ export default function NewsBanner({ message }: { message?: string }) {
     transform: [{ scale: 1 + Math.sin((cloudClock.value / 4500) * Math.PI * 2) * 0.02 }],
   }));
   const bellStyle = useAnimatedStyle(() => ({
-    transformOrigin: "50% 0%",
+    transformOrigin: `${(BELL.hookX / BELL.width) * 100}% 0%`,
     transform: [{ rotate: `${bellAngle(clock.value)}deg` }],
   }));
   const ringStyle = useAnimatedStyle(() => {
@@ -134,7 +156,7 @@ export default function NewsBanner({ message }: { message?: string }) {
     return {
       transformOrigin: origin(TIGER_PIVOT.feet),
       transform: [
-        { translateY: r.hop * s },
+        { translateY: r.hop * UNIT * s },
         { rotate: `${r.lean}deg` },
         { scaleX: r.scaleX },
         { scaleY: r.scaleY },
@@ -162,8 +184,10 @@ export default function NewsBanner({ message }: { message?: string }) {
     transform: [{ rotate: `${tigerRig(clock.value).restArm}deg` }],
   }));
 
-  const tigerW = TIGER_BOX.width * TIGER.scale * s;
-  const tigerH = TIGER_BOX.height * TIGER.scale * s;
+  const tigerW = TIGER_BOX.width * TIGER_SCALE * s;
+  const tigerH = TIGER_BOX.height * TIGER_SCALE * s;
+  const at = (x: number, y: number) => ({ left: x * s, top: (y - STAGE.top) * s });
+  const full = { position: "absolute" as const, left: 0, top: 0 };
   const fill = { position: "absolute" as const, left: 0, top: 0, width: tigerW, height: tigerH };
 
   return (
@@ -171,57 +195,45 @@ export default function NewsBanner({ message }: { message?: string }) {
       style={{ width, height: STAGE.height * s, overflow: "hidden" }}
       accessibilityLabel={message}
     >
-      <View style={{ position: "absolute", left: 0, top: 0 }}>
+      <View style={full}>
         <Sky width={width} />
       </View>
-      <Place left={44 * s} top={20 * s} width={74 * s} height={74 * s} style={sunStyle}>
-        <Sun size={74 * s} />
+      <Place
+        {...at(SUN.x - SUN.r, SUN.y - SUN.r)}
+        width={SUN.r * 2 * s}
+        height={SUN.r * 2 * s}
+        style={sunStyle}
+      >
+        <Sun size={SUN.r * 2 * s} />
       </Place>
-      <View style={{ position: "absolute", left: 0, top: 0 }}>
-        <BackHills width={width} />
-      </View>
-      {MOUNTAIN.lefts.map((left) => (
-        <BannerMountain
-          key={left}
-          width={MOUNTAIN.width * s}
-          height={MOUNTAIN.height * s}
-          style={{ position: "absolute", left: left * s, top: MOUNTAIN.top * s }}
-        />
-      ))}
       {CLOUDS.map((cloud) => (
         <DriftingCloud key={cloud.period} cloud={cloud} clock={cloudClock} s={s} />
       ))}
-      <View style={{ position: "absolute", left: 0, top: 0 }}>
+      <View style={full}>
+        <Mountains width={width} />
+      </View>
+      <DriftingCloud cloud={HILL_CLOUD} clock={cloudClock} s={s} />
+      <View style={full}>
         <Eave width={width} />
       </View>
       <Place
-        left={(BELL_HOOK.x - BELL.width / 2) * s}
-        top={BELL_HOOK.y * s}
+        {...at(BELL_HOOK.x - BELL.hookX, BELL_HOOK.y)}
         width={BELL.width * s}
         height={BELL.height * s}
         style={bellStyle}
       >
-        <View style={{ transform: [{ scale: s }], transformOrigin: "0% 0%" }}>
-          <WindBell />
-        </View>
+        <WindBell width={BELL.width * s} />
       </Place>
       <Place
-        left={(BELL_HOOK.x - 44) * s}
-        top={(BELL_HOOK.y + 14) * s}
-        width={30 * s}
-        height={30 * s}
+        {...at(BELL_HOOK.x - 110, BELL_HOOK.y + 170)}
+        width={56 * s}
+        height={56 * s}
         style={ringStyle}
       >
-        <RingMarks size={30 * s} />
+        <RingMarks size={56 * s} />
       </Place>
       {/* 호랑이: 꼬리 · 몸 · 쉬는 팔 · 머리(눈) · 치는 팔 순서로 겹친다 */}
-      <Place
-        left={TIGER.left * s}
-        top={TIGER.top * s}
-        width={tigerW}
-        height={tigerH}
-        style={tigerRoot}
-      >
+      <Place {...at(TIGER.left, TIGER.top)} width={tigerW} height={tigerH} style={tigerRoot}>
         <Animated.View style={[fill, tailStyle]}>
           <TigerTail size={tigerW} />
         </Animated.View>
@@ -241,13 +253,19 @@ export default function NewsBanner({ message }: { message?: string }) {
           <TigerArm size={tigerW} side="swat" />
         </Animated.View>
       </Place>
-      {/* 안내 문구 (팔로우한 작가가 없을 때) */}
+      {/* 안내 문구 (팔로우한 작가가 없을 때): 엽서의 'Korea' 글자 자리, 오른쪽 정렬 */}
       {message && (
         <View
-          className="absolute rounded-2xl bg-paper/90 px-3 py-1.5"
-          style={{ left: 12 * s, bottom: 12 * s, maxWidth: 148 * s }}
+          className="absolute"
+          style={{ right: 40 * s, top: (742 - STAGE.top) * s, maxWidth: 124 }}
         >
-          <Text className="font-bold text-[12px] leading-[17px] text-ink">{message}</Text>
+          <Text
+            className="text-right font-bold text-[13px] leading-[19px] text-ink"
+            lineBreakStrategyIOS="hangul-word"
+            style={{ wordBreak: "keep-all" } as object}
+          >
+            {message}
+          </Text>
         </View>
       )}
     </View>
