@@ -408,6 +408,89 @@ export const segmentsPath = (flat: number[], from: number, to: number) => {
   return d || "M-20 -20";
 };
 
+// ── 끊긴 조각 잇기 ─────────────────────────────────────────────────────────
+// Figma 는 가닥을 조각으로 그려 사이가 비어 있다. 실제 장구매듭처럼 홍색 끈 · 먹색 끈이 각각 한 줄로
+// 매듭을 지나가도록 조각 끝끼리 곡선으로 잇는다 (아래 꼬리는 로고 뒤로 지나간다)
+type End = "start" | "end";
+type Link = { from: [string, End]; to: [string, End] };
+
+const link = (from: string, fromEnd: End, to: string, toEnd: End): Link => ({
+  from: [`342:${from}`, fromEnd],
+  to: [`342:${to}`, toEnd],
+});
+
+// 끈이 지나가는 순서: 위 줄 → 고 · 고 · 고 → 가운데 엮음 → 아래 줄 → (로고 뒤) → 꼬리
+export const KNOT_LINKS: Link[] = [
+  // 홍색: 위 왼쪽 줄 → 오른쪽 위 고 → 오른쪽 끝 고 → 오른쪽 아래 고 → 엮음 1(거꾸로) → 엮음 3 → 아래 오른쪽 줄 → 꼬리
+  link("19241", "end", "19260", "start"),
+  link("19260", "end", "19266", "start"),
+  link("19266", "end", "19272", "start"),
+  link("19272", "end", "19248", "end"),
+  link("19248", "start", "19254", "start"),
+  link("19254", "end", "19278", "start"),
+  link("19278", "end", "19280", "start"),
+  // 먹색: 위 오른쪽 줄 → 왼쪽 위 고(거꾸로) → 왼쪽 끝 고(거꾸로) → 왼쪽 아래 고(거꾸로) → 엮음 2 → 아래 왼쪽 줄 → 꼬리
+  link("19244", "end", "19257", "end"),
+  link("19257", "start", "19263", "end"),
+  link("19263", "start", "19269", "end"),
+  link("19269", "start", "19251", "start"),
+  link("19251", "end", "19275", "start"),
+  link("19275", "end", "19245", "start"),
+];
+
+const unit = (x: number, y: number) => {
+  const len = Math.hypot(x, y) || 1;
+  return [x / len, y / len] as const;
+};
+
+// 조각 끝점과, 그 끝에서 바깥으로 나가는 방향
+const endpoint = (strand: KnotStrand, end: End) => {
+  const points = samplePath(strand.d, strand.x, strand.y);
+  const tip = end === "start" ? points[0] : points[points.length - 1];
+  // 끝에서 2~3점 안쪽을 보면 방향이 안정적이다
+  const inner =
+    end === "start"
+      ? points[Math.min(3, points.length - 1)]
+      : points[Math.max(0, points.length - 4)];
+  const out = unit(tip[0] - inner[0], tip[1] - inner[1]);
+  return { tip, out };
+};
+
+// 두 조각 끝을 잇는 곡선 가닥. 이웃 중 먼저 풀리는 조각의 타이밍을 따라 같이 풀린다
+export const buildBridges = (strands: KnotStrand[] = KNOT_STRANDS, links: Link[] = KNOT_LINKS) => {
+  const byId = new Map(strands.map((strand) => [strand.id, strand]));
+  return links.map(({ from, to }, index): KnotStrand => {
+    const a = byId.get(from[0]);
+    const b = byId.get(to[0]);
+    if (!a || !b) throw new Error(`매듭 조각을 찾지 못했어요: ${from[0]} · ${to[0]}`);
+    const start = endpoint(a, from[1]);
+    const finish = endpoint(b, to[1]);
+    const gap = Math.hypot(finish.tip[0] - start.tip[0], finish.tip[1] - start.tip[1]);
+    const handle = Math.max(6, gap * 0.45);
+    const c1 = [start.tip[0] + start.out[0] * handle, start.tip[1] + start.out[1] * handle];
+    const c2 = [finish.tip[0] + finish.out[0] * handle, finish.tip[1] + finish.out[1] * handle];
+    const earlier = a.start <= b.start ? a : b;
+    const f = (n: number) => n.toFixed(2);
+    return {
+      id: `bridge-${index}`,
+      d: `M ${f(start.tip[0])} ${f(start.tip[1])} C ${f(c1[0])} ${f(c1[1])} ${f(c2[0])} ${f(c2[1])} ${f(finish.tip[0])} ${f(finish.tip[1])}`,
+      x: 0,
+      y: 0,
+      width: Math.min(a.width, b.width),
+      color: a.color,
+      start: earlier.start,
+      end: earlier.end,
+      hide: earlier.hide,
+      ease: earlier.ease,
+      // 먼저 풀리는 쪽으로 끌려 들어가듯 그쪽 끝부터 지운다
+      fromStart: earlier === a,
+    };
+  });
+};
+
+// 그리는 순서: 잇는 곡선을 먼저(아래), 조각을 위에 얹어 이음매를 조각 끝이 덮게
+export const KNOT_PIECES: KnotStrand[] = [...buildBridges(), ...KNOT_STRANDS];
+
 // 고정된 씨앗으로 만드는 난수 (한지 섬유 모양이 매번 같게)
 export const seededRandom = (seed: number) => {
   let state = seed >>> 0;
