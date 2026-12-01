@@ -10,11 +10,20 @@ import Animated, {
   withTiming,
 } from "react-native-reanimated";
 import BannerMountain from "@/assets/icons/main/news/banner-mountain.svg";
-import BannerSky from "@/assets/icons/main/news/banner-sky.svg";
 import Cloud1 from "@/assets/icons/main/news/cloud1.svg";
 import Cloud2 from "@/assets/icons/main/news/cloud2.svg";
 import Cloud3 from "@/assets/icons/main/news/cloud3.svg";
-import { BELL, Eave, RingMarks, STAGE, Sun, WindBell } from "@/features/news/components/bannerArt";
+import {
+  BackHills,
+  BELL,
+  BELL_HOOK,
+  Eave,
+  RingMarks,
+  Sky,
+  STAGE,
+  Sun,
+  WindBell,
+} from "@/features/news/components/bannerArt";
 import {
   TIGER_BOX,
   TIGER_PIVOT,
@@ -28,15 +37,14 @@ import { bellAngle, CYCLE, ringPulse, tigerRig } from "@/features/news/lib/banne
 import Text from "@/shared/components/ui/Text";
 
 // 배치 (무대 390×280 기준). 산은 Figma 산(342×228)을 줄여 아래에 깐다
-const MOUNTAIN = { width: 342 * 0.7, height: 228 * 0.7, top: 130, lefts: [175, -70] };
-const BELL_HOOK = { x: 196, y: 153 };
+const MOUNTAIN = { width: 342 * 0.62, height: 228 * 0.62, top: 168, lefts: [196, 44] };
 // 호랑이는 앞발을 들면 풍경 물고기에 닿는 자리에 선다 (무대 좌표, 배율)
-const TIGER = { left: 186, top: 160, scale: 0.75 };
+const TIGER = { left: 163, top: 191, scale: 0.7 };
 // Figma cloud1~3 (원래 크기 × 배율) · 흐르는 폭 · 한 번 오가는 시간
 const CLOUDS = [
-  { Art: Cloud2, w: 420, h: 159, scale: 0.36, left: -6, top: 64, sway: 9, period: 9000 },
-  { Art: Cloud1, w: 321, h: 124, scale: 0.28, left: 246, top: 8, sway: 7, period: 11000 },
-  { Art: Cloud3, w: 236, h: 97, scale: 0.26, left: 18, top: 150, sway: 5, period: 13000 },
+  { Art: Cloud2, w: 420, h: 159, scale: 0.4, left: -20, top: 52, sway: 6, period: 9000 },
+  { Art: Cloud1, w: 321, h: 124, scale: 0.26, left: 262, top: 6, sway: 6, period: 11000 },
+  { Art: Cloud3, w: 236, h: 97, scale: 0.22, left: 26, top: 200, sway: 4, period: 13000 },
 ];
 // 구름 시계 한 바퀴 (각 구름 주기의 공배수에 가깝게 길게)
 const CLOUD_LOOP = 9000 * 11 * 13;
@@ -163,15 +171,15 @@ export default function NewsBanner({ message }: { message?: string }) {
       style={{ width, height: STAGE.height * s, overflow: "hidden" }}
       accessibilityLabel={message}
     >
-      <BannerSky
-        width={width}
-        height={STAGE.height * s}
-        preserveAspectRatio="none"
-        style={{ position: "absolute", left: 0, top: 0 }}
-      />
-      <Place left={34 * s} top={28 * s} width={62 * s} height={62 * s} style={sunStyle}>
-        <Sun size={62 * s} />
+      <View style={{ position: "absolute", left: 0, top: 0 }}>
+        <Sky width={width} />
+      </View>
+      <Place left={44 * s} top={20 * s} width={74 * s} height={74 * s} style={sunStyle}>
+        <Sun size={74 * s} />
       </Place>
+      <View style={{ position: "absolute", left: 0, top: 0 }}>
+        <BackHills width={width} />
+      </View>
       {MOUNTAIN.lefts.map((left) => (
         <BannerMountain
           key={left}
@@ -236,10 +244,10 @@ export default function NewsBanner({ message }: { message?: string }) {
       {/* 안내 문구 (팔로우한 작가가 없을 때) */}
       {message && (
         <View
-          className="absolute rounded-2xl bg-paper/90 px-3.5 py-2"
-          style={{ left: 14 * s, bottom: 14 * s, maxWidth: 160 * s }}
+          className="absolute rounded-2xl bg-paper/90 px-3 py-1.5"
+          style={{ left: 12 * s, bottom: 12 * s, maxWidth: 148 * s }}
         >
-          <Text className="font-bold text-[13px] leading-[19px] text-ink">{message}</Text>
+          <Text className="font-bold text-[12px] leading-[17px] text-ink">{message}</Text>
         </View>
       )}
     </View>

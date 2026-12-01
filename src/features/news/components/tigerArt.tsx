@@ -149,14 +149,14 @@ export function TigerArm({ size, side }: { size: number; side: "swat" | "rest" }
     <Layer size={size}>
       {/* 테두리: 머리 · 몸과 겹쳐도 팔이 보이게 */}
       <Path
-        d={`M${x} ${y} C${x + dir * -1} ${y + 8} ${x + dir * 1} ${y + 15} ${x + dir * 3} ${y + 20}`}
+        d={`M${x} ${y} C${x + dir * -1} ${y + 8} ${x + dir * 1} ${y + 15} ${x + dir * 3} ${y + 25}`}
         fill="none"
         stroke={T.outline}
         strokeWidth={12.5}
         strokeLinecap="round"
       />
       <Path
-        d={`M${x} ${y} C${x + dir * -1} ${y + 8} ${x + dir * 1} ${y + 15} ${x + dir * 3} ${y + 20}`}
+        d={`M${x} ${y} C${x + dir * -1} ${y + 8} ${x + dir * 1} ${y + 15} ${x + dir * 3} ${y + 25}`}
         fill="none"
         stroke={T.orange}
         strokeWidth={10}
@@ -169,11 +169,11 @@ export function TigerArm({ size, side }: { size: number; side: "swat" | "rest" }
         strokeWidth={2.2}
         strokeLinecap="round"
       />
-      <Ellipse cx={x + dir * 3.2} cy={y + 21} rx={7.4} ry={6.4} fill={T.outline} />
-      <Ellipse cx={x + dir * 3.2} cy={y + 21} rx={6.2} ry={5.2} fill={T.cream} />
+      <Ellipse cx={x + dir * 3.2} cy={y + 26} rx={7.4} ry={6.4} fill={T.outline} />
+      <Ellipse cx={x + dir * 3.2} cy={y + 26} rx={6.2} ry={5.2} fill={T.cream} />
       <G stroke={T.creamShade} strokeWidth={1} strokeLinecap="round">
-        <Path d={`M${x + dir * 1.5} ${y + 23.5} V${y + 25.5}`} />
-        <Path d={`M${x + dir * 4.8} ${y + 23.5} V${y + 25.5}`} />
+        <Path d={`M${x + dir * 1.5} ${y + 28.5} V${y + 30.5}`} />
+        <Path d={`M${x + dir * 4.8} ${y + 28.5} V${y + 30.5}`} />
       </G>
     </Layer>
   );
