@@ -163,7 +163,7 @@ export default function Wallet() {
             <Text className="font-medium text-[12px]">
               {view.live
                 ? t(
-                    "이메일 인증으로 보호되는 지갑이에요 · Base Sepolia 테스트 USDC · 실제 청구 없음{{gas}} · {{address}}",
+                    "PIN으로 보호되는 지갑이에요 · Base Sepolia 테스트 USDC · 실제 청구 없음{{gas}} · {{address}}",
                     {
                       gas: view.gasEmpty ? t(" · 가스비용 테스트 ETH가 없어요") : "",
                       address: view.address,

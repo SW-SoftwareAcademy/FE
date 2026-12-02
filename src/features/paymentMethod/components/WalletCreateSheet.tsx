@@ -19,9 +19,9 @@ const MOCK_STEPS = [
   { title: "테스트 네트워크 지갑이에요", description: "지금은 시험용 네트워크에서 동작해요" },
 ];
 
-// 실제 지갑(Circle): 조각보 계정 이메일 인증 → 처음이면 PIN 설정 → 지갑 생성
+// 실제 지갑(Circle): 조각보 로그인으로 바로 연결 → 처음이면 PIN 설정 → 지갑 생성
 const CIRCLE_STEPS = [
-  { title: "이메일로 본인 확인해요", description: "조각보 계정 이메일로 인증번호가 와요" },
+  { title: "PIN 6자리로 지켜요", description: "결제를 승인할 때 PIN을 입력해요" },
   { title: "시드 문구가 없어요", description: "따로 적어 두거나 외울 필요가 없어요" },
   { title: "테스트 네트워크 지갑이에요", description: "Base Sepolia 테스트 USDC · 실제 청구 없음" },
 ];
@@ -75,7 +75,7 @@ export default function WalletCreateSheet({ visible, onClose, onCreated }: Walle
           </Text>
           <Text className="mt-1.5 text-[13px] text-sub">
             {isWeb3Enabled
-              ? "이메일로 받은 인증번호를 입력해 주세요"
+              ? "처음이면 PIN 6자리를 정해 주세요"
               : "Face ID나 지문으로 승인해 주세요"}
           </Text>
           <ActivityIndicator className="mt-6" color={colors.navy} />
@@ -108,7 +108,7 @@ export default function WalletCreateSheet({ visible, onClose, onCreated }: Walle
         className="mt-8 h-[52px] items-center justify-center rounded-[10px] bg-navy active:bg-navy-pressed"
       >
         <Text className="font-bold text-[15px] text-white">
-          {isWeb3Enabled ? "이메일 인증으로 지갑 만들기" : "패스키로 지갑 만들기"}
+          {isWeb3Enabled ? "PIN으로 지갑 만들기" : "패스키로 지갑 만들기"}
         </Text>
       </Pressable>
       <Pressable onPress={onClose} className="items-center py-4">

@@ -1,6 +1,5 @@
-// Circle 지갑 훅: 지갑 로그인(이메일 OTP) · 지갑 만들기 · 내 지갑 · 잔액 · 거래 내역
+// Circle 지갑 훅: 지갑 로그인(PIN 방식) · 지갑 만들기 · 내 지갑 · 잔액 · 거래 내역
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { getMe } from "@/shared/api/generated/member/member";
 import { STALE_TIME } from "@/shared/api/queryClient";
 import { isWeb3Enabled } from "@/shared/lib/env";
 import { walletApi } from "@/features/web3/api/walletApi";
@@ -47,19 +46,15 @@ export const useCircleTransactionsQuery = () => {
   });
 };
 
-// 이메일 OTP 로그인 → (처음이면) 지갑 만들기 승인 → 지갑 조회까지 한 번에
+// 지갑 로그인(조각보 로그인 회원 → Circle 토큰) → (처음이면) PIN 설정 · 지갑 만들기 → 지갑 조회까지 한 번에.
+// 조각보 로그인이 이미 본인 확인이라 이메일 인증을 한 번 더 하지 않는다 (Circle PIN 방식)
 export const useConnectCircleWallet = () => {
   const queryClient = useQueryClient();
   const setSession = useCircleSessionStore((state) => state.setSession);
 
   return useMutation({
     mutationFn: async () => {
-      const me = await getMe();
-      if (!me.email) throw new Error("회원 이메일을 찾지 못했어요");
-
-      const deviceId = await circleSdk.deviceId();
-      const otp = await walletApi.requestEmailOtp({ email: me.email, deviceId });
-      const session = await circleSdk.verifyEmailOtp(otp);
+      const session = await walletApi.session();
       setSession(session);
 
       const init = await walletApi.initialize();
