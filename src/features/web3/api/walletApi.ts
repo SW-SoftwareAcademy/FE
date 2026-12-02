@@ -42,7 +42,15 @@ export interface WalletActivityPage {
   pageInfo: { page: number; size: number; totalElements: number; totalPages: number };
 }
 
+export interface CircleSession {
+  userToken: string;
+  encryptionKey: string;
+}
+
 export const walletApi = {
+  // PIN 방식 지갑 로그인: 조각보 로그인 회원의 Circle 토큰 (60분, 이메일 인증 없음)
+  session: () =>
+    web3Request<CircleSession>({ url: "/api/v1/web3/wallets/session", method: "POST" }),
   requestEmailOtp: (body: { email: string; deviceId: string }) =>
     web3Request<EmailOtpSession>({
       url: "/api/v1/web3/wallets/email-otp",
