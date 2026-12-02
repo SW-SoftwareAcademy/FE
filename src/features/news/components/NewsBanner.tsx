@@ -53,6 +53,18 @@ const CLOUDS = [
   { Art: Cloud2, w: 420, h: 159, scale: 0.78, left: 55, top: 128, sway: 12, period: 11000 },
   { Art: Cloud3, w: 236, h: 97, scale: 0.9, left: 500, top: 70, sway: 14, period: 13000 },
 ];
+// 호랑이 부위 회전 중심 (상자 기준 %). 애니메이션 스타일(UI 스레드) 안에서 일반 함수를 부르면
+// 안드로이드에서 앱이 꺼지므로 미리 문자열로 만들어 둔다
+const originOf = (p: { x: number; y: number }) =>
+  `${(p.x / TIGER_BOX.width) * 100}% ${(p.y / TIGER_BOX.height) * 100}%`;
+const ORIGIN = {
+  feet: originOf(TIGER_PIVOT.feet),
+  tail: originOf(TIGER_PIVOT.tail),
+  neck: originOf(TIGER_PIVOT.neck),
+  swatShoulder: originOf(TIGER_PIVOT.swatShoulder),
+  restShoulder: originOf(TIGER_PIVOT.restShoulder),
+};
+
 // 구름 시계 한 바퀴 (각 구름 주기의 공배수에 가깝게 길게)
 const CLOUD_LOOP = 9000 * 11 * 13;
 
@@ -142,13 +154,11 @@ export default function NewsBanner({ message }: { message?: string }) {
     const pulse = ringPulse(clock.value);
     return { opacity: pulse.opacity, transform: [{ scale: pulse.scale }] };
   });
-  // 호랑이 부위별 움직임 (회전 중심은 각 부위의 관절 자리)
-  const origin = (p: { x: number; y: number }) =>
-    `${(p.x / TIGER_BOX.width) * 100}% ${(p.y / TIGER_BOX.height) * 100}%`;
+  // 호랑이 부위별 움직임 (회전 중심은 각 부위의 관절 자리, ORIGIN)
   const tigerRoot = useAnimatedStyle(() => {
     const r = tigerRig(clock.value);
     return {
-      transformOrigin: origin(TIGER_PIVOT.feet),
+      transformOrigin: ORIGIN.feet,
       transform: [
         { translateY: r.hop * UNIT * s },
         { rotate: `${r.lean}deg` },
@@ -158,11 +168,11 @@ export default function NewsBanner({ message }: { message?: string }) {
     };
   });
   const tailStyle = useAnimatedStyle(() => ({
-    transformOrigin: origin(TIGER_PIVOT.tail),
+    transformOrigin: ORIGIN.tail,
     transform: [{ rotate: `${tigerRig(clock.value).tail}deg` }],
   }));
   const headStyle = useAnimatedStyle(() => ({
-    transformOrigin: origin(TIGER_PIVOT.neck),
+    transformOrigin: ORIGIN.neck,
     transform: [{ rotate: `${tigerRig(clock.value).head}deg` }],
   }));
   const eyeStyle = useAnimatedStyle(() => ({
@@ -170,11 +180,11 @@ export default function NewsBanner({ message }: { message?: string }) {
     transform: [{ scaleY: tigerRig(clock.value).blink }],
   }));
   const swatArmStyle = useAnimatedStyle(() => ({
-    transformOrigin: origin(TIGER_PIVOT.swatShoulder),
+    transformOrigin: ORIGIN.swatShoulder,
     transform: [{ rotate: `${tigerRig(clock.value).swatArm}deg` }],
   }));
   const restArmStyle = useAnimatedStyle(() => ({
-    transformOrigin: origin(TIGER_PIVOT.restShoulder),
+    transformOrigin: ORIGIN.restShoulder,
     transform: [{ rotate: `${tigerRig(clock.value).restArm}deg` }],
   }));
 
