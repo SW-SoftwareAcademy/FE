@@ -4,6 +4,7 @@ describe("서버 표시 금액(displayAmounts)", () => {
   it("통화별 표시", () => {
     expect(formatPriceDisplay({ currency: "USD", amount: 22.5 })).toBe("$22.50");
     expect(formatPriceDisplay({ currency: "JPY", amount: 2400 })).toBe("¥2,400");
+    expect(formatPriceDisplay({ currency: "PHP", amount: 485.5 })).toBe("₱485.50");
     expect(formatPriceDisplay({ currency: "KRW", amount: 30550 })).toContain("30,550");
     expect(formatPriceDisplay({ currency: "USD" })).toBeUndefined();
   });
