@@ -1,9 +1,9 @@
+import { Image } from "expo-image";
 import { router, useLocalSearchParams } from "expo-router";
 import { Clock, RefreshCw } from "lucide-react-native";
 import { useEffect } from "react";
 import { View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import LatticeDoor from "@/features/guide/components/LatticeDoor";
 import {
   DEFAULT_POLL_SECONDS,
   useGuideAnalysis,
@@ -20,6 +20,10 @@ import { COUNTRY_LABEL } from "@/shared/constants/country";
 import { useToastStore } from "@/shared/stores/toastStore";
 import { colors } from "@/shared/theme/colors";
 import { useT } from "@/shared/i18n";
+
+// 분석 중 가운데의 생각하는 까치 (투명 배경 움직이는 WebP, 원본 320x400)
+const MAGPIE = require("@/assets/images/artist/guide/magpie-thinking.webp");
+const MAGPIE_SIZE = { width: 160, height: 200 };
 
 const editPlan = (planId: string) =>
   router.replace({ pathname: "/artist/plan/new", params: { planId } });
@@ -72,8 +76,8 @@ function WaitingView({ analysis }: { analysis?: GuideAnalysis }) {
     <SafeAreaView edges={["top", "bottom"]} className="flex-1 bg-paper">
       <BackHeader title="조각비책" />
       <View className="flex-1 items-center justify-center px-5">
-        <LatticeDoor scale={3.33} />
-        <Text className="mt-10 font-medium text-[18px]">비책을 준비하고 있어요</Text>
+        <Image source={MAGPIE} style={MAGPIE_SIZE} contentFit="contain" autoplay />
+        <Text className="mt-6 font-medium text-[18px]">비책을 준비하고 있어요</Text>
         <Text className="mt-1.5 text-center text-[14px] leading-[21px] text-sub">
           {countries
             ? t("입력 자료를 확인하고\n{{countries}} 비책을 쓰는 중이에요", { countries })
