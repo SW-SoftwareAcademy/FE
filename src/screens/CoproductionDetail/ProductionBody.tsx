@@ -37,7 +37,7 @@ export default function ProductionBody({
 
   return (
     <View className="flex-1">
-      <PaymentHeader title={item.title} />
+      <PaymentHeader title={item.title} projectId={item.id} />
       <ScrollView contentContainerStyle={{ padding: 20, paddingBottom: 32 }}>
         <PaymentItemSummary
           item={item}

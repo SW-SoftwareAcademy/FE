@@ -123,6 +123,8 @@ function ReviewItem({
 }
 
 interface ReviewsTabProps {
+  // 공동제작 상세에서는 그 공동제작 후기라 제목을 바꾼다
+  title?: string;
   reviewSummary: ReviewSummary;
   reviews: ArtistReview[];
   artistName: string;
@@ -134,6 +136,7 @@ interface ReviewsTabProps {
 }
 
 export default function ReviewsTab({
+  title = "이전 공동제작 후기",
   reviewSummary: baseSummary,
   reviews: baseReviews,
   artistName,
@@ -150,7 +153,7 @@ export default function ReviewsTab({
     <View className="px-5 pt-6">
       <View className="flex-row items-center justify-between">
         <View className="flex-row items-center gap-2">
-          <Text className="font-bold text-[18px]">이전 공동제작 후기</Text>
+          <Text className="font-bold text-[18px]">{title}</Text>
           <Text className="font-bold text-[18px] text-coral">{reviewSummary.totalCount}</Text>
         </View>
       </View>

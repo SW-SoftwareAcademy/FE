@@ -20,6 +20,7 @@ import {
 import InfoRow from "@/features/coproduction/components/InfoRow";
 import InquiryList from "@/features/coproduction/components/InquiryList";
 import ProjectInquiries from "@/features/coproduction/components/ProjectInquiries";
+import ProjectReviews from "@/features/coproduction/components/ProjectReviews";
 import LoginRequiredSheet from "@/features/auth/components/LoginRequiredSheet";
 import { requireLogin } from "@/features/auth/store/loginGateStore";
 import MoreSheet from "@/features/coproduction/components/MoreSheet";
@@ -27,6 +28,7 @@ import PriceTiers from "@/features/coproduction/components/PriceTiers";
 import useCoproductionQuery from "@/features/coproduction/hooks/useCoproductionQuery";
 import useBoard from "@/features/coproduction/hooks/useBoard";
 import useLikeProject from "@/features/coproduction/hooks/useLikeProject";
+import useShareProject from "@/features/coproduction/hooks/useShareProject";
 import {
   PRODUCTION_STATUSES,
   canShipToMe,
@@ -45,7 +47,6 @@ import ConfirmDialog from "@/shared/components/ui/ConfirmDialog";
 import Skeleton from "@/shared/components/ui/Skeleton";
 import Text from "@/shared/components/ui/Text";
 import { COUNTRY_LABEL, type CountryCode } from "@/shared/constants/country";
-import { shareMessage } from "@/shared/lib/share";
 import { useSessionStore } from "@/shared/stores/sessionStore";
 import { useToastStore } from "@/shared/stores/toastStore";
 import { colors } from "@/shared/theme/colors";
@@ -124,8 +125,9 @@ function BottomBar({ item, isGuest }: { item: Detail; isGuest: boolean }) {
   const myCountry = useMyCountry();
   const blocked = !canShipToMe(item, myCountry);
   const closeSheet = () => setSheet(null);
+  const shareProject = useShareProject(item.id);
   const share = () =>
-    shareMessage(t("JOGAKBO 공동제작 · {{title}} 같이 타요", { title: item.title }));
+    shareProject(t("JOGAKBO 공동제작 · {{title}} 같이 타요", { title: item.title }));
 
   const cta = getCta(
     item,
@@ -214,7 +216,7 @@ function BottomBar({ item, isGuest }: { item: Detail; isGuest: boolean }) {
               <Text className="mt-1 text-[12px] text-sub">{item.likeCount}</Text>
             </Pressable>
             <Pressable
-              onPress={() => shareMessage(t("JOGAKBO 공동제작 · {{title}}", { title: item.title }))}
+              onPress={() => shareProject(t("JOGAKBO 공동제작 · {{title}}", { title: item.title }))}
               className="w-12 items-center"
               accessibilityLabel={t("공유")}
             >
@@ -373,14 +375,21 @@ export function DetailBody({
             <Text className="mt-2 text-[14px] leading-[21px]">{item.kStory.body}</Text>
           </View>
         )}
-        {tab === "reviews" && (
-          <ReviewsTab
-            reviewSummary={item.reviewSummary}
-            reviews={item.reviews}
-            artistName={item.artistName}
-            artistId={item.artistId}
-          />
-        )}
+        {tab === "reviews" &&
+          (preview ? (
+            <ReviewsTab
+              reviewSummary={item.reviewSummary}
+              reviews={item.reviews}
+              artistName={item.artistName}
+              artistId={item.artistId}
+            />
+          ) : (
+            <ProjectReviews
+              projectId={item.id}
+              artistId={item.artistId}
+              artistName={item.artistName}
+            />
+          ))}
         {tab === "inquiries" &&
           (preview ? (
             <InquiryList inquiries={item.inquiries} />
@@ -428,6 +437,7 @@ function DetailSkeleton() {
 function DetailHeader({ item }: { item: Detail }) {
   const t = useT();
   const [open, setOpen] = useState(false);
+  const shareProject = useShareProject(item.id);
 
   return (
     <>
@@ -444,7 +454,7 @@ function DetailHeader({ item }: { item: Detail }) {
         onClose={() => setOpen(false)}
         onShare={() => {
           setOpen(false);
-          shareMessage(t("JOGAKBO 공동제작 · {{title}}", { title: item.title }));
+          shareProject(t("JOGAKBO 공동제작 · {{title}}", { title: item.title }));
         }}
         onReport={() => {
           setOpen(false);

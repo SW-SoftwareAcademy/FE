@@ -241,6 +241,7 @@ export const toCoproductionDetail = (detail: ProjectDetailResponse): Coproductio
     kStory: { title: "이 굿즈에 담긴 한국 이야기", body: detail.kStory ?? "" },
     likeCount: detail.likeCount ?? 0,
     liked: detail.liked ?? false,
+    shareCount: detail.shareCount ?? undefined,
     inquiryCount: detail.inquiryCount ?? 0,
     participationId:
       participation?.participationId !== undefined
@@ -251,7 +252,7 @@ export const toCoproductionDetail = (detail: ProjectDetailResponse): Coproductio
     waitingCount: detail.waitingCount ?? undefined,
     waitNumber: isWaiting ? participation?.waitingNumber : undefined,
     myPaid: participation?.status ? paidStatuses.has(participation.status) : undefined,
-    // 프로젝트 후기는 작가 후기 API 연동(#23) 때 채운다
+    // 서버 상세에는 후기가 없다. 후기 탭은 작가 후기 API 를 projectId 로 걸러 따로 불러온다
     reviewSummary: { totalCount: 0, scores: [] },
     reviews: [],
     inquiries: [],

@@ -19,10 +19,10 @@ import WalletCreateSheet from "@/features/paymentMethod/components/WalletCreateS
 import useAddPaymentMethod from "@/features/paymentMethod/hooks/useAddPaymentMethod";
 import { useCancelTicket } from "@/features/ticket/hooks/useTicketMutations";
 import { toServerId } from "@/features/ticket/hooks/useTicketQuery";
+import useShareProject from "@/features/coproduction/hooks/useShareProject";
 import ConfirmDialog from "@/shared/components/ui/ConfirmDialog";
 import Text from "@/shared/components/ui/Text";
 import { formatWon } from "@/shared/lib/currency";
-import { shareMessage } from "@/shared/lib/share";
 import { useToastStore } from "@/shared/stores/toastStore";
 import { colors } from "@/shared/theme/colors";
 import useMyCountry from "@/shared/hooks/useMyCountry";
@@ -50,6 +50,7 @@ export default function PaymentPendingBody({
   cardFailed: cardFailedParam = false,
 }: PaymentPendingBodyProps) {
   const t = useT();
+  const shareProject = useShareProject(item.id);
   const [sheet, setSheet] = useState<"pay" | "cancel" | null>(null);
   const [sheetKey, setSheetKey] = useState(0);
   const { methods, defaultCardId, keepOnly } = usePaymentMethodStore();
@@ -85,7 +86,7 @@ export default function PaymentPendingBody({
 
   return (
     <View className="flex-1">
-      <PaymentHeader title={item.title} />
+      <PaymentHeader title={item.title} projectId={item.id} />
       <View className="h-14 items-center justify-center bg-terra">
         <Text className="font-bold text-[15px] text-white">
           {item.myPaid
@@ -159,7 +160,7 @@ export default function PaymentPendingBody({
         {item.myPaid ? (
           <Pressable
             onPress={() =>
-              shareMessage(
+              shareProject(
                 t("JOGAKBO 공동제작 · {{title}} 결제했어요 · 같이 출항해요", { title: item.title }),
               )
             }
