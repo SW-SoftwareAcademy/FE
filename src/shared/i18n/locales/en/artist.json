@@ -591,5 +591,15 @@
   "지갑 다시 열기": "Open wallet again",
   "PIN으로 지갑 열기": "Open wallet with PIN",
   "구매자 USDC 결제를 정산받을 지갑이에요": "This wallet receives buyers' USDC payments",
-  "정산받을 USDC 지갑을 열었어요": "Your payout USDC wallet is open"
+  "정산받을 USDC 지갑을 열었어요": "Your payout USDC wallet is open",
+  "결제 마감이 지났어요 · 결제 {{amount}} · 목표의 {{percent}}%\n목표에 못 미쳐도 결제 완료로 처리해 제작할 수 있어요": "The payment deadline has passed · Paid {{amount}} · {{percent}}% of goal\nYou can complete payment and go into production even below the goal",
+  "결제 완료로 처리": "Complete payment",
+  "결제 완료로 처리할까요?": "Complete payment now?",
+  "결제한 {{people}}명 · {{n}}개로 제작해요": "Production goes ahead with {{people}} paid passengers · {{n}} items",
+  "결제하지 않은 자리는 만료되고 대기 중인 분은 종료돼요": "Unpaid spots expire and the waitlist is closed",
+  "결제한 분은 그대로이고 자동 환불은 없어요 · 이후 제작을 시작할 수 있어요": "Paid passengers stay on board with no automatic refunds · You can start production next",
+  "결제 완료로 처리했어요 · 이제 제작을 시작할 수 있어요": "Payment completed · You can now start production",
+  "그사이 상태가 바뀌었어요 · 최신 내용을 확인하고 다시 눌러 주세요": "The status changed in the meantime · Check the latest details and try again",
+  "{{method}} · {{n}}개": "{{method}} · {{n}} items",
+  "{{method}} · {{n}}개 ({{count}}건)": "{{method}} · {{n}} items ({{count}} payments)"
 }

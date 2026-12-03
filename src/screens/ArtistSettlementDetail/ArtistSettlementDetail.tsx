@@ -52,8 +52,8 @@ export default function ArtistSettlementDetail() {
         </Text>
 
         <View className="mt-5 gap-3 rounded-2xl bg-tint px-[18px] py-5">
-          <Row label="카드 결제" value={formatWon(item.cardAmount)} />
-          <Row label="USDC 결제" value={formatWon(item.usdcAmount)} />
+          <Row label={item.cardLabel} value={formatWon(item.cardAmount)} />
+          <Row label={item.usdcLabel} value={formatWon(item.usdcAmount)} />
           <Row label="결제 총액 (상품 금액)" value={formatWon(item.grossAmount)} />
           <Row
             label={t("수수료 {{n}}%", { n: feePercent })}

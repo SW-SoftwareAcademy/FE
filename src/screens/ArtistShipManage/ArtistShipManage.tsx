@@ -25,7 +25,7 @@ import useManagedShip, {
 import type { ManagedShip, ShipAction } from "@/features/shipManage/types";
 import SurveyTierBar from "@/features/survey/components/SurveyTierBar";
 import { getCurrentPrice } from "@/features/survey/lib/tier";
-import { getApiErrorMessage } from "@/shared/api/apiError";
+import { getApiErrorMessage, toApiError } from "@/shared/api/apiError";
 import BackHeader from "@/shared/components/layout/BackHeader";
 import Button from "@/shared/components/ui/Button";
 import ConfirmDialog from "@/shared/components/ui/ConfirmDialog";
@@ -39,7 +39,13 @@ import { useToastStore } from "@/shared/stores/toastStore";
 import { colors } from "@/shared/theme/colors";
 import { tr, useT } from "@/shared/i18n";
 
-type Dialog = "startProduction" | "completeProduction" | "markFailed" | "confirmFailed" | null;
+type Dialog =
+  | "completePayment"
+  | "startProduction"
+  | "completeProduction"
+  | "markFailed"
+  | "confirmFailed"
+  | null;
 type DateTarget = "payment" | "recruit" | null;
 
 const monthDay = (key: string) => {
@@ -201,6 +207,12 @@ export default function ArtistShipManage() {
       showToast(done);
       return true;
     } catch (changeError) {
+      // 그사이 상태가 바뀌었으면(409 버전 충돌) 최신 상태를 다시 읽는다
+      if (toApiError(changeError).status === 409) {
+        void refetch();
+        showToast("그사이 상태가 바뀌었어요 · 최신 내용을 확인하고 다시 눌러 주세요");
+        return false;
+      }
       showToast(getApiErrorMessage(changeError, "처리하지 못했어요 · 다시 시도해 주세요"));
       return false;
     }
@@ -271,7 +283,9 @@ export default function ArtistShipManage() {
       {ship.paymentExpired && (
         <Notice>
           {t(
-            "결제 마감이 지났어요 · 결제 {{amount}} · 목표의 {{percent}}%\n모집 실패로 처리하거나 결제 기한을 늘릴 수 있어요",
+            can("COMPLETE_PAYMENT")
+              ? "결제 마감이 지났어요 · 결제 {{amount}} · 목표의 {{percent}}%\n목표에 못 미쳐도 결제 완료로 처리해 제작할 수 있어요"
+              : "결제 마감이 지났어요 · 결제 {{amount}} · 목표의 {{percent}}%\n모집 실패로 처리하거나 결제 기한을 늘릴 수 있어요",
             {
               amount: formatWon(paidAmount),
               percent:
@@ -373,23 +387,33 @@ export default function ArtistShipManage() {
     }
     if (ship.status === "paying") {
       if (ship.paymentExpired) {
-        if (!can("EXTEND_PAYMENT") && !can("CONFIRM_FAILURE")) return null;
+        const completable = can("COMPLETE_PAYMENT");
+        if (!can("EXTEND_PAYMENT") && !can("CONFIRM_FAILURE") && !completable) return null;
         return (
-          <View className="flex-row gap-2.5 px-5 pb-3 pt-2">
-            {can("EXTEND_PAYMENT") && (
-              <Button
-                label="결제 기한 늘리기"
-                variant="outline"
-                className="flex-1"
-                onPress={() => setDateTarget("payment")}
-              />
+          <View className="gap-2.5 px-5 pb-3 pt-2">
+            {(can("EXTEND_PAYMENT") || can("CONFIRM_FAILURE")) && (
+              <View className="flex-row gap-2.5">
+                {can("EXTEND_PAYMENT") && (
+                  <Button
+                    label="결제 기한 늘리기"
+                    variant="outline"
+                    className="flex-1"
+                    onPress={() => setDateTarget("payment")}
+                  />
+                )}
+                {can("CONFIRM_FAILURE") && (
+                  <Button
+                    label="모집 실패로 처리"
+                    variant={completable ? "outline" : "filled"}
+                    className="flex-1"
+                    onPress={() => setDialog("markFailed")}
+                  />
+                )}
+              </View>
             )}
-            {can("CONFIRM_FAILURE") && (
-              <Button
-                label="모집 실패로 처리"
-                className="flex-1"
-                onPress={() => setDialog("markFailed")}
-              />
+            {/* 마감 뒤 목표 미달이어도 결제한 분만으로 진행 */}
+            {completable && (
+              <Button label="결제 완료로 처리" onPress={() => setDialog("completePayment")} />
             )}
           </View>
         );
@@ -458,6 +482,25 @@ export default function ArtistShipManage() {
       </ScrollView>
       {renderBottom()}
 
+      <ConfirmDialog
+        visible={dialog === "completePayment"}
+        title="결제 완료로 처리할까요?"
+        description={`${t("결제한 {{people}}명 · {{n}}개로 제작해요", {
+          people: ship.paidPeople,
+          n: ship.paidQuantity,
+        })}\n${t("결제하지 않은 자리는 만료되고 대기 중인 분은 종료돼요")}\n${t(
+          "결제한 분은 그대로이고 자동 환불은 없어요 · 이후 제작을 시작할 수 있어요",
+        )}`}
+        confirmLabel={busy ? "처리 중…" : "결제 완료"}
+        onCancel={() => setDialog(null)}
+        onConfirm={async () => {
+          await runAction(
+            "COMPLETE_PAYMENT",
+            "결제 완료로 처리했어요 · 이제 제작을 시작할 수 있어요",
+          );
+          setDialog(null);
+        }}
+      />
       <ConfirmDialog
         visible={dialog === "startProduction"}
         title="제작을 시작할까요?"
