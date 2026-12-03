@@ -30,9 +30,18 @@ interface WalletCreateSheetProps {
   visible: boolean;
   onClose: () => void;
   onCreated?: () => void;
+  // 작가 정산용처럼 결제가 아닌 목적으로 열 때 안내 문구 · 완료 토스트를 바꾼다
+  description?: string;
+  doneMessage?: string;
 }
 
-export default function WalletCreateSheet({ visible, onClose, onCreated }: WalletCreateSheetProps) {
+export default function WalletCreateSheet({
+  visible,
+  onClose,
+  onCreated,
+  description = "지갑이 있으면 공동제작을 USDC로 바로 결제할 수 있어요",
+  doneMessage = "USDC 지갑을 만들었어요",
+}: WalletCreateSheetProps) {
   const [creating, setCreating] = useState(false);
   const createWallet = usePaymentMethodStore((state) => state.createWallet);
   const connect = useConnectCircleWallet();
@@ -41,7 +50,7 @@ export default function WalletCreateSheet({ visible, onClose, onCreated }: Walle
   const finish = () => {
     setCreating(false);
     onClose();
-    useToastStore.getState().show("USDC 지갑을 만들었어요");
+    useToastStore.getState().show(doneMessage);
     onCreated?.();
   };
 
@@ -87,9 +96,7 @@ export default function WalletCreateSheet({ visible, onClose, onCreated }: Walle
   return (
     <BottomSheet visible={visible} onClose={onClose}>
       <Text className="font-bold text-[18px]">USDC 지갑 만들기</Text>
-      <Text className="mt-1.5 text-[13px] text-sub">
-        지갑이 있으면 공동제작을 USDC로 바로 결제할 수 있어요
-      </Text>
+      <Text className="mt-1.5 text-[13px] text-sub">{description}</Text>
       <View className="mt-6 gap-5">
         {steps.map((step, index) => (
           <View key={step.title} className="flex-row gap-3">

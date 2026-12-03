@@ -1,6 +1,6 @@
-import { Check } from "lucide-react-native";
+import { Check, Copy } from "lucide-react-native";
 import { useState } from "react";
-import { ScrollView, View } from "react-native";
+import { Pressable, ScrollView, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import {
   canOpenIdentityWindow,
@@ -13,11 +13,16 @@ import {
   useSavePayoutAccount,
 } from "@/features/artistAccount/hooks/useSettlements";
 import type { PayoutAccounts } from "@/features/artistAccount/types";
+import WalletCreateSheet from "@/features/paymentMethod/components/WalletCreateSheet";
+import { useCircleWalletQuery } from "@/features/web3/hooks/useCircleWallet";
 import { getApiErrorMessage } from "@/shared/api/apiError";
+import { invalidateApi } from "@/shared/api/queryClient";
 import BackHeader, { goBack } from "@/shared/components/layout/BackHeader";
 import Button from "@/shared/components/ui/Button";
 import { FormInput } from "@/shared/components/ui/FormSection";
 import Text from "@/shared/components/ui/Text";
+import { copyText } from "@/shared/lib/copyText";
+import { isWeb3Enabled } from "@/shared/lib/env";
 import { useToastStore } from "@/shared/stores/toastStore";
 import { colors } from "@/shared/theme/colors";
 import { useT } from "@/shared/i18n";
@@ -96,6 +101,70 @@ function IdentitySection() {
               onPress={start.run}
             />
           </View>
+        </>
+      )}
+    </View>
+  );
+}
+
+// 작가 USDC 지갑: 구매자 안전결제의 받는 지갑이라 작가도 한 번 지갑을 열어야 한다.
+// 팬 지갑과 같은 흐름(PIN 지갑 로그인 → 지갑 만들기 → 내 지갑 조회)을 그대로 쓴다
+function PayoutWallet({ serverAddress }: { serverAddress?: string }) {
+  const t = useT();
+  const [open, setOpen] = useState(false);
+  const showToast = useToastStore((state) => state.show);
+  const circleWallet = useCircleWalletQuery().data;
+  const address = circleWallet?.address ?? serverAddress;
+
+  const onCopy = async () => {
+    if (!address) return;
+    const outcome = await copyText(address);
+    if (outcome === "copied") showToast("주소를 복사했어요");
+    else if (outcome === "failed") showToast("복사하지 못했어요");
+  };
+
+  return (
+    <View className="mt-3 rounded-2xl bg-tint px-[18px] py-5">
+      <View className="flex-row items-center justify-between">
+        <Text className="font-bold text-[16px]">USDC 지갑</Text>
+        {address && <Check size={18} color={colors.navy} />}
+      </View>
+      <Text className="mt-1 text-[13px] text-sub">
+        {"USDC 결제분은 출항할 때 에스크로에서\n자동으로 보내요 · 테스트넷"}
+      </Text>
+      {address ? (
+        <Pressable
+          onPress={onCopy}
+          className="mt-3 flex-row items-center gap-2"
+          accessibilityRole="button"
+          accessibilityLabel={t("지갑 주소 복사")}
+        >
+          <Text className="flex-1 text-[14px]" numberOfLines={1} ellipsizeMode="middle">
+            {address}
+          </Text>
+          <Copy size={16} color={colors.sub} />
+        </Pressable>
+      ) : (
+        <Text className="mt-3 text-[14px]">아직 연결된 지갑이 없어요</Text>
+      )}
+      {isWeb3Enabled && !circleWallet && (
+        <>
+          <Text className="mt-2 text-[12px] text-sub">
+            지갑을 한 번 열어 두어야 구매자가 USDC로 결제할 수 있어요
+          </Text>
+          <Button
+            label={serverAddress ? "지갑 다시 열기" : "PIN으로 지갑 열기"}
+            variant="outline"
+            className="mt-3"
+            onPress={() => setOpen(true)}
+          />
+          <WalletCreateSheet
+            visible={open}
+            onClose={() => setOpen(false)}
+            description="구매자 USDC 결제를 정산받을 지갑이에요"
+            doneMessage="정산받을 USDC 지갑을 열었어요"
+            onCreated={() => invalidateApi("/api/v1/artists/me/payout-account")}
+          />
         </>
       )}
     </View>
@@ -185,18 +254,7 @@ function PayoutForm({ payout }: { payout: PayoutAccounts }) {
           <IdentitySection />
         </View>
 
-        <View className="mt-3 rounded-2xl bg-tint px-[18px] py-5">
-          <View className="flex-row items-center justify-between">
-            <Text className="font-bold text-[16px]">USDC 지갑</Text>
-            {payout.wallet && <Check size={18} color={colors.navy} />}
-          </View>
-          <Text className="mt-1 text-[13px] text-sub">
-            {"USDC 결제분은 출항할 때 에스크로에서\n자동으로 보내요 · 테스트넷"}
-          </Text>
-          <Text className="mt-3 text-[14px]" numberOfLines={1}>
-            {payout.wallet?.address ?? "아직 연결된 지갑이 없어요"}
-          </Text>
-        </View>
+        <PayoutWallet serverAddress={payout.wallet?.address} />
       </ScrollView>
       <View className="px-5 pb-3 pt-2">
         <Button

@@ -1,5 +1,9 @@
 // 지갑 · 안전결제 오류를 사용자 문구로 (서명 거절 · 네트워크 · 지갑 로그인 만료 · 조건 불일치)
 import { CircleSdkError } from "@/features/web3/lib/circleSdk";
+import {
+  insufficientBalanceMessage,
+  parseInsufficientBalance,
+} from "@/features/web3/lib/paymentBalance";
 import { toApiError } from "@/shared/api/apiError";
 
 export const isCanceled = (error: unknown) =>
@@ -18,5 +22,8 @@ export const web3ErrorMessage = (error: unknown, fallback = "처리하지 못했
   if (error instanceof CircleSdkError) return error.message;
   const apiError = toApiError(error);
   if (apiError.isNetworkError) return "네트워크 연결을 확인해 주세요";
+  // 잔액 부족은 필요 금액 · 지금 잔액 · 테스트 USDC 받는 곳까지 알려 준다
+  const insufficient = parseInsufficientBalance(apiError);
+  if (insufficient) return insufficientBalanceMessage(insufficient);
   return SERVER_MESSAGE[apiError.code] ?? (apiError.message || fallback);
 };
