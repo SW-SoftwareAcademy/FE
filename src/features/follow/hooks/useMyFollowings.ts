@@ -1,6 +1,5 @@
 import { useGetMyFollowingsInfinite } from "@/shared/api/generated/member/member";
 import type { FollowedArtistResponse } from "@/shared/api/generated/model";
-import { isForbidden } from "@/shared/api/apiError";
 import { useSessionStore } from "@/shared/stores/sessionStore";
 import { resolveFileUrl } from "@/shared/api/fileUrl";
 import {
@@ -32,9 +31,8 @@ const toFollowingArtist = (item: FollowedArtistResponse): FollowingArtist => ({
 
 // 내 팔로잉 작가 (무한 스크롤)
 export default function useMyFollowings() {
-  // 팬 API 는 구매자 모드에서만 부른다
-  const enabled = useSessionStore((state) => state.isLoggedIn && state.mode === "fan");
-  const query = useGetMyFollowingsInfinite(
+  const enabled = useSessionStore((state) => state.isLoggedIn);
+  return useGetMyFollowingsInfinite(
     { size: DEFAULT_PAGE_SIZE },
     {
       query: {
@@ -47,9 +45,4 @@ export default function useMyFollowings() {
       },
     },
   );
-  // 작가 계정은 서버가 403 → 팔로우한 작가 없음으로 보여 준다
-  if (isForbidden(query.error)) {
-    return { ...query, isError: false, data: { artists: [], total: 0 } };
-  }
-  return query;
 }

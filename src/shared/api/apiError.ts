@@ -83,7 +83,3 @@ export const getApiErrorMessage = (error: unknown, fallback: string) => {
   if (!isApiError(error) || error.isNetworkError) return fallback;
   return error.message || fallback;
 };
-
-// 작가 계정이 팬 전용 API(소식 피드 · 팔로우 목록 · 내 뱃표)를 부르면 서버가 403 을 준다.
-// 백엔드가 작가에게도 열어 줄 때까지(Notion 요청) 빈 목록으로 보여 준다
-export const isForbidden = (error: unknown) => error instanceof ApiError && error.status === 403;

@@ -3,7 +3,7 @@ import { verifyEmailCode } from "@/features/auth/api/signupApi";
 import { useArtistApplyStore } from "@/features/artistApply/store/artistApplyStore";
 import { logout, toSessionUser } from "@/features/auth/lib/session";
 import { needsArtistApply, syncArtistStatus } from "@/features/auth/lib/syncArtistStatus";
-import { ApiError, isForbidden } from "@/shared/api/apiError";
+import { ApiError } from "@/shared/api/apiError";
 import {
   confirmEmailVerification,
   login,
@@ -140,12 +140,6 @@ describe("로그인 모드", () => {
     expect(useSessionStore.getState().mode).toBe("fan");
     signIn({ ...base, role: "fan" });
     expect(useSessionStore.getState().mode).toBe("fan");
-  });
-
-  it("403 만 빈 목록으로 넘긴다", () => {
-    expect(isForbidden(new ApiError({ status: 403, code: "AUTH403_02", message: "" }))).toBe(true);
-    expect(isForbidden(new ApiError({ status: 500, code: "X", message: "" }))).toBe(false);
-    expect(isForbidden(undefined)).toBe(false);
   });
 });
 
