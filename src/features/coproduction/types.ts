@@ -60,9 +60,11 @@ export interface Inquiry {
   answered: boolean;
   secret: boolean;
   question: string;
+  // 기계 번역됐을 때만 있는 원문 (원문 보기)
+  questionOriginal?: string;
   author: string;
   createdAt: string;
-  answer?: { author: string; createdAt: string; text: string };
+  answer?: { author: string; createdAt: string; text: string; textOriginal?: string };
 }
 
 export interface CoproductionSummary {
@@ -111,7 +113,8 @@ export interface CoproductionDetail extends CoproductionSummary {
   shipStartDate: string;
   goodsSummary: string;
   goodsInfo: { label: string; value: string }[];
-  kStory: { title: string; body: string };
+  // bodyOriginal: 기계 번역됐을 때만 있는 원문 (원문 보기)
+  kStory: { title: string; body: string; bodyOriginal?: string };
   likeCount: number;
   liked?: boolean;
   shareCount?: number;

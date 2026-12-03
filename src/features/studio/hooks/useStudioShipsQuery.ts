@@ -20,6 +20,7 @@ import { resolveFileUrl } from "@/shared/api/fileUrl";
 import { flattenPages, pageInfiniteOptions, totalCountOf } from "@/shared/api/pagination";
 import { STALE_TIME } from "@/shared/api/queryClient";
 import { formatWon } from "@/shared/lib/currency";
+import { translated } from "@/shared/lib/translation";
 import { tr } from "@/shared/i18n";
 
 export const STATUS_TO_DISPLAY_STATE: Record<StudioShipStatus, GetMyStudioItemsDisplayState> = {
@@ -72,7 +73,7 @@ export const toStudioShip = (item: StudioProjectItem): StudioShip => {
   const status = toStatus(item);
   const base = {
     id: String(item.id),
-    title: item.title ?? "",
+    title: translated(item.translation, "title", item.title) ?? "",
     image: resolveFileUrl(item.thumbnailUrl) ?? "",
     status,
     goodsType: toGoodsType(item.goodsType),

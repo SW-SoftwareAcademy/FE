@@ -16,7 +16,9 @@ import {
 import { resolveFileUrl } from "@/shared/api/fileUrl";
 import { flattenPages, pageInfiniteOptions } from "@/shared/api/pagination";
 import { invalidateApi, STALE_TIME } from "@/shared/api/queryClient";
+import type { TranslationBlock } from "@/shared/api/generated/model";
 import { tr } from "@/shared/i18n";
+import { translated } from "@/shared/lib/translation";
 
 // Swagger 응답 스키마가 Map·잘못된 타입이라 Notion 명세(A23·A24·A25) 응답 예시로 확정한 모양으로 읽는다
 interface SettlementRow {
@@ -29,6 +31,7 @@ interface SettlementRow {
   bankPaidAt?: string | null;
   thumbnailUrl?: string | null;
   paidQuantity?: number;
+  translation?: TranslationBlock;
 }
 
 interface SettlementPage {
@@ -40,6 +43,8 @@ interface SettlementPage {
 
 interface SettlementResponse {
   projectTitle?: string;
+  // 공동제작 제목 번역 (키는 title)
+  translation?: TranslationBlock;
   status?: string;
   grossAmount?: number;
   feeRate?: number;
@@ -90,7 +95,7 @@ const toSettlementItem = (row: SettlementRow): SettlementItem => {
   return {
     id: String(row.settlementId ?? `project-${row.projectId}`),
     settlementId: row.settlementId ? String(row.settlementId) : undefined,
-    title: row.title ?? "",
+    title: translated(row.translation, "title", row.title) ?? "",
     image: resolveFileUrl(row.thumbnailUrl) ?? "",
     summary: departed
       ? tr("{{n}}개 · {{date}} 출항", { n: row.paidQuantity ?? 0, date: departed })
@@ -145,7 +150,7 @@ export const toSettlementDetail = (raw: unknown): SettlementDetail => {
   const usdcPaid = detail.usdc?.status === "COMPLETED" ? detail.usdc : undefined;
 
   return {
-    title: detail.projectTitle ?? "",
+    title: translated(detail.translation, "title", detail.projectTitle) ?? "",
     summary: departed
       ? tr("{{n}}개 · {{date}} 출항", { n: detail.paidQuantity ?? 0, date: departed })
       : tr("{{n}}개", { n: detail.paidQuantity ?? 0 }),

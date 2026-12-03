@@ -5,6 +5,7 @@ import { Pressable, View } from "react-native";
 import { requireLogin } from "@/features/auth/store/loginGateStore";
 import type { Inquiry } from "@/features/coproduction/types";
 import Text from "@/shared/components/ui/Text";
+import TranslatedText from "@/shared/components/ui/TranslatedText";
 import { colors } from "@/shared/theme/colors";
 
 // 작가 1:1 문의 대화로. 작가 미리보기처럼 공동제작 번호가 없으면 열지 않는다
@@ -35,7 +36,13 @@ function InquiryItem({ inquiry }: { inquiry: Inquiry }) {
           <Text className="text-[15px] text-sub">비밀 댓글이에요</Text>
         </View>
       ) : (
-        <Text className="mt-3 font-bold text-[15px]">{inquiry.question}</Text>
+        <View className="mt-3">
+          <TranslatedText
+            className="font-bold text-[15px]"
+            text={inquiry.question}
+            original={inquiry.questionOriginal}
+          />
+        </View>
       )}
       <Text className="mt-1 text-[12px] text-sub">
         {inquiry.author} · {inquiry.createdAt}
@@ -51,7 +58,13 @@ function InquiryItem({ inquiry }: { inquiry: Inquiry }) {
               <Text className="text-[12px] text-sub">{inquiry.answer.createdAt}</Text>
             )}
           </View>
-          <Text className="ml-[22px] mt-1.5 text-[14px] leading-[21px]">{inquiry.answer.text}</Text>
+          <View className="ml-[22px] mt-1.5">
+            <TranslatedText
+              className="text-[14px] leading-[21px]"
+              text={inquiry.answer.text}
+              original={inquiry.answer.textOriginal}
+            />
+          </View>
         </View>
       )}
     </View>

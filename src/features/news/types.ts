@@ -43,6 +43,8 @@ export interface NewsPost {
   artistAvatar: ImageAsset;
   createdAt: string;
   content: string;
+  // 기계 번역됐을 때만 있는 원문 (원문 보기)
+  contentOriginal?: string;
   images: ImageAsset[];
   imageFit?: "cover" | "contain";
   linked?: LinkedItem;

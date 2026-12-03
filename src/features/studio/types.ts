@@ -39,6 +39,9 @@ export interface ReceivedProposal {
   image: ImageAsset;
   priceLabel: string;
   message: string;
+  // 기계 번역됐을 때만 있는 원문 (원문 보기)
+  artworkTitleOriginal?: string;
+  messageOriginal?: string;
   status: ProposalBoxStatus;
   rejectReason?: RejectReason;
   surveyId?: string;

@@ -13,6 +13,7 @@ import type {
   GoodsProposalRequestGoodsType,
 } from "@/shared/api/generated/model";
 import { resolveFileUrl } from "@/shared/api/fileUrl";
+import { translated } from "@/shared/lib/translation";
 
 export const GENRE_CODE: Record<ArtistGenre, string> = {
   illustration: "ILLUSTRATION",
@@ -71,7 +72,8 @@ export const toArtist = (item: ArtistListItem): Artist => ({
   id: String(item.artistId ?? ""),
   name: item.name ?? "",
   romanizedName: item.romanizedName ?? "",
-  bio: item.introduction ?? "",
+  // 목록 한 줄 소개는 번역문만 (원문 보기는 프로필 소개 탭에서)
+  bio: translated(item.translation, "introduction", item.introduction) ?? "",
   avatar: resolveFileUrl(item.profileImageUrl) ?? "",
   followerCount: item.followerCount ?? 0,
   activeShipCount: item.activeProjectCount ?? 0,

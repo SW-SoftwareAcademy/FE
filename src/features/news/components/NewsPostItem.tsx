@@ -8,6 +8,7 @@ import LinkedItemCard from "@/features/news/components/LinkedItemCard";
 import type { NewsPost } from "@/features/news/types";
 import Avatar from "@/shared/components/ui/Avatar";
 import Text from "@/shared/components/ui/Text";
+import TranslatedText from "@/shared/components/ui/TranslatedText";
 import { formatRelativeTime } from "@/shared/lib/format";
 import { colors } from "@/shared/theme/colors";
 import { useT } from "@/shared/i18n";
@@ -82,7 +83,11 @@ export default function NewsPostItem({ post }: { post: NewsPost }) {
           <Text className="text-[12px] text-sub">{formatRelativeTime(post.createdAt)}</Text>
         </View>
       </Pressable>
-      <Text className="text-[15px] leading-[23px]">{post.content}</Text>
+      <TranslatedText
+        className="text-[15px] leading-[23px]"
+        text={post.content}
+        original={post.contentOriginal}
+      />
       <PostImages images={post.images} fit={post.imageFit} />
       {post.linked && <LinkedItemCard item={post.linked} />}
       <View className="flex-row items-center gap-4">

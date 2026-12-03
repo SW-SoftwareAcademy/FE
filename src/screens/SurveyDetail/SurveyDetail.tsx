@@ -21,6 +21,7 @@ import { getApiErrorMessage } from "@/shared/api/apiError";
 import BackHeader from "@/shared/components/layout/BackHeader";
 import Skeleton from "@/shared/components/ui/Skeleton";
 import Text from "@/shared/components/ui/Text";
+import { TranslationNote, useTranslationToggle } from "@/shared/components/ui/TranslatedText";
 import { formatWon } from "@/shared/lib/currency";
 import { shareMessage } from "@/shared/lib/share";
 import { useToastStore } from "@/shared/stores/toastStore";
@@ -32,6 +33,25 @@ const INFO_TEXT: Record<Survey["status"], (survey: Survey) => string> = {
   opened: () => "응답한 분께 먼저 알려 드렸어요\n탑승은 모두 같은 시간에 시작해요",
   cancelled: (survey) => tr("작가의 말\n{{message}}", { message: survey.artistMessage ?? "" }),
 };
+
+// 안내 상자 글. 진행 안 함의 작가의 말은 기계 번역이면 원문 보기를 붙인다
+function InfoText({ survey }: { survey: Survey }) {
+  const message = useTranslationToggle(survey.artistMessage ?? "", survey.artistMessageOriginal);
+  const isCancelled = survey.status === "cancelled";
+
+  return (
+    <View className="flex-1">
+      <Text className="text-[13px] leading-[20px]">
+        {isCancelled
+          ? tr("작가의 말\n{{message}}", { message: message.value })
+          : INFO_TEXT[survey.status](survey)}
+      </Text>
+      {isCancelled && message.canToggle && (
+        <TranslationNote showingOriginal={message.showingOriginal} onToggle={message.toggle} />
+      )}
+    </View>
+  );
+}
 
 function Summary({
   survey,
@@ -172,9 +192,7 @@ function SurveyBody({ survey }: { survey: Survey }) {
           </Text>
           <View className="mt-4 flex-row gap-2.5 rounded-xl bg-tint px-4 py-3">
             <Info size={18} color={colors.sub} style={{ marginTop: 1 }} />
-            <Text className="flex-1 text-[13px] leading-[20px]">
-              {INFO_TEXT[survey.status](survey)}
-            </Text>
+            <InfoText survey={survey} />
           </View>
           <View className="mt-8">
             <Summary

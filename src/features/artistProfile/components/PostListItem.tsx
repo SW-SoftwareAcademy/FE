@@ -5,6 +5,7 @@ import { Pressable, View } from "react-native";
 import PostReactions from "@/features/artistProfile/components/PostReactions";
 import type { ArtistPost } from "@/features/artistProfile/types";
 import Text from "@/shared/components/ui/Text";
+import TranslatedText from "@/shared/components/ui/TranslatedText";
 import { formatRelativeTime } from "@/shared/lib/format";
 import { colors } from "@/shared/theme/colors";
 
@@ -35,7 +36,11 @@ export default function PostListItem({ post, artistId }: { post: ArtistPost; art
           />
         </Pressable>
       )}
-      <Text className="text-[14px] leading-[21px]">{post.content}</Text>
+      <TranslatedText
+        className="text-[14px] leading-[21px]"
+        text={post.content}
+        original={post.contentOriginal}
+      />
       <PostReactions likeCount={post.likeCount} postId={post.id} liked={post.liked} />
     </View>
   );

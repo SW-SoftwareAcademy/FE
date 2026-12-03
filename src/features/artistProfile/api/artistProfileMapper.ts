@@ -32,18 +32,21 @@ import {
   toIsoDate,
 } from "@/shared/lib/deadline";
 import { tr } from "@/shared/i18n";
+import { originalOf, translated } from "@/shared/lib/translation";
 
 const toImage = (url?: string | null) => resolveFileUrl(url) ?? "";
 
 export const toArtistProfileView = (dto: ArtistProfileDto): ArtistProfileView => {
   const { discord, kakaoOpenChat } = dto.channels ?? {};
+  const translation = dto.translation;
+  const introduction = translated(translation, "introduction", dto.introduction) ?? "";
 
   return {
     artist: {
       id: String(dto.artistId ?? ""),
       name: dto.name ?? "",
       romanizedName: dto.romanizedName ?? "",
-      bio: dto.introduction ?? "",
+      bio: introduction,
       avatar: toImage(dto.profileImageUrl),
       followerCount: dto.followerCount ?? 0,
       // 프로필 응답에는 진행 중인 배 수·작품 미리보기가 없다 (프로필 화면에서 쓰지 않음)
@@ -55,11 +58,20 @@ export const toArtistProfileView = (dto: ArtistProfileDto): ArtistProfileView =>
     },
     coverImage: toImage(dto.coverImageUrl),
     about: {
-      introduction: dto.introduction ?? "",
-      worldview: dto.worldview ?? "",
-      keywords: (dto.characters ?? []).map((character) => ({
+      introduction,
+      introductionOriginal: originalOf(translation, "introduction", dto.introduction),
+      worldview: translated(translation, "worldview", dto.worldview) ?? "",
+      worldviewOriginal: originalOf(translation, "worldview", dto.worldview),
+      // 캐릭터 설명 키는 순번대로 characters.0.description
+      keywords: (dto.characters ?? []).map((character, index) => ({
         title: character.name ?? "",
-        description: character.description ?? "",
+        description:
+          translated(translation, `characters.${index}.description`, character.description) ?? "",
+        descriptionOriginal: originalOf(
+          translation,
+          `characters.${index}.description`,
+          character.description,
+        ),
       })),
     },
     channels: {
@@ -83,7 +95,8 @@ export const toArtistPost = (post: PostView): ArtistPost => ({
   id: String(post.postId ?? ""),
   createdAt: toIsoDate(post.createdAt),
   images: (post.imageUrls ?? []).flatMap((url) => resolveFileUrl(url) ?? []),
-  content: post.content ?? "",
+  content: translated(post.translation, "content", post.content) ?? "",
+  contentOriginal: originalOf(post.translation, "content", post.content),
   likeCount: post.likeCount ?? 0,
   commentCount: post.commentCount ?? 0,
   liked: post.liked,
@@ -123,7 +136,7 @@ const toArtistShip = (boat: ArtistProjectBoat): ArtistShip | undefined => {
   return {
     id: String(boat.projectId ?? ""),
     status,
-    title: boat.title ?? "",
+    title: translated(boat.translation, "title", boat.title) ?? "",
     image: toImage(boat.thumbnailUrl),
     deadlineLabel: deadlineLabel(boat.deadline),
     price: boat.unitPrice ?? 0,
@@ -162,7 +175,7 @@ const toArtistSurvey = (boat: ArtistSurveyBoat, artistId: string, artistName: st
     status: "open",
     artistId,
     artistName,
-    title: boat.title ?? "",
+    title: translated(boat.translation, "title", boat.title) ?? "",
     description: boat.description ?? "",
     image: toImage(boat.thumbnailUrl),
     cardImage: toImage(boat.thumbnailUrl),
@@ -218,8 +231,9 @@ export const toArtistReview = (review: ArtistReviewDto): ArtistReview => ({
     const value = review.ratings?.[key];
     return value ? [{ label: SCORE_LABEL[key], value }] : [];
   }),
-  content: review.content ?? "",
-  goodsTitle: review.project?.title ?? "",
+  content: translated(review.translation, "content", review.content) ?? "",
+  contentOriginal: originalOf(review.translation, "content", review.content),
+  goodsTitle: translated(review.project?.translation, "title", review.project?.title) ?? "",
   goodsImage: toImage(review.project?.thumbnailUrl),
   createdAt: formatDotDate(review.createdAt),
   helpfulCount: review.helpfulCount ?? 0,

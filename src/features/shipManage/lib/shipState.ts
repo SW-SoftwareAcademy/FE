@@ -13,6 +13,7 @@ import type {
 import type { StudioProjectResponseParticipant as Participant } from "@/shared/api/generated/model/studioProjectResponseParticipant";
 import type { StudioProjectCountry } from "@/shared/api/generated/model/studioProjectCountry";
 import type { StudioProjectDetail } from "@/shared/api/generated/model/studioProjectDetail";
+import { translated } from "@/shared/lib/translation";
 import { registerPaymentDueKey } from "@/features/shipRegister/lib/shippingDate";
 import { resolveFileUrl } from "@/shared/api/fileUrl";
 import { parseServerDate } from "@/shared/api/serverDate";
@@ -89,7 +90,7 @@ export const toManagedShip = (detail: StudioProjectDetail): ManagedShip => {
   return {
     id: String(detail.projectId),
     version: detail.version ?? 0,
-    title: detail.title ?? "",
+    title: translated(detail.translation, "title", detail.title) ?? "",
     image: resolveFileUrl(detail.thumbnailUrl) ?? "",
     status,
     price: detail.unitPrice ?? 0,

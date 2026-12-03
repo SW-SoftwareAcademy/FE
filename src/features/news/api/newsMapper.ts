@@ -14,6 +14,7 @@ import type {
   PostView,
 } from "@/shared/api/generated/model";
 import { daysUntil, toIsoDate } from "@/shared/lib/deadline";
+import { originalOf, translated } from "@/shared/lib/translation";
 
 const toImage = (url?: string | null) => resolveFileUrl(url) ?? "";
 
@@ -40,7 +41,7 @@ export const toLinkedItem = (link?: PostLink): LinkedItem | undefined => {
       : kind === "survey"
         ? "수요조사"
         : "공동제작",
-    title: link.title ?? "",
+    title: translated(link.translation, "title", link.title) ?? "",
     image: toImage(link.thumbnailUrl),
     actionLabel: isOpen ? LINK_TEXT[kind].open : "보기",
   };
@@ -52,7 +53,8 @@ export const toNewsPost = (post: PostView): NewsPost => ({
   artistName: post.artist?.name ?? "",
   artistAvatar: toImage(post.artist?.profileImageUrl),
   createdAt: toIsoDate(post.createdAt),
-  content: post.content ?? "",
+  content: translated(post.translation, "content", post.content) ?? "",
+  contentOriginal: originalOf(post.translation, "content", post.content),
   images: (post.imageUrls ?? []).flatMap((url) => resolveFileUrl(url) ?? []),
   linked: toLinkedItem(post.link),
   likeCount: post.likeCount ?? 0,
@@ -64,7 +66,7 @@ const isSurvey = (item: OpenItemDto): item is PostFeedOpenSurvey => item.type ==
 
 export const toOpenItem = (item: OpenItemDto): OpenItem => {
   const base = {
-    title: item.title ?? "",
+    title: translated(item.translation, "title", item.title) ?? "",
     artistName: item.artistName ?? "",
     image: toImage(item.thumbnailUrl),
     dDay: Math.max(0, daysUntil(item.deadline) ?? 0),

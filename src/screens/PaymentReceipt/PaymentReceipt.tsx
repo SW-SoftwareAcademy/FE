@@ -14,6 +14,7 @@ import Text from "@/shared/components/ui/Text";
 import { useT } from "@/shared/i18n";
 import { COUNTRY_LABEL, type CountryCode } from "@/shared/constants/country";
 import { formatWon } from "@/shared/lib/currency";
+import { translated } from "@/shared/lib/translation";
 
 function Row({ label, value, bold }: { label: string; value: string; bold?: boolean }) {
   return (
@@ -38,7 +39,9 @@ function ReceiptBody({ receipt }: { receipt: Receipt }) {
 
   return (
     <ScrollView contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: 32 }}>
-      <Text className="mt-2 font-bold text-[17px]">{receipt.project?.title}</Text>
+      <Text className="mt-2 font-bold text-[17px]">
+        {translated(receipt.project?.translation, "title", receipt.project?.title)}
+      </Text>
       <Text className="mt-1 text-[12px] text-sub">
         {t("{{country}} · {{n}}개", { country: t(country), n: receipt.quantity ?? 0 })} ·{" "}
         {refunded ? "전액 환불" : "결제 완료"}

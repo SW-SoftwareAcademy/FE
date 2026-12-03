@@ -9,6 +9,7 @@ import type {
   SurveyResponseHistory,
 } from "@/shared/api/generated/model";
 import { parseServerDate } from "@/shared/api/serverDate";
+import { translated } from "@/shared/lib/translation";
 
 const GOODS_LABEL: Record<string, string> = {
   KEYRING: "키링",
@@ -52,7 +53,8 @@ export const toMyProposal = (item: ServerProposal): MyProposal => {
     id: String(item.proposalId ?? ""),
     artistName: item.artist?.name ?? "",
     goodsLabel: GOODS_LABEL[item.goodsType ?? "OTHER"] ?? "기타",
-    title: item.message ?? "",
+    // 목록 제목 자리라 번역문만 보여 준다
+    title: translated(item.translation, "message", item.message) ?? "",
     sentAt: monthDay(item.createdAt),
     status,
     targetId: status === "survey" ? idOf(item.surveyId) : idOf(item.projectId),
@@ -65,7 +67,7 @@ export const toMySurveyResponse = (item: SurveyResponseHistory): MySurveyRespons
   surveyId: String(item.surveyId ?? ""),
   artistName: item.artistName ?? "",
   kindLabel: KIND_LABEL[item.surveyType ?? "NORMAL"] ?? "수요조사",
-  title: item.title ?? "",
+  title: translated(item.translation, "title", item.title) ?? "",
   respondedAt: monthDay(item.respondedAt),
   status: RESPONSE_STATUS[item.status ?? "OPEN"] ?? "open",
   closed: item.closed ?? false,

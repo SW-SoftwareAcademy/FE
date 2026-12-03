@@ -5,6 +5,7 @@ import { Pressable, ScrollView, View } from "react-native";
 import type { ArtistReview, ReviewSummary } from "@/features/artistProfile/types";
 import useMyArtistReviews from "@/features/review/hooks/useMyArtistReviews";
 import Text from "@/shared/components/ui/Text";
+import TranslatedText from "@/shared/components/ui/TranslatedText";
 import { colors } from "@/shared/theme/colors";
 import { useT } from "@/shared/i18n";
 
@@ -84,7 +85,13 @@ function ReviewItem({
           </Text>
         ))}
       </View>
-      <Text className="mt-3 text-[14px] leading-[21px]">{review.content}</Text>
+      <View className="mt-3">
+        <TranslatedText
+          className="text-[14px] leading-[21px]"
+          text={review.content}
+          original={review.contentOriginal}
+        />
+      </View>
       {review.photos && review.photos.length > 0 && (
         <ScrollView
           horizontal
