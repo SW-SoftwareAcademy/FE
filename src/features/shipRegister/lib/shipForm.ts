@@ -8,6 +8,7 @@ import type {
   ShipDraftErrorKey,
   ShipDraftErrors,
 } from "@/features/shipRegister/types";
+import { registerPaymentDueKey, shippingDateError } from "@/features/shipRegister/lib/shippingDate";
 import { tr } from "@/shared/i18n";
 
 // 제목은 100자까지 (서버 검증과 같음)
@@ -20,6 +21,7 @@ export const ERROR_ORDER: ShipDraftErrorKey[] = [
   "price",
   "targetAmount",
   "deadline",
+  "shippingDate",
   "countries",
   "goodsInfo",
   "kStory",
@@ -54,6 +56,11 @@ export const validateShipDraft = (draft: ShipDraft): ShipDraftErrors => {
     errors.targetAmount = "목표 금액은 단가보다 커야 해요";
   }
   if (!draft.deadline) errors.deadline = "모집 마감일을 골라 주세요";
+  const shippingError = shippingDateError(
+    draft.shippingDate,
+    draft.deadline ? registerPaymentDueKey(draft.deadline) : undefined,
+  );
+  if (shippingError) errors.shippingDate = shippingError;
   if (draft.countries.length === 0) errors.countries = "도착 가능 나라를 1개 이상 골라 주세요";
   if (!draft.size.trim() || !draft.material.trim() || !draft.composition.trim()) {
     errors.goodsInfo = "크기 · 소재 · 구성을 모두 입력해 주세요";

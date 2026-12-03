@@ -5,17 +5,12 @@ import { Pressable, View } from "react-native";
 import BottomSheet from "@/shared/components/ui/BottomSheet";
 import Button from "@/shared/components/ui/Button";
 import Text from "@/shared/components/ui/Text";
+import { fromDateKey, toDateKey } from "@/shared/lib/dateKey";
 import { colors } from "@/shared/theme/colors";
 
 const WEEKDAYS = ["일", "월", "화", "수", "목", "금", "토"];
 
-export const toDateKey = (date: Date) =>
-  `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
-
-export const fromDateKey = (key: string) => {
-  const [year, month, day] = key.split("-").map(Number);
-  return new Date(year, month - 1, day);
-};
+export { fromDateKey, toDateKey };
 
 export const formatDateKey = (key: string) => key.replaceAll("-", ".");
 

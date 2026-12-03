@@ -18,18 +18,29 @@ import {
   type StatItem,
 } from "@/features/shipManage/components/ShipParts";
 import useManagedShip, {
+  useChangeShipDate,
   useChangeShipStatus,
   useCompleteSample,
   useShipPassengers,
 } from "@/features/shipManage/hooks/useManagedShip";
+import {
+  DEADLINE_PAST_SHIPPING_MESSAGE,
+  extendPastShipping,
+  shipActionErrorMessage,
+} from "@/features/shipManage/lib/shipActionError";
 import type { ManagedShip, ShipAction } from "@/features/shipManage/types";
+import { minShippingDateKey, shippingDateError } from "@/features/shipRegister/lib/shippingDate";
 import SurveyTierBar from "@/features/survey/components/SurveyTierBar";
 import { getCurrentPrice } from "@/features/survey/lib/tier";
 import { getApiErrorMessage, toApiError } from "@/shared/api/apiError";
 import BackHeader from "@/shared/components/layout/BackHeader";
 import Button from "@/shared/components/ui/Button";
 import ConfirmDialog from "@/shared/components/ui/ConfirmDialog";
-import DatePickerSheet, { fromDateKey, tomorrowKey } from "@/shared/components/ui/DatePickerSheet";
+import DatePickerSheet, {
+  formatDateKey,
+  fromDateKey,
+  tomorrowKey,
+} from "@/shared/components/ui/DatePickerSheet";
 import Skeleton from "@/shared/components/ui/Skeleton";
 import Text from "@/shared/components/ui/Text";
 import { COUNTRY_LABEL } from "@/shared/constants/country";
@@ -46,7 +57,7 @@ type Dialog =
   | "markFailed"
   | "confirmFailed"
   | null;
-type DateTarget = "payment" | "recruit" | null;
+type DateTarget = "payment" | "recruit" | "shipping" | null;
 
 const monthDay = (key: string) => {
   const date = fromDateKey(key);
@@ -87,6 +98,41 @@ function Notice({ children }: { children: string }) {
   return (
     <View className="mt-4 rounded-xl border border-line px-4 py-3">
       <Text className="text-[13px] leading-[20px] text-sub">{children}</Text>
+    </View>
+  );
+}
+
+// 예상 발송일 · 없으면 안전결제를 열 수 없어 눈에 띄게 알린다
+function ShipDateBox({ ship, onEdit }: { ship: ManagedShip; onEdit?: () => void }) {
+  const missing = !ship.expectedShipKey;
+  const highlight = missing && Boolean(onEdit);
+  return (
+    <View
+      className={`mt-4 rounded-xl px-4 py-3 ${highlight ? "bg-[#FDF3EF]" : "border border-line"}`}
+    >
+      <View className="flex-row items-center justify-between">
+        <Text className="text-[13px] text-sub">예상 발송일</Text>
+        <Text className="font-bold text-[15px]">
+          {ship.expectedShipKey ? formatDateKey(ship.expectedShipKey) : "미정"}
+        </Text>
+      </View>
+      {highlight && (
+        <Text className="mt-1.5 font-bold text-[13px] text-terra">
+          안전결제(USDC)를 받으려면 예상 발송일을 정해 주세요
+        </Text>
+      )}
+      {onEdit && (
+        <Pressable
+          onPress={onEdit}
+          className="mt-2 self-start"
+          hitSlop={6}
+          accessibilityRole="button"
+        >
+          <Text className="font-medium text-[14px] text-navy">
+            {missing ? "예상 발송일 정하기 ›" : "예상 발송일 바꾸기 ›"}
+          </Text>
+        </Pressable>
+      )}
     </View>
   );
 }
@@ -138,6 +184,7 @@ export default function ArtistShipManage() {
   const showToast = useToastStore((state) => state.show);
   const reminder = usePaymentReminder();
   const statusChange = useChangeShipStatus(shipId);
+  const shipDate = useChangeShipDate(shipId);
   const sample = useCompleteSample(shipId);
   const [dialog, setDialog] = useState<Dialog>(null);
   const [dateTarget, setDateTarget] = useState<DateTarget>(null);
@@ -182,7 +229,7 @@ export default function ArtistShipManage() {
   const isProduction = ["paid", "making", "made", "shipped"].includes(ship.status);
   const nextReminder = reminder.data?.nextReminderAvailableAt ?? ship.nextReminderAvailableAt;
   const cooldown = hoursUntil(nextReminder) > 0 ? remainingLabel(nextReminder) : null;
-  const busy = statusChange.isPending;
+  const busy = statusChange.isPending || shipDate.isPending;
 
   const summarySub = isProduction
     ? t("{{price}} · {{n}}개 출항", {
@@ -213,8 +260,27 @@ export default function ArtistShipManage() {
         showToast("그사이 상태가 바뀌었어요 · 최신 내용을 확인하고 다시 눌러 주세요");
         return false;
       }
-      showToast(getApiErrorMessage(changeError, "처리하지 못했어요 · 다시 시도해 주세요"));
+      showToast(shipActionErrorMessage(changeError, "처리하지 못했어요 · 다시 시도해 주세요"));
       return false;
+    }
+  };
+
+  const openShipDate =
+    ship.canEditShipDate && !ship.failedConfirmed ? () => setDateTarget("shipping") : undefined;
+
+  // 예상 발송일: 오늘 · 결제 마감 날짜보다 뒤 (409 버전 충돌은 서버 문구 + 다시 불러오기)
+  const changeShipDate = async (date: string) => {
+    if (busy) return;
+    const invalid = shippingDateError(date, ship.paymentDueKey);
+    if (invalid) {
+      showToast(invalid);
+      return;
+    }
+    try {
+      await shipDate.change(date, ship.version);
+      showToast(t("예상 발송일을 {{date}}로 정했어요", { date: monthDay(date) }));
+    } catch (changeError) {
+      showToast(getApiErrorMessage(changeError, "예상 발송일을 바꾸지 못했어요"));
     }
   };
 
@@ -245,6 +311,7 @@ export default function ArtistShipManage() {
             : "목표 금액에 못 미쳐 모집이 마감됐어요\n모집 실패로 처리하거나 모집 기간을 늘릴 수 있어요"}
         </Notice>
       )}
+      {!ship.failedConfirmed && <ShipDateBox ship={ship} onEdit={openShipDate} />}
       <CountryRows ship={ship} />
       {ship.totalPeople > 0 ? (
         <Pressable
@@ -294,6 +361,7 @@ export default function ArtistShipManage() {
           )}
         </Notice>
       )}
+      <ShipDateBox ship={ship} onEdit={openShipDate} />
       <PayingPassengers ship={ship} />
     </>
   );
@@ -544,13 +612,27 @@ export default function ArtistShipManage() {
       <DatePickerSheet
         key={`date-${dateTarget ?? "closed"}`}
         visible={dateTarget !== null}
-        title={dateTarget === "payment" ? "새 결제 마감일" : "새 모집 마감일"}
-        minDate={tomorrowKey()}
+        title={
+          dateTarget === "shipping"
+            ? "예상 발송일"
+            : dateTarget === "payment"
+              ? "새 결제 마감일"
+              : "새 모집 마감일"
+        }
+        value={dateTarget === "shipping" ? ship.expectedShipKey : undefined}
+        minDate={dateTarget === "shipping" ? minShippingDateKey(ship.paymentDueKey) : tomorrowKey()}
         onClose={() => setDateTarget(null)}
         onSelect={async (date) => {
           const target = dateTarget;
           setDateTarget(null);
-          if (target === "payment") {
+          if (target === "shipping") {
+            await changeShipDate(date);
+          } else if (target === "payment") {
+            // 결제 마감이 예상 발송일에 닿으면 서버도 막는다(PROJECT409_52)
+            if (extendPastShipping(date, ship.expectedShipKey)) {
+              showToast(t(DEADLINE_PAST_SHIPPING_MESSAGE));
+              return;
+            }
             await runAction(
               "EXTEND_PAYMENT",
               t("결제 기한을 {{date}}까지 늘렸어요", { date: monthDay(date) }),

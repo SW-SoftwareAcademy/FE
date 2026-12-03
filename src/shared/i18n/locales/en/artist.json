@@ -601,5 +601,17 @@
   "결제 완료로 처리했어요 · 이제 제작을 시작할 수 있어요": "Payment completed · You can now start production",
   "그사이 상태가 바뀌었어요 · 최신 내용을 확인하고 다시 눌러 주세요": "The status changed in the meantime · Check the latest details and try again",
   "{{method}} · {{n}}개": "{{method}} · {{n}} items",
-  "{{method}} · {{n}}개 ({{count}}건)": "{{method}} · {{n}} items ({{count}} payments)"
+  "{{method}} · {{n}}개 ({{count}}건)": "{{method}} · {{n}} items ({{count}} payments)",
+  "예상 발송일": "Expected ship date",
+  "예상 발송일을 골라 주세요": "Choose an expected ship date",
+  "예상 발송일은 오늘보다 뒤여야 해요": "The expected ship date must be after today",
+  "예상 발송일은 결제 마감({{date}})보다 뒤여야 해요": "The expected ship date must be after the payment deadline ({{date}})",
+  "결제 마감({{date}}) 다음 날부터 고를 수 있어요 · USDC 안전결제의 발송 기한이 돼요": "You can pick from the day after the payment deadline ({{date}}) · It becomes the shipping deadline for USDC safe payment",
+  "예상 발송일 고르기": "Choose expected ship date",
+  "안전결제(USDC)를 받으려면 예상 발송일을 정해 주세요": "Set an expected ship date to accept safe payment (USDC)",
+  "예상 발송일 정하기 ›": "Set expected ship date ›",
+  "예상 발송일 바꾸기 ›": "Change expected ship date ›",
+  "예상 발송일을 {{date}}로 정했어요": "Expected ship date set to {{date}}",
+  "예상 발송일을 바꾸지 못했어요": "Couldn't change the expected ship date",
+  "예상 발송일보다 늦게 연장할 수 없어요 · 발송일을 먼저 바꿔 주세요": "You can't extend past the expected ship date · Change the ship date first"
 }

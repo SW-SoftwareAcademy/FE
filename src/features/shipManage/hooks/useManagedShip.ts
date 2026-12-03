@@ -5,6 +5,7 @@ import { toManagedShip, toPassenger } from "@/features/shipManage/lib/shipState"
 import type { ShipAction, Shipment } from "@/features/shipManage/types";
 import type { ArrivalCountry } from "@/features/shipRegister/types";
 import {
+  useChangeMyProjectShippingDate,
   useChangeMyProjectStatus,
   useGetMyProject,
   useGetMyProjectParticipantsInfinite,
@@ -73,6 +74,23 @@ export function useChangeShipStatus(shipId?: string) {
           expectedVersion: version,
           deadline: deadlineKey ? `${deadlineKey}T23:59:59` : undefined,
         },
+      }),
+  };
+}
+
+// 예상 발송일 바꾸기 (날짜만 · 시간대 없음). 실패해도 다시 불러와 새 version 을 받는다
+export function useChangeShipDate(shipId?: string) {
+  const projectId = toProjectId(shipId);
+  const mutation = useChangeMyProjectShippingDate({
+    mutation: { onSettled: () => invalidateShip(projectId) },
+  });
+
+  return {
+    ...mutation,
+    change: (dateKey: string, version: number) =>
+      mutation.mutateAsync({
+        projectId,
+        data: { expectedShippingDate: dateKey, expectedVersion: version },
       }),
   };
 }
