@@ -16,7 +16,7 @@ import Button from "@/shared/components/ui/Button";
 import ConfirmDialog from "@/shared/components/ui/ConfirmDialog";
 import FormField, { inputClassName } from "@/shared/components/ui/FormField";
 import PhotoPicker from "@/shared/components/ui/PhotoPicker";
-import Text from "@/shared/components/ui/Text";
+import Text, { NO_FONT_PADDING } from "@/shared/components/ui/Text";
 import { useT } from "@/shared/i18n";
 import { useToastStore } from "@/shared/stores/toastStore";
 
@@ -55,6 +55,7 @@ function DisputeSheet({
           placeholder={t("예) 상자가 비어 있었어요")}
           className={`${inputClassName()} h-28 py-3`}
           textAlignVertical="top"
+          style={NO_FONT_PADDING}
         />
       </FormField>
       <FormField label={t("사진 (최대 {{n}}장)", { n: MAX_PHOTOS })} className="mt-4">

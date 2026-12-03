@@ -25,7 +25,7 @@ import useMyTickets from "@/features/ticket/hooks/useMyTickets";
 import type { Ticket } from "@/features/ticket/types";
 import BackHeader from "@/shared/components/layout/BackHeader";
 import Skeleton from "@/shared/components/ui/Skeleton";
-import Text from "@/shared/components/ui/Text";
+import Text, { NO_FONT_PADDING } from "@/shared/components/ui/Text";
 import { useT } from "@/shared/i18n";
 import { ticketCountryLabel } from "@/features/ticket/lib/toTicket";
 import { useToastStore } from "@/shared/stores/toastStore";
@@ -139,7 +139,7 @@ function ReviewForm({ ticket }: { ticket: Ticket }) {
               )}
               placeholderTextColor={colors.muted}
               className="mt-3 min-h-[140px] rounded-xl border border-line bg-card px-4 py-3.5 font-regular text-[14px] leading-[21px] text-ink"
-              style={{ textAlignVertical: "top" }}
+              style={[NO_FONT_PADDING, { textAlignVertical: "top" }]}
             />
           )}
         />

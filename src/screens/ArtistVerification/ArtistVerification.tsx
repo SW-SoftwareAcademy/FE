@@ -25,7 +25,7 @@ export default function ArtistVerification() {
     view.kind === "verified" ? view.name : view.kind === "loading" ? "" : t("본인인증 전");
 
   return (
-    <SafeAreaView edges={["top"]} className="flex-1 bg-paper">
+    <SafeAreaView edges={["top", "bottom"]} className="flex-1 bg-paper">
       <BackHeader title="작가 인증 정보" />
       <View className="px-5 pt-4">
         <View className="flex-row items-center gap-2 rounded-2xl bg-tint px-4 py-4">

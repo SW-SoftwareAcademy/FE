@@ -192,7 +192,7 @@ export default function ArtistShipManage() {
 
   if (isPending) {
     return (
-      <SafeAreaView edges={["top"]} className="flex-1 bg-paper">
+      <SafeAreaView edges={["top", "bottom"]} className="flex-1 bg-paper">
         <BackHeader title="배 관리" />
         <View className="px-5 pt-3">
           <Skeleton height={56} radius={10} />
@@ -204,7 +204,7 @@ export default function ArtistShipManage() {
 
   if (isError || !ship) {
     return (
-      <SafeAreaView edges={["top"]} className="flex-1 bg-paper">
+      <SafeAreaView edges={["top", "bottom"]} className="flex-1 bg-paper">
         <BackHeader title="배 관리" />
         <View className="flex-1 items-center justify-center px-5">
           <Text className="text-center text-[15px] text-sub">

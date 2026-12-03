@@ -8,7 +8,7 @@ import {
 import BottomSheet from "@/shared/components/ui/BottomSheet";
 import Button from "@/shared/components/ui/Button";
 import { inputClassName } from "@/shared/components/ui/FormField";
-import Text from "@/shared/components/ui/Text";
+import Text, { NO_FONT_PADDING } from "@/shared/components/ui/Text";
 import { useT } from "@/shared/i18n";
 import { fonts } from "@/shared/theme/colors";
 
@@ -63,7 +63,7 @@ export default function BuyerNameSheet({
           returnKeyType="done"
           autoFocus
           className={inputClassName(shownError)}
-          style={{ fontFamily: fonts.regular }}
+          style={[NO_FONT_PADDING, { fontFamily: fonts.regular }]}
           accessibilityLabel={t("카드 명의자 이름")}
         />
         {shownError && <Text className="text-[12px] text-terra">{shownError}</Text>}

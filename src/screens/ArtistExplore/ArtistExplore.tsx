@@ -63,14 +63,20 @@ function ExploreHome() {
             router.push({ pathname: "/artists", params: { activity: "departingSoon" } })
           }
         />
-        <FlatList
-          horizontal
-          data={upcoming.data ?? []}
-          keyExtractor={(artist) => artist.id}
-          renderItem={({ item }) => <UpcomingArtistCard artist={item} />}
-          showsHorizontalScrollIndicator={false}
-          contentContainerClassName="gap-4 px-5 pt-4"
-        />
+        {upcoming.data?.length === 0 ? (
+          <Text className="px-5 pt-4 text-[13px] text-sub">
+            곧 출항하는 배가 있는 작가가 아직 없어요
+          </Text>
+        ) : (
+          <FlatList
+            horizontal
+            data={upcoming.data ?? []}
+            keyExtractor={(artist) => artist.id}
+            renderItem={({ item }) => <UpcomingArtistCard artist={item} />}
+            showsHorizontalScrollIndicator={false}
+            contentContainerClassName="gap-4 px-5 pt-4"
+          />
+        )}
       </View>
       <View className="mt-8">
         <SectionHeader

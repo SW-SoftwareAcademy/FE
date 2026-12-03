@@ -92,7 +92,8 @@ export default function CoproductionCard({ item }: { item: CoproductionSummary }
           params: { coproductionId: item.id },
         })
       }
-      className="flex-1"
+      // flex-1 을 주면 안드로이드에서 높이가 정해지지 않은 부모(가로 줄 · 목록 칸) 안에서 카드 높이가 0 이 되어 글자가 잘린다
+      className="w-full"
     >
       <View className="aspect-square overflow-hidden rounded-xl bg-tint">
         <Image

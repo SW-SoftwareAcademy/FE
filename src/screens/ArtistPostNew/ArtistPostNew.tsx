@@ -17,7 +17,7 @@ import BackHeader from "@/shared/components/layout/BackHeader";
 import BottomSheet from "@/shared/components/ui/BottomSheet";
 import Button from "@/shared/components/ui/Button";
 import PhotoPicker from "@/shared/components/ui/PhotoPicker";
-import Text from "@/shared/components/ui/Text";
+import Text, { NO_FONT_PADDING } from "@/shared/components/ui/Text";
 import Toggle from "@/shared/components/ui/Toggle";
 import { useToastStore } from "@/shared/stores/toastStore";
 import { colors, fonts } from "@/shared/theme/colors";
@@ -103,7 +103,10 @@ export default function ArtistPostNew() {
             maxLength={POST_CONTENT_MAX}
             accessibilityLabel={t("게시물 내용")}
             className="text-[14px] leading-[21px] text-ink"
-            style={{ fontFamily: fonts.regular, textAlignVertical: "top", minHeight: 72 }}
+            style={[
+              NO_FONT_PADDING,
+              { fontFamily: fonts.regular, textAlignVertical: "top", minHeight: 72 },
+            ]}
           />
         </View>
 

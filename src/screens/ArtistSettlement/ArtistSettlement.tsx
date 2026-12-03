@@ -105,7 +105,7 @@ export default function ArtistSettlement() {
   );
 
   return (
-    <SafeAreaView edges={["top"]} className="flex-1 bg-paper">
+    <SafeAreaView edges={["top", "bottom"]} className="flex-1 bg-paper">
       <BackHeader title="판매 · 정산" />
       <FlatList
         data={items}

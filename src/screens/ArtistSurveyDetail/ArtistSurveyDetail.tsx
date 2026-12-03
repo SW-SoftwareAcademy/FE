@@ -58,7 +58,7 @@ export default function ArtistSurveyDetail() {
 
   if (isPending) {
     return (
-      <SafeAreaView edges={["top"]} className="flex-1 bg-paper">
+      <SafeAreaView edges={["top", "bottom"]} className="flex-1 bg-paper">
         <BackHeader title="수요조사" />
         <View className="px-5 pt-3">
           <Skeleton height={56} radius={10} />
@@ -70,7 +70,7 @@ export default function ArtistSurveyDetail() {
 
   if (!survey) {
     return (
-      <SafeAreaView edges={["top"]} className="flex-1 bg-paper">
+      <SafeAreaView edges={["top", "bottom"]} className="flex-1 bg-paper">
         <BackHeader title="수요조사" />
         <View className="flex-1 items-center justify-center px-5">
           <Text className="text-center text-[15px] text-sub">

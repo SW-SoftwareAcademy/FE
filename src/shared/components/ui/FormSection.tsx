@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import { type LayoutChangeEvent, TextInput, View } from "react-native";
-import Text from "@/shared/components/ui/Text";
+import Text, { NO_FONT_PADDING } from "@/shared/components/ui/Text";
 import { useT } from "@/shared/i18n";
 import { colors, fonts } from "@/shared/theme/colors";
 
@@ -86,12 +86,15 @@ export function FormInput({
         multiline={multiline}
         accessibilityLabel={accessibilityLabel}
         className={`flex-1 text-ink ${multiline ? "text-[14px] leading-[21px]" : "text-[15px]"}`}
-        style={{
-          fontFamily: fonts.regular,
-          paddingVertical: 0,
-          minWidth: 0,
-          textAlignVertical: multiline ? "top" : "center",
-        }}
+        style={[
+          NO_FONT_PADDING,
+          {
+            fontFamily: fonts.regular,
+            paddingVertical: 0,
+            minWidth: 0,
+            textAlignVertical: multiline ? "top" : "center",
+          },
+        ]}
       />
       {suffix && <Text className="text-[13px] text-sub">{suffix}</Text>}
     </View>

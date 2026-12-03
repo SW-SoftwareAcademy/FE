@@ -22,7 +22,7 @@ import type { PriceRange } from "@/features/proposal/types";
 import { getApiErrorMessage } from "@/shared/api/apiError";
 import BackHeader from "@/shared/components/layout/BackHeader";
 import Chip from "@/shared/components/ui/Chip";
-import Text from "@/shared/components/ui/Text";
+import Text, { NO_FONT_PADDING } from "@/shared/components/ui/Text";
 import { useToastStore } from "@/shared/stores/toastStore";
 import { colors, fonts } from "@/shared/theme/colors";
 import { useT } from "@/shared/i18n";
@@ -136,7 +136,10 @@ export default function GoodsProposal() {
                     placeholder={t("어떤 굿즈를 원하는지 자유롭게 적어 주세요")}
                     placeholderTextColor={colors.sub}
                     className="min-h-[50px] rounded-xl border border-line bg-card px-[15px] py-3.5 text-[15px] text-ink"
-                    style={{ fontFamily: fonts.regular, textAlignVertical: "top" }}
+                    style={[
+                      NO_FONT_PADDING,
+                      { fontFamily: fonts.regular, textAlignVertical: "top" },
+                    ]}
                   />
                   <Text className="mt-1 text-right text-[12px] text-sub">
                     {value.length}/{MESSAGE_MAX_LENGTH}

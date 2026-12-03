@@ -13,7 +13,7 @@ import {
 import { formatUsd, formatUsdc } from "@/features/wallet/lib/walletFormat";
 import { useWalletStore } from "@/features/wallet/store/walletStore";
 import BottomSheet from "@/shared/components/ui/BottomSheet";
-import Text from "@/shared/components/ui/Text";
+import Text, { NO_FONT_PADDING } from "@/shared/components/ui/Text";
 import { useT } from "@/shared/i18n";
 import { formatWon } from "@/shared/lib/currency";
 import { useToastStore } from "@/shared/stores/toastStore";
@@ -170,7 +170,7 @@ export default function ChargeSheet({ visible, suggestedAmount, onClose }: Charg
               placeholderTextColor="#A29A83"
               autoFocus
               className="ml-1 flex-1 text-[15px] text-ink"
-              style={{ fontFamily: fonts.regular }}
+              style={[NO_FONT_PADDING, { fontFamily: fonts.regular }]}
             />
           </View>
           {amountError && <Text className="mt-1.5 text-[12px] text-terra">{amountError}</Text>}
