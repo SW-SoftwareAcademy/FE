@@ -11,7 +11,7 @@ export type ProductionStatus = Extract<
   "paid" | "producing" | "made" | "shipped"
 >;
 // Figma 상태값 명세: 공통 칩은 전체 · 수요조사 중 · 결제 진행 중 · 모집 마감 4개 (모집 중인 배는 전체에서 보임)
-// 서버 목록은 마감 임박순만 지원한다
+// 서버 목록 정렬은 마감 임박순(DEADLINE) · 최신순(LATEST). 인기순은 앱에서 계산한다
 export type CoproductionSort = "deadline" | "popular";
 
 export interface CoproductionTier {

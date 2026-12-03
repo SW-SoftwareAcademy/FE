@@ -6,9 +6,10 @@ import NaruterGrid from "@/features/coproduction/components/NaruterGrid";
 import { SORT_LABEL } from "@/features/coproduction/constants";
 import useShipListQuery from "@/features/coproduction/hooks/useShipListQuery";
 import {
-  matchesKeyword,
+  KEYWORD_MAX_LENGTH,
   sortOngoingShips,
   sortShips,
+  toSearchKeyword,
 } from "@/features/coproduction/lib/naruterSections";
 import type { CoproductionSort } from "@/features/coproduction/types";
 import type { GetProjectsStatus } from "@/shared/api/generated/model";
@@ -18,6 +19,7 @@ import EmptyState from "@/shared/components/ui/EmptyState";
 import QueryErrorView from "@/shared/components/ui/QueryErrorView";
 import SearchInput from "@/shared/components/ui/SearchInput";
 import SortMenu from "@/shared/components/ui/SortMenu";
+import useDebouncedValue from "@/shared/hooks/useDebouncedValue";
 
 const emptyMagpieBoat = require("@/assets/images/made/list/empty-magpie-boat.webp");
 
@@ -34,15 +36,18 @@ export default function AllShips() {
   const [status, setStatus] = useState<GetProjectsStatus>("ALL");
   const [sort, setSort] = useState<CoproductionSort>("deadline");
   const [keyword, setKeyword] = useState("");
+  // 검색어는 잠깐 멈췄을 때 서버(제목 · 작가명)로 보낸다
+  const serverKeyword = useDebouncedValue(toSearchKeyword(keyword));
   const { data, error, isPending, isError, refetch, hasNextPage } = useShipListQuery(status, {
     loadAll: true,
+    keyword: serverKeyword,
   });
 
   // 전체는 마감이 끝난 배를 빼고, 상태 칩은 서버가 거른 그대로 정렬만
   const ships = useMemo(() => {
-    const items = (data ?? []).filter((item) => matchesKeyword(item, keyword));
+    const items = data ?? [];
     return status === "ALL" ? sortOngoingShips(items, sort) : sortShips(items, sort);
-  }, [data, keyword, sort, status]);
+  }, [data, sort, status]);
 
   return (
     <SafeAreaView edges={["top", "bottom"]} className="flex-1 bg-paper">
@@ -53,6 +58,7 @@ export default function AllShips() {
           onChangeText={setKeyword}
           placeholder="굿즈 이름이나 작가로 찾기"
           active={keyword.length > 0}
+          maxLength={KEYWORD_MAX_LENGTH}
         />
       </View>
       <View className="pt-3">

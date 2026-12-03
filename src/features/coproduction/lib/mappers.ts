@@ -29,6 +29,7 @@ import type {
 import { resolveFileUrl } from "@/shared/api/fileUrl";
 import { COUNTRY_LABEL, type CountryCode } from "@/shared/constants/country";
 import { formatWon } from "@/shared/lib/currency";
+import { toIsoDate } from "@/shared/lib/deadline";
 import { tr } from "@/shared/i18n";
 
 type ServerProjectStatus = NonNullable<ProjectListItem["status"]>;
@@ -100,7 +101,8 @@ export const toCoproductionSummary = (item: ProjectListItem): CoproductionSummar
     paidPeople: item.paidCount ?? undefined,
     totalPeople: item.participantCount ?? undefined,
     shipLabel: item.expectedShippingText ?? undefined,
-    createdAt: "",
+    // 서버 등록 시각 (시간대 없는 KST → ISO)
+    createdAt: toIsoDate(item.createdAt),
     closed: toClosedReason(item.status),
   };
 };

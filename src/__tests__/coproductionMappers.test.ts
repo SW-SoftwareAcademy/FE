@@ -78,6 +78,21 @@ describe("공동제작 목록", () => {
     });
   });
 
+  it("등록 시각은 시간대 없는 KST 로 읽어 ISO 로 담는다", () => {
+    const result = toNaruterItem({
+      projectId: 7,
+      status: "RECRUITING",
+      type: "PROJECT",
+      createdAt: "2026-12-03T09:30:00.123456",
+    });
+    const empty = toNaruterItem({ projectId: 8, status: "RECRUITING", type: "PROJECT" });
+
+    expect(result.kind === "coproduction" && result.data.createdAt).toBe(
+      "2026-12-03T00:30:00.123Z",
+    );
+    expect(empty.kind === "coproduction" && empty.data.createdAt).toBe("");
+  });
+
   it("마감된 배는 사유 없이 모집 마감으로 표시한다", () => {
     const result = toNaruterItem({ projectId: 7, status: "CLOSED", type: "PROJECT" });
 
