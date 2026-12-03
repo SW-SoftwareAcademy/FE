@@ -585,5 +585,11 @@
   "본인인증이 실패했거나 시간이 지났어요 · 처음부터 다시 인증해 주세요": "Verification failed or expired · Please start again",
   "이 본인인증 결과는 쓸 수 없어요 · 고객센터에 문의해 주세요": "This verification result can't be used · Please contact support",
   "내가 시작한 본인인증이 아니에요 · 다시 인증해 주세요": "This verification wasn't started by you · Please verify again",
-  "본인인증을 준비하고 있어요 · 잠시 뒤 다시 시도해 주세요": "Identity verification isn't ready yet · Please try again later"
+  "본인인증을 준비하고 있어요 · 잠시 뒤 다시 시도해 주세요": "Identity verification isn't ready yet · Please try again later",
+  "지갑 주소 복사": "Copy wallet address",
+  "지갑을 한 번 열어 두어야 구매자가 USDC로 결제할 수 있어요": "Open your wallet once so buyers can pay with USDC",
+  "지갑 다시 열기": "Open wallet again",
+  "PIN으로 지갑 열기": "Open wallet with PIN",
+  "구매자 USDC 결제를 정산받을 지갑이에요": "This wallet receives buyers' USDC payments",
+  "정산받을 USDC 지갑을 열었어요": "Your payout USDC wallet is open"
 }

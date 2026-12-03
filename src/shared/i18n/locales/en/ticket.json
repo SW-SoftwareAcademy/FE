@@ -365,5 +365,10 @@
   "이 이름으로 결제하기": "Pay with this name",
   "이름을 적어 주세요": "Please enter a name",
   "이름은 50자까지 적을 수 있어요": "Names can be up to 50 characters",
-  "이름은 글자로만 적어 주세요": "Please use letters only for the name"
+  "이름은 글자로만 적어 주세요": "Please use letters only for the name",
+  "USDC 잔액이 부족해요 · 필요 {{required}} USDC · 잔액 {{balance}} USDC": "Not enough USDC · Need {{required}} USDC · Balance {{balance}} USDC",
+  "필요 {{required}} USDC · 잔액 {{balance}} USDC": "Need {{required}} USDC · Balance {{balance}} USDC",
+  "가스비(테스트 ETH)가 없어요": "No gas fee (test ETH)",
+  "Base Sepolia 테스트 ETH를 받은 뒤 결제해 주세요": "Get Base Sepolia test ETH, then pay",
+  "잔액을 확인하고 있어요": "Checking your balance"
 }

@@ -17,8 +17,14 @@ import { useWalletStore } from "@/features/wallet/store/walletStore";
 import useApproxWon from "@/shared/hooks/useApproxWon";
 import { withApprox } from "@/shared/lib/approxWon";
 import { useCircleBalanceQuery, useCircleWalletQuery } from "@/features/web3/hooks/useCircleWallet";
-import { usePayWithEscrow } from "@/features/web3/hooks/useEscrow";
-import { unitsToDisplayNumber } from "@/features/web3/lib/usdcUnits";
+import { useEscrowStatusQuery, usePayWithEscrow } from "@/features/web3/hooks/useEscrow";
+import {
+  checkBalance,
+  effectiveDivisor,
+  FAUCET_GUIDE,
+  requiredUnits,
+} from "@/features/web3/lib/paymentBalance";
+import { formatUnits, unitsToDisplayNumber } from "@/features/web3/lib/usdcUnits";
 import { isCanceled, web3ErrorMessage } from "@/features/web3/lib/web3ErrorMessage";
 import { useCircleSessionStore } from "@/features/web3/store/circleSessionStore";
 import BackHeader from "@/shared/components/layout/BackHeader";
@@ -27,7 +33,7 @@ import Skeleton from "@/shared/components/ui/Skeleton";
 import Text from "@/shared/components/ui/Text";
 import { tr, useT } from "@/shared/i18n";
 import { formatWon } from "@/shared/lib/currency";
-import { isWeb3Enabled } from "@/shared/lib/env";
+import { env, isWeb3Enabled } from "@/shared/lib/env";
 import { useToastStore } from "@/shared/stores/toastStore";
 import { colors } from "@/shared/theme/colors";
 import useMyCountry from "@/shared/hooks/useMyCountry";
@@ -55,8 +61,6 @@ const payWithUsdcMock = (item: CoproductionDetail, amount: number, ticketId?: st
   router.back();
 };
 
-const FAUCET_GUIDE = "테스트 USDC는 faucet.circle.com 에서 Base Sepolia로 받을 수 있어요";
-
 function PayBody({ detail, ticketId }: { detail: CoproductionDetail; ticketId?: string }) {
   const t = useT();
   const approx = useApproxWon();
@@ -73,6 +77,8 @@ function PayBody({ detail, ticketId }: { detail: CoproductionDetail; ticketId?: 
   const circleWallet = useCircleWalletQuery().data;
   const circleBalance = useCircleBalanceQuery().data;
   const payEscrow = usePayWithEscrow(participationId ?? 0);
+  // 시연 서버면 가격의 1/divisor 만 보관하므로 잔액 비교도 그 금액으로 한다
+  const escrowDemo = useEscrowStatusQuery(participationId).data?.demo;
   const live = isWeb3Enabled;
   const liveBalance = circleBalance ? unitsToDisplayNumber(circleBalance.amount) : 0;
   const wallet = live
@@ -82,7 +88,6 @@ function PayBody({ detail, ticketId }: { detail: CoproductionDetail; ticketId?: 
         balanceLabel: connected ? `${liveBalance.toFixed(2)} USDC` : t("지갑 연결 필요"),
       }
     : mockWallet;
-  const gasEmpty = live && circleBalance?.gasAmount === "0";
 
   const payLive = () => {
     if (participationId === undefined || payEscrow.isPending) return;
@@ -100,6 +105,7 @@ function PayBody({ detail, ticketId }: { detail: CoproductionDetail; ticketId?: 
 
   const onPrimary = () => {
     if (live && (!connected || !circleWallet)) return setSheet("connect");
+    if (live && !circleBalance) return useToastStore.getState().show("잔액을 확인하고 있어요");
     if (shortfall > 0) {
       if (live) return useToastStore.getState().show(FAUCET_GUIDE);
       return setSheet("charge");
@@ -126,7 +132,16 @@ function PayBody({ detail, ticketId }: { detail: CoproductionDetail; ticketId?: 
   const boardedTotal = item.myEstimatedTotal;
   const diff = boardedTotal ? boardedTotal - estimate.total : 0;
   const needUsdc = Number(toUsdc(estimate.total));
-  const shortfall = Math.max(0, Math.round((needUsdc - (wallet.balance ?? 0)) * 100) / 100);
+  // 실제 지갑: 체인에 보관할 금액(최소 단위)과 wallets/me/balance 를 bigint 로 비교
+  const liveRequired = requiredUnits(
+    toUsdc(estimate.total),
+    effectiveDivisor(escrowDemo, env.web3DemoAmountDivisor),
+  );
+  const liveCheck = checkBalance({ required: liveRequired, wallet: circleBalance });
+  const gasEmpty = live && liveCheck.gasEmpty;
+  const shortfall = live
+    ? Math.ceil(unitsToDisplayNumber((liveCheck.shortfall ?? 0n).toString()) * 100) / 100
+    : Math.max(0, Math.round((needUsdc - (wallet.balance ?? 0)) * 100) / 100);
   const suggestedCharge = Math.max(CHARGE_MIN, Math.ceil(shortfall));
 
   return (
@@ -203,9 +218,22 @@ function PayBody({ detail, ticketId }: { detail: CoproductionDetail; ticketId?: 
               {t("잔액이 {{n}} USDC 부족해요", { n: shortfall.toFixed(2) })}
             </Text>
             <Text className="mt-1 text-[12px] text-sub">
-              {t("필요한 금액 {{n}} USDC · 카드로 충전한 뒤 바로 결제할 수 있어요", {
-                n: needUsdc.toFixed(2),
-              })}
+              {live
+                ? `${t("필요 {{required}} USDC · 잔액 {{balance}} USDC", {
+                    required: formatUnits(liveRequired.toString()),
+                    balance: formatUnits(circleBalance?.amount ?? "0"),
+                  })}\n${t(FAUCET_GUIDE)}`
+                : t("필요한 금액 {{n}} USDC · 카드로 충전한 뒤 바로 결제할 수 있어요", {
+                    n: needUsdc.toFixed(2),
+                  })}
+            </Text>
+          </View>
+        )}
+        {gasEmpty && (
+          <View className="mt-4 rounded-xl bg-[#FDF3EF] px-4 py-3">
+            <Text className="font-bold text-[13px] text-terra">가스비(테스트 ETH)가 없어요</Text>
+            <Text className="mt-1 text-[12px] text-sub">
+              Base Sepolia 테스트 ETH를 받은 뒤 결제해 주세요
             </Text>
           </View>
         )}
