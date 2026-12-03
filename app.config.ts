@@ -128,6 +128,15 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
       },
     ],
     [
+      // 뱃표 공유 이미지를 사진첩에 저장 (저장만 하고 사진을 읽지 않는다)
+      "expo-media-library",
+      {
+        savePhotosPermission: "뱃표 공유 이미지를 사진첩에 저장하기 위해 사용해요.",
+        isAccessMediaLocationEnabled: false,
+        granularPermissions: ["photo"],
+      },
+    ],
+    [
       "expo-notifications",
       {
         color: "#3F4A7C",

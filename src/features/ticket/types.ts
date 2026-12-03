@@ -28,6 +28,8 @@ export interface TicketMeta {
   // 서버 타임라인의 지금 단계 (없으면 뱃표 상태로 추정)
   currentStep?: TicketStepKey;
   departedLabel?: string;
+  // 출항일 2026.11.12 (뱃표 공유 이미지)
+  departedAt?: string;
   carrier?: string;
   trackingNumber?: string;
   trackingUrl?: string;

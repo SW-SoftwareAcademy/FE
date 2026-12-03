@@ -382,5 +382,18 @@
   "탑승권 NFT": "Boarding pass NFT",
   "내 지갑에 발행됐어요 · #{{id}}": "Issued to your wallet · #{{id}}",
   "블록체인에서 보기": "View on blockchain",
-  "시연: 배송이 도착했어요": "Demo: Package arrived"
+  "시연: 배송이 도착했어요": "Demo: Package arrived",
+  "뱃표 공유": "Share ticket",
+  "이미지 저장": "Save image",
+  "저장하고 있어요": "Saving…",
+  "링크 복사": "Copy link",
+  "탑승 인원": "Passengers",
+  "JOGAKBO · 뱃표": "JOGAKBO · Ticket",
+  "이미지를 저장했어요": "Image saved",
+  "사진 저장 권한이 필요해요": "Photo permission is needed",
+  "사진첩에 저장했어요": "Saved to Photos",
+  "이미지를 저장하지 못했어요": "Couldn't save the image",
+  "탑승권 링크를 복사했어요": "Boarding pass link copied",
+  "뱃표 정보를 복사했어요": "Ticket info copied",
+  "탑승권 보기": "View pass"
 }

@@ -181,11 +181,13 @@ export const toTicketDetail = (source: TicketDetails): Ticket | null => {
   const delivery = source.delivery as TicketDelivery | undefined;
   const steps: Partial<Record<TicketStepKey, string>> = {};
   let currentStep: TicketStepKey | undefined;
+  let departedAt: string | undefined;
   source.timeline?.forEach(({ step, date, current }) => {
     if (!step) return;
     const key = TIMELINE_STEP[step];
     const label = toMonthDay(date);
     if (label) steps[key] = label;
+    if (key === "launched") departedAt = toDotDate(date);
     if (current) currentStep = key;
   });
   const amounts = toAmounts(source.amounts);
@@ -204,6 +206,7 @@ export const toTicketDetail = (source: TicketDetails): Ticket | null => {
     meta: {
       boardedAt: toDotDate(source.boardedAt),
       deadlineLabel: toDeadlineLabel(progress?.paymentDeadline),
+      departedAt,
       steps,
       currentStep,
       carrier: delivery?.carrier ?? undefined,

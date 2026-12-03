@@ -1,5 +1,6 @@
 // 뱃표 상세의 '안전결제' 영역: 체인 기준 상태 · 거래 링크 · 환불받기 / 구매확정 / 문제 신고
 // 기존 뱃표 상세의 안내 상자 · 버튼 · 시트 모양을 그대로 쓴다 (새 디자인 없음)
+import { router } from "expo-router";
 import { useState } from "react";
 import { Linking, Pressable, TextInput, View } from "react-native";
 import type { EscrowStatus } from "@/features/web3/api/escrowApi";
@@ -138,14 +139,28 @@ export default function EscrowSection({
               {t("내 지갑에 발행됐어요 · #{{id}}", { id: `${pass.tokenId.slice(0, 6)}…` })}
             </Text>
           </View>
-          <Pressable
-            onPress={() =>
-              Linking.openURL(`${NFT_EXPLORER}${pass.contractAddress}/${pass.tokenId}`)
-            }
-            hitSlop={6}
-          >
-            <Text className="text-[13px] text-sub underline">블록체인에서 보기</Text>
-          </Pressable>
+          <View className="items-end gap-1.5">
+            {/* 탑승권 그림 = 뱃표 공유의 세로 탑승권 */}
+            <Pressable
+              onPress={() =>
+                router.push({
+                  pathname: "/tickets/share/[ticketId]",
+                  params: { ticketId: String(participationId) },
+                })
+              }
+              hitSlop={6}
+            >
+              <Text className="text-[13px] text-navy underline">탑승권 보기</Text>
+            </Pressable>
+            <Pressable
+              onPress={() =>
+                Linking.openURL(`${NFT_EXPLORER}${pass.contractAddress}/${pass.tokenId}`)
+              }
+              hitSlop={6}
+            >
+              <Text className="text-[13px] text-sub underline">블록체인에서 보기</Text>
+            </Pressable>
+          </View>
         </View>
       )}
       {lastTx && (
