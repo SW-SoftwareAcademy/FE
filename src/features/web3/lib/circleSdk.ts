@@ -1,5 +1,5 @@
 // Circle 사용자 제어형 지갑 SDK 래퍼. 화면은 이 파일을 직접 부르지 않고 훅(useCircleWallet 등)을 거친다.
-import { WalletSdk } from "@circle-fin/w3s-pw-react-native-sdk";
+import { InputType, SecurityQuestion, WalletSdk } from "@circle-fin/w3s-pw-react-native-sdk";
 import { env } from "@/shared/lib/env";
 
 const CIRCLE_ENDPOINT = "https://api.circle.com/v1/w3s/";
@@ -37,13 +37,23 @@ const toCircleError = (error: unknown) => {
 
 let initPromise: Promise<void> | null = null;
 
+// PIN 을 잊었을 때 되찾는 보안 질문 (처음 PIN 설정 때 2개를 골라 답한다). SDK 는 목록을 앱이 넣어 줘야 보인다
+const SECURITY_QUESTIONS = [
+  new SecurityQuestion("처음 키운 반려동물의 이름은?", InputType.text),
+  new SecurityQuestion("가장 좋아하는 음식은?", InputType.text),
+  new SecurityQuestion("초등학교 이름은?", InputType.text),
+  new SecurityQuestion("처음 가 본 해외 도시는?", InputType.text),
+  new SecurityQuestion("가장 좋아하는 작가는?", InputType.text),
+  new SecurityQuestion("기억에 남는 날짜는?", InputType.datePicker),
+];
+
 const ensureInit = () => {
-  initPromise ??= WalletSdk.init({ endpoint: CIRCLE_ENDPOINT, appId: env.circleAppId }).catch(
-    (error: unknown) => {
+  initPromise ??= WalletSdk.init({ endpoint: CIRCLE_ENDPOINT, appId: env.circleAppId })
+    .then(() => WalletSdk.setSecurityQuestions(SECURITY_QUESTIONS))
+    .catch((error: unknown) => {
       initPromise = null;
       throw toCircleError(error);
-    },
-  );
+    });
   return initPromise;
 };
 
