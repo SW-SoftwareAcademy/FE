@@ -5,6 +5,8 @@ import {
   isAxiosError,
 } from "axios";
 import { ApiError, type BaseResponse, toApiError } from "@/shared/api/apiError";
+import { acceptsLangParam } from "@/shared/api/langParam";
+import i18n, { toAppLanguage } from "@/shared/i18n";
 import { env } from "@/shared/lib/env";
 import { tokenStorage } from "@/shared/lib/storage";
 
@@ -45,6 +47,13 @@ export const setSessionExpiredHandler = (handler: () => void) => {
 axiosInstance.interceptors.request.use((config) => {
   const accessToken = tokenStorage.getAccessToken();
   if (accessToken) config.headers.Authorization = `Bearer ${accessToken}`;
+
+  // 작성 글 번역: 정해진 조회 경로에 지금 앱 언어를 붙인다 (화면이 lang 을 직접 넘기면 그대로 둔다)
+  // Orval 쿼리 키는 훅에 넘긴 params 로만 만들어져 여기서 붙인 lang 은 키에 없다.
+  // 그래서 언어가 바뀌면 useAppLanguage 가 쿼리를 무효화해 새 언어로 다시 받는다
+  if (acceptsLangParam(config.method, config.url) && config.params?.lang === undefined) {
+    config.params = { ...config.params, lang: toAppLanguage(i18n.language) ?? "ko" };
+  }
 
   return config;
 });

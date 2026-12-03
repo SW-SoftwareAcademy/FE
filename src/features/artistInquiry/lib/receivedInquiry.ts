@@ -7,6 +7,7 @@ import type {
 import { parseServerDate } from "@/shared/api/serverDate";
 import { tr } from "@/shared/i18n";
 import { formatRelativeTime } from "@/shared/lib/format";
+import { originalOf, translated } from "@/shared/lib/translation";
 
 export type InquiryFilter = "all" | "waiting" | "answered";
 
@@ -54,7 +55,8 @@ export const toReceivedInquiry = (item: ProjectInquiryResponsesArtistItem): Rece
   const at = parseServerDate(item.createdAt);
   return {
     id: String(item.inquiryId ?? ""),
-    projectTitle: item.projectTitle ?? "",
+    // 작가 문의 목록의 translation.fields.title 은 공동제작 제목
+    projectTitle: translated(item.translation, "title", item.projectTitle) ?? "",
     nickname: item.memberNickname ?? "",
     preview: firstLine(item.title),
     timeLabel: at ? formatRelativeTime(at.toISOString()) : "",
@@ -85,8 +87,21 @@ const dayKey = (date: Date) => `${date.getFullYear()}-${date.getMonth()}-${date.
 
 export type InquiryChatEntry =
   | { type: "date"; key: string; label: string }
-  | { type: "question"; key: string; name: string; text: string; time: string; waiting: boolean }
+  | {
+      type: "question";
+      key: string;
+      name: string;
+      text: string;
+      // 기계 번역됐을 때만 있는 원문 (원문 보기)
+      original?: string;
+      time: string;
+      waiting: boolean;
+    }
   | { type: "answer"; key: string; text: string; time: string };
+
+// 상세 위 공동제작 제목 (목록과 같이 translation.fields.title)
+export const inquiryProjectTitle = (detail: ProjectInquiryResponsesArtistDetail) =>
+  translated(detail.translation, "title", detail.projectTitle) ?? "";
 
 // 팬 질문(왼쪽) → 내 답변(오른쪽). 날짜가 바뀌면 구분선
 export const toInquiryChat = (detail: ProjectInquiryResponsesArtistDetail): InquiryChatEntry[] => {
@@ -105,7 +120,8 @@ export const toInquiryChat = (detail: ProjectInquiryResponsesArtistDetail): Inqu
     type: "question",
     key: "question",
     name: detail.member?.nickname ?? "",
-    text: detail.content ?? detail.title ?? "",
+    text: translated(detail.translation, "content", detail.content) ?? detail.title ?? "",
+    original: originalOf(detail.translation, "content", detail.content),
     time: chatTime(askedAt),
     waiting: !answer,
   });

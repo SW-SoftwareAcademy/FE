@@ -15,6 +15,7 @@ import { type ChatEntry, INQUIRY_CONTENT_MAX } from "@/features/support/lib/inqu
 import { getApiErrorMessage } from "@/shared/api/apiError";
 import BackHeader from "@/shared/components/layout/BackHeader";
 import Text from "@/shared/components/ui/Text";
+import TranslatedText from "@/shared/components/ui/TranslatedText";
 import { useT } from "@/shared/i18n";
 import { colors, fonts } from "@/shared/theme/colors";
 
@@ -33,11 +34,14 @@ function SupportAvatar() {
 export function AnswerBubble({
   name,
   text,
+  original,
   time,
   avatar,
 }: {
   name: string;
   text: string;
+  // 작가 답변이 기계 번역됐을 때만 있는 원문 (원문 보기)
+  original?: string;
   time?: string;
   // 기본은 고객센터 아이콘
   avatar?: ReactNode;
@@ -52,7 +56,11 @@ export function AnswerBubble({
             className="rounded-2xl rounded-tl-[4px] bg-card px-3 py-2"
             style={{ maxWidth: BUBBLE_MAX }}
           >
-            <Text className="text-[14px] leading-[20px]">{text}</Text>
+            <TranslatedText
+              className="text-[14px] leading-[20px]"
+              text={text}
+              original={original}
+            />
           </View>
           {time ? <Text className="text-[10px] text-sub">{time}</Text> : null}
         </View>
@@ -73,7 +81,13 @@ function ChatRow({ entry, answerAvatar }: { entry: ChatEntry; answerAvatar?: Rea
   }
   if (entry.type === "answer") {
     return (
-      <AnswerBubble name={entry.name} text={entry.text} time={entry.time} avatar={answerAvatar} />
+      <AnswerBubble
+        name={entry.name}
+        text={entry.text}
+        original={entry.original}
+        time={entry.time}
+        avatar={answerAvatar}
+      />
     );
   }
 

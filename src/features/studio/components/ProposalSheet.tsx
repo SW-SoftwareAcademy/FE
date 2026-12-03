@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { Pressable, View } from "react-native";
 import { GOODS_TYPE_LABEL } from "@/features/artist/constants";
 import { REJECT_REASON_LABEL } from "@/features/studio/constants";
@@ -5,6 +6,7 @@ import type { ReceivedProposal } from "@/features/studio/types";
 import BottomSheet from "@/shared/components/ui/BottomSheet";
 import Button from "@/shared/components/ui/Button";
 import Text from "@/shared/components/ui/Text";
+import { TranslationNote } from "@/shared/components/ui/TranslatedText";
 import { useT } from "@/shared/i18n";
 
 interface ProposalSheetProps {
@@ -22,6 +24,32 @@ function InfoRow({ label, value }: { label: string; value: string }) {
       <Text className="text-[14px] text-sub">{label}</Text>
       <Text className="font-bold text-[14px]">{value}</Text>
     </View>
+  );
+}
+
+// 작품 · 제안 글. 기계 번역됐으면 원문 보기 하나로 둘 다 전환한다
+function ProposalTexts({ proposal }: { proposal: ReceivedProposal }) {
+  const [showingOriginal, setShowingOriginal] = useState(false);
+  const translated = Boolean(proposal.artworkTitleOriginal || proposal.messageOriginal);
+  const pick = (text: string, original?: string) => (showingOriginal && original ? original : text);
+
+  return (
+    <>
+      <View className="mt-4 gap-3 rounded-xl bg-tint px-4 py-4">
+        <InfoRow label="굿즈" value={GOODS_TYPE_LABEL[proposal.goodsType]} />
+        <InfoRow label="작품" value={pick(proposal.artworkTitle, proposal.artworkTitleOriginal)} />
+        <InfoRow label="희망 가격" value={proposal.priceLabel} />
+      </View>
+      <Text className="mt-4 text-[14px] leading-[22px]">
+        {pick(proposal.message, proposal.messageOriginal)}
+      </Text>
+      {translated && (
+        <TranslationNote
+          showingOriginal={showingOriginal}
+          onToggle={() => setShowingOriginal((prev) => !prev)}
+        />
+      )}
+    </>
   );
 }
 
@@ -44,12 +72,7 @@ export default function ProposalSheet({
           <Text className="mt-1 text-[13px] text-sub">
             {proposal.receivedAt} · {proposal.countryLabel}
           </Text>
-          <View className="mt-4 gap-3 rounded-xl bg-tint px-4 py-4">
-            <InfoRow label="굿즈" value={GOODS_TYPE_LABEL[proposal.goodsType]} />
-            <InfoRow label="작품" value={proposal.artworkTitle} />
-            <InfoRow label="희망 가격" value={proposal.priceLabel} />
-          </View>
-          <Text className="mt-4 text-[14px] leading-[22px]">{proposal.message}</Text>
+          <ProposalTexts key={proposal.id} proposal={proposal} />
 
           {proposal.status === "new" && (
             <View className="mt-5 gap-2.5">

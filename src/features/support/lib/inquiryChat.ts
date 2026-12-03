@@ -1,7 +1,8 @@
 // 1:1 문의를 대화 모양(카카오톡처럼)으로 보여 주기 위한 변환. 실시간 채팅은 아니다
-import type { SupportInquiryResponsesDetail } from "@/shared/api/generated/model";
+import type { SupportInquiryResponsesDetail, TranslationBlock } from "@/shared/api/generated/model";
 import { parseServerDate } from "@/shared/api/serverDate";
 import { tr } from "@/shared/i18n";
+import { originalOf, translated } from "@/shared/lib/translation";
 
 export type InquiryCategory = "SHIPPING" | "PAYMENT" | "SETTLEMENT";
 
@@ -28,7 +29,8 @@ export type ChatEntry =
       time: string;
       waiting: boolean;
     }
-  | { type: "answer"; key: string; name: string; text: string; time: string };
+  // original: 작가 답변이 기계 번역됐을 때만 있는 원문
+  | { type: "answer"; key: string; name: string; text: string; original?: string; time: string };
 
 const pad = (value: number) => String(value).padStart(2, "0");
 
@@ -67,6 +69,8 @@ export interface ChatInquiryDetail {
   secret?: boolean;
   createdAt?: string;
   answer?: { content?: string; answeredBy?: string; answeredAt?: string };
+  // 작가 1:1 문의만 온다 (작가 답변 번역 answerContent)
+  translation?: TranslationBlock;
 }
 
 interface ChatEntryOptions<T> {
@@ -116,7 +120,8 @@ export const buildChatEntries = <T extends ChatInquiryDetail>(
         type: "answer",
         key: `answer-${id}`,
         name: options.answerName(detail),
-        text: answer.content ?? "",
+        text: translated(detail.translation, "answerContent", answer.content) ?? "",
+        original: originalOf(detail.translation, "answerContent", answer.content),
         time: chatTime(parseServerDate(answer.answeredAt)),
       });
     }

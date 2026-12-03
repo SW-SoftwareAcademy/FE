@@ -18,6 +18,7 @@ import { resolveFileUrl } from "@/shared/api/fileUrl";
 import { flattenPages, pageInfiniteOptions } from "@/shared/api/pagination";
 import { invalidateApi, STALE_TIME } from "@/shared/api/queryClient";
 import { COUNTRY_LABEL, type CountryCode } from "@/shared/constants/country";
+import { originalOf, translated } from "@/shared/lib/translation";
 
 export const PROPOSAL_BUCKET: Record<ProposalBoxStatus, GetReceivedProposalsBucket> = {
   new: "NEW",
@@ -54,10 +55,12 @@ export const toReceivedProposal = (item: ArtistGoodsProposalItem): ReceivedPropo
     countryLabel: country ? (COUNTRY_LABEL[country] ?? country) : "",
     receivedAt: monthDayLabel(item.createdAt),
     goodsType: toGoodsType(item.goodsType),
-    artworkTitle: item.referenceText ?? "",
+    artworkTitle: translated(item.translation, "referenceText", item.referenceText) ?? "",
+    artworkTitleOriginal: originalOf(item.translation, "referenceText", item.referenceText),
     image: resolveFileUrl(item.thumbnailUrl) ?? "",
     priceLabel: priceRange ? PRICE_RANGE_LABEL[priceRange] : "",
-    message: item.message ?? "",
+    message: translated(item.translation, "message", item.message) ?? "",
+    messageOriginal: originalOf(item.translation, "message", item.message),
     status: toBoxStatus(item.status),
     surveyId: item.surveyId ? String(item.surveyId) : undefined,
   };

@@ -4,6 +4,7 @@ import type { ProjectListItem, SurveyDetail } from "@/shared/api/generated/model
 import { resolveFileUrl } from "@/shared/api/fileUrl";
 import { COUNTRY_LABEL, type CountryCode } from "@/shared/constants/country";
 import { tr } from "@/shared/i18n";
+import { originalOf, translated } from "@/shared/lib/translation";
 
 const STATUS_MAP: Record<NonNullable<SurveyDetail["status"]>, SurveyStatus> = {
   OPEN: "open",
@@ -14,13 +15,19 @@ const STATUS_MAP: Record<NonNullable<SurveyDetail["status"]>, SurveyStatus> = {
 const labelOf = (code?: string) =>
   code && code in COUNTRY_LABEL ? COUNTRY_LABEL[code as CountryCode] : (code ?? "");
 
-const toSpecs = (spec: SurveyDetail["spec"]): SurveySpec[] => {
+// 사양 · 배송 문구는 번역이 있으면 번역문만 보여 준다 (원문 보기 없음)
+const toSpecs = (
+  spec: SurveyDetail["spec"],
+  translation: SurveyDetail["translation"],
+): SurveySpec[] => {
   if (!spec) return [];
+  const description = translated(translation, "specDescription", spec.description);
+  const shipNote = translated(translation, "shipNote", spec.shipNote);
   const countries = (spec.shipCountryCodes ?? []).map((code) => tr(labelOf(code))).join(" · ");
-  const shipping = [countries, spec.shipNote].filter(Boolean).join("\n");
+  const shipping = [countries, shipNote].filter(Boolean).join("\n");
 
   return [
-    { label: "사양", value: spec.description ?? "" },
+    { label: "사양", value: description ?? "" },
     {
       label: "1인 최대",
       value: spec.maxQuantityPerPerson ? tr("{{n}}개", { n: spec.maxQuantityPerPerson }) : "",
@@ -44,7 +51,7 @@ export const toSurvey = (detail: SurveyDetail): Survey => {
     closed: detail.status === "OPEN" && Boolean(detail.closed),
     artistId: String(detail.artist?.artistId ?? ""),
     artistName: detail.artist?.name ?? "",
-    title: detail.title ?? "",
+    title: translated(detail.translation, "title", detail.title) ?? "",
     description: "",
     image,
     cardImage: image,
@@ -60,7 +67,7 @@ export const toSurvey = (detail: SurveyDetail): Survey => {
       quantity: country.quantity ?? 0,
       isMine: country.isMyCountry ?? false,
     })),
-    specs: toSpecs(detail.spec),
+    specs: toSpecs(detail.spec, detail.translation),
     maxPerPerson: detail.spec?.maxQuantityPerPerson || undefined,
     myCountryLabel: myCountry
       ? tr("{{country}} · 현재 내 위치", { country: tr(labelOf(myCountry)) })
@@ -68,7 +75,12 @@ export const toSurvey = (detail: SurveyDetail): Survey => {
     proposerName: detail.sourceProposal?.proposerNickname,
     openedGoal: detail.result?.goalQuantity,
     openedProjectId: detail.result?.projectId ? String(detail.result.projectId) : undefined,
-    artistMessage: detail.result?.artistMessage,
+    artistMessage: translated(detail.translation, "artistMessage", detail.result?.artistMessage),
+    artistMessageOriginal: originalOf(
+      detail.translation,
+      "artistMessage",
+      detail.result?.artistMessage,
+    ),
   };
 };
 
@@ -81,7 +93,7 @@ export const toSurveyFromListItem = (item: ProjectListItem): Survey => {
     status: "open",
     artistId: "",
     artistName: item.artistName ?? "",
-    title: item.title ?? "",
+    title: translated(item.translation, "title", item.title) ?? "",
     description: "",
     image,
     cardImage: image,

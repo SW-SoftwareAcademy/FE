@@ -17,6 +17,7 @@ import type {
   TicketStepKey,
 } from "@/features/ticket/types";
 import { resolveFileUrl } from "@/shared/api/fileUrl";
+import { translated } from "@/shared/lib/translation";
 import type {
   TicketListItem as Item,
   TicketListItemDisplayState as ItemDisplayState,
@@ -107,7 +108,7 @@ const toTicketItem = (
 
   return {
     id: String(project?.projectId ?? ""),
-    title: project?.title ?? "",
+    title: translated(project?.translation, "title", project?.title) ?? "",
     // 목록 요약에는 artistId 가 없고 상세 요약에만 있다
     artistId: String(project && "artistId" in project ? (project.artistId ?? "") : ""),
     artistName: project?.artistName ?? "",

@@ -16,7 +16,7 @@ import {
   useAnswerInquiry,
   useReceivedInquiry,
 } from "@/features/artistInquiry/hooks/useReceivedInquiries";
-import { toInquiryChat } from "@/features/artistInquiry/lib/receivedInquiry";
+import { inquiryProjectTitle, toInquiryChat } from "@/features/artistInquiry/lib/receivedInquiry";
 import { getApiErrorMessage, isApiError } from "@/shared/api/apiError";
 import BackHeader from "@/shared/components/layout/BackHeader";
 import Text from "@/shared/components/ui/Text";
@@ -83,7 +83,7 @@ export default function ArtistInquiryDetail() {
       <>
         <View className="flex-row items-center gap-2 border-b border-line bg-paper px-5 py-3">
           <Text className="flex-1 font-bold text-[14px]" numberOfLines={1}>
-            {detail.projectTitle ?? ""}
+            {inquiryProjectTitle(detail)}
           </Text>
           {detail.secret && (
             <View className="flex-row items-center gap-1">

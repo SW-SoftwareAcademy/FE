@@ -16,6 +16,7 @@ import Avatar from "@/shared/components/ui/Avatar";
 import CenterButton from "@/shared/components/ui/CenterButton";
 import Skeleton from "@/shared/components/ui/Skeleton";
 import Text from "@/shared/components/ui/Text";
+import TranslatedText from "@/shared/components/ui/TranslatedText";
 import { TAB_BAR_HEIGHT } from "@/shared/constants/layout";
 import { formatRelativeTime } from "@/shared/lib/format";
 import { shareMessage } from "@/shared/lib/share";
@@ -141,7 +142,13 @@ export default function ArtistPostDetail() {
                     postId={post.id}
                     liked={post.liked}
                   />
-                  <Text className="mt-4 text-[15px] leading-[23px]">{post.content}</Text>
+                  <View className="mt-4">
+                    <TranslatedText
+                      className="text-[15px] leading-[23px]"
+                      text={post.content}
+                      original={post.contentOriginal}
+                    />
+                  </View>
                   {linked && (
                     <View className="mt-4">
                       <LinkedItemCard item={linked} />

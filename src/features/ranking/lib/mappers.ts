@@ -17,6 +17,7 @@ import type {
 import { COUNTRY_LABEL, type CountryCode } from "@/shared/constants/country";
 import { formatCount } from "@/shared/lib/format";
 import { tr } from "@/shared/i18n";
+import { translated } from "@/shared/lib/translation";
 
 export const RANKING_CRITERIA: Record<ArtistRankingType, GetArtistRankingsCriteria> = {
   followerGrowth: "FOLLOWER_GROWTH",
@@ -53,7 +54,7 @@ const toArtistEntry = (row: ArtistRank, type: ArtistRankingType) => ({
   artist: {
     id: String(row.artist?.artistId ?? ""),
     name: row.artist?.name ?? "",
-    bio: row.artist?.introduction ?? "",
+    bio: translated(row.artist?.translation, "introduction", row.artist?.introduction) ?? "",
     avatar: resolveFileUrl(row.artist?.profileImageUrl) ?? "",
     verified: row.artist?.verified ?? false,
   },
@@ -83,7 +84,7 @@ export const toCoproductionRanking = (data: Projects): CoproductionRankingRespon
     rank: row.rank ?? 0,
     change: toChange(row.changeType, row.changeValue),
     id: String(row.project?.projectId ?? ""),
-    title: row.project?.title ?? "",
+    title: translated(row.project?.translation, "title", row.project?.title) ?? "",
     artistName: row.project?.artistName ?? "",
     image: resolveFileUrl(row.project?.thumbnailUrl) ?? "",
     currentQuantity: row.project?.currentQuantity ?? 0,

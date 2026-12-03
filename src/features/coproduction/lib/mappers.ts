@@ -31,6 +31,7 @@ import { COUNTRY_LABEL, type CountryCode } from "@/shared/constants/country";
 import { formatWon } from "@/shared/lib/currency";
 import { toIsoDate } from "@/shared/lib/deadline";
 import { tr } from "@/shared/i18n";
+import { originalOf, translated } from "@/shared/lib/translation";
 
 type ServerProjectStatus = NonNullable<ProjectListItem["status"]>;
 
@@ -85,7 +86,7 @@ export const toCoproductionSummary = (item: ProjectListItem): CoproductionSummar
   return {
     id: String(item.projectId ?? ""),
     status,
-    title: item.title ?? "",
+    title: translated(item.translation, "title", item.title) ?? "",
     artistId: item.artistId ? String(item.artistId) : "",
     artistName: item.artistName ?? "",
     image: toImage(item.thumbnailUrl),
@@ -168,7 +169,15 @@ export const toCoproductionDetail = (detail: ProjectDetailResponse): Coproductio
   const deadline = status === "paying" ? progress?.paymentDeadline : recruitment.deadline;
   const countries = (detail.shipping?.countries ?? []).map(toShippingCountry);
   const images = (detail.imageUrls ?? []).map(toImage).filter(Boolean);
-  const goods = detail.goodsInfo ?? {};
+  const translation = detail.translation;
+  // 사양 문구는 번역이 있으면 번역문만 보여 준다 (원문 보기 없음)
+  const goodsRaw = detail.goodsInfo ?? {};
+  const goods = {
+    summary: translated(translation, "goodsSummary", goodsRaw.summary),
+    size: translated(translation, "goodsSize", goodsRaw.size),
+    material: translated(translation, "goodsMaterial", goodsRaw.material),
+    composition: translated(translation, "goodsComposition", goodsRaw.composition),
+  };
   const goodsInfo = [
     { label: "크기", value: goods.size },
     { label: "소재", value: goods.material },
@@ -188,7 +197,7 @@ export const toCoproductionDetail = (detail: ProjectDetailResponse): Coproductio
   return {
     id: String(detail.projectId ?? ""),
     status,
-    title: detail.title ?? "",
+    title: translated(translation, "title", detail.title) ?? "",
     artistId: String(artist.artistId ?? ""),
     artistName: artist.name ?? "",
     artistAvatar: resolveFileUrl(artist.profileImageUrl),
@@ -238,7 +247,11 @@ export const toCoproductionDetail = (detail: ProjectDetailResponse): Coproductio
     shipStartDate: formatFullDate(schedule.expectedShippingDate) || "미정",
     goodsSummary: goods.summary ?? goods.size ?? "",
     goodsInfo,
-    kStory: { title: "이 굿즈에 담긴 한국 이야기", body: detail.kStory ?? "" },
+    kStory: {
+      title: "이 굿즈에 담긴 한국 이야기",
+      body: translated(translation, "kStory", detail.kStory) ?? "",
+      bodyOriginal: originalOf(translation, "kStory", detail.kStory),
+    },
     likeCount: detail.likeCount ?? 0,
     liked: detail.liked ?? false,
     shareCount: detail.shareCount ?? undefined,
@@ -261,20 +274,23 @@ export const toCoproductionDetail = (detail: ProjectDetailResponse): Coproductio
 
 export const toInquiry = (item: ProjectInquiryItem, artistName: string): Inquiry => {
   const answer = item.answer as InquiryAnswer | undefined;
+  const translation = item.translation;
 
   return {
     id: String(item.inquiryId ?? ""),
     answered: item.status === "ANSWERED",
     // 비밀 문의도 작성자 본인에게는 본문이 온다
     secret: Boolean(item.secret) && !item.content,
-    question: item.content ?? "",
+    question: translated(translation, "content", item.content) ?? "",
+    questionOriginal: originalOf(translation, "content", item.content),
     author: item.writerNickname ?? "",
     createdAt: formatMonthDay(item.createdAt),
     answer: answer?.content
       ? {
           author: tr("{{name}} 작가", { name: answer.artistName || artistName }),
           createdAt: formatMonthDay(answer.answeredAt),
-          text: answer.content,
+          text: translated(translation, "answerContent", answer.content),
+          textOriginal: originalOf(translation, "answerContent", answer.content),
         }
       : undefined,
   };

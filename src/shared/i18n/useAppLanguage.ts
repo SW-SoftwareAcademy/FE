@@ -1,5 +1,5 @@
 import { useEffect } from "react";
-import { useGetMe } from "@/shared/api/generated/member/member";
+import { getGetMeQueryKey, useGetMe } from "@/shared/api/generated/member/member";
 import { queryClient, STALE_TIME } from "@/shared/api/queryClient";
 import i18n, { deviceLanguage, pickLanguage, setAppLanguage } from "@/shared/i18n";
 import { useSessionStore } from "@/shared/stores/sessionStore";
@@ -23,9 +23,11 @@ export default function useAppLanguage() {
   useEffect(() => {
     if (i18n.language === language) return;
     void setAppLanguage(language).then(() => {
-      // 회원 목록 · 상세 문구는 서버가 저장 언어로 주므로 다시 받는다 (내 정보는 이미 최신)
+      // 작성 글 번역(?lang=)은 쿼리 키에 없어 언어가 바뀌면 전부 다시 받는다 (내 정보는 이미 최신)
+      // 내 굿즈 제안 · 수요조사 응답(/members/me/...)도 번역이 바뀌므로 내 정보 키 하나만 뺀다
+      const meKey = getGetMeQueryKey()[0];
       void queryClient.invalidateQueries({
-        predicate: (query) => !JSON.stringify(query.queryKey).includes("/api/v1/members/me"),
+        predicate: (query) => !(query.queryKey.length === 1 && query.queryKey[0] === meKey),
       });
     });
   }, [language]);

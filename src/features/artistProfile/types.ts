@@ -10,6 +10,8 @@ export interface ArtistPost {
   createdAt: string;
   images: ImageAsset[];
   content: string;
+  // 기계 번역됐을 때만 있는 원문 (원문 보기)
+  contentOriginal?: string;
   likeCount: number;
   commentCount: number;
   // 로그인한 팬의 좋아요 여부 (서버 응답)
@@ -51,6 +53,8 @@ export interface ArtistReview {
   reviewCount: number;
   scores: { label: string; value: string }[];
   content: string;
+  // 기계 번역됐을 때만 있는 원문 (원문 보기)
+  contentOriginal?: string;
   goodsTitle: string;
   goodsImage: ImageAsset;
   createdAt: string;
@@ -66,10 +70,13 @@ export interface ReviewSummary {
   scores: ReviewScore[];
 }
 
+// *Original: 기계 번역됐을 때만 있는 원문 (원문 보기). 캐릭터 이름은 번역하지 않는다
 export interface ArtistAbout {
   introduction: string;
+  introductionOriginal?: string;
   worldview: string;
-  keywords: { title: string; description: string }[];
+  worldviewOriginal?: string;
+  keywords: { title: string; description: string; descriptionOriginal?: string }[];
 }
 
 export interface ArtistProfileResponse {

@@ -46,6 +46,7 @@ import Avatar from "@/shared/components/ui/Avatar";
 import ConfirmDialog from "@/shared/components/ui/ConfirmDialog";
 import Skeleton from "@/shared/components/ui/Skeleton";
 import Text from "@/shared/components/ui/Text";
+import TranslatedText from "@/shared/components/ui/TranslatedText";
 import { COUNTRY_LABEL, type CountryCode } from "@/shared/constants/country";
 import { useSessionStore } from "@/shared/stores/sessionStore";
 import { useToastStore } from "@/shared/stores/toastStore";
@@ -372,7 +373,13 @@ export function DetailBody({
         {tab === "story" && (
           <View className="px-5 pt-6">
             <Text className="font-bold text-[16px]">{item.kStory.title}</Text>
-            <Text className="mt-2 text-[14px] leading-[21px]">{item.kStory.body}</Text>
+            <View className="mt-2">
+              <TranslatedText
+                className="text-[14px] leading-[21px]"
+                text={item.kStory.body}
+                original={item.kStory.bodyOriginal}
+              />
+            </View>
           </View>
         )}
         {tab === "reviews" &&
