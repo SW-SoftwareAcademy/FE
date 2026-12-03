@@ -18,6 +18,17 @@ const formatDate = (iso: string | null) => {
     : "-";
 };
 
+const formatDateTime = (iso: string) => {
+  const date = parseServerDate(iso);
+  return date
+    ? tr("{{month}}월 {{day}}일 {{hour}}시", {
+        month: date.getMonth() + 1,
+        day: date.getDate(),
+        hour: date.getHours(),
+      })
+    : "-";
+};
+
 // serverShipDeadline: 앱 서버 결제 조회의 발송 기한 (있으면 우선)
 export const describeEscrow = (
   status: EscrowStatus,
@@ -36,11 +47,21 @@ export const describeEscrow = (
         }),
       ];
     case "SHIPPED":
-      return ["집화가 확인됐어요", "받고 나서 구매확정해 주세요 · 문제가 있으면 신고할 수 있어요"];
+      // 도착이 기록되면 5일 뒤 자동 구매확정 (그 안에만 신고 가능)
+      return status.autoConfirmAt
+        ? [
+            "배송이 도착했어요",
+            tr("{{date}}에 자동으로 구매확정돼요 · 문제가 있으면 그 전에 신고해 주세요", {
+              date: formatDateTime(status.autoConfirmAt),
+            }),
+          ]
+        : ["집화가 확인됐어요", "받고 나서 구매확정해 주세요 · 문제가 있으면 신고할 수 있어요"];
     case "DISPUTED":
       return ["신고를 살펴보고 있어요", "확인이 끝날 때까지 작가 정산이 멈춰 있어요"];
     case "RELEASED":
-      return ["구매확정했어요", tr("{{amount}}가 작가에게 정산됐어요", { amount })];
+      return status.transactions.some((tx) => tx.kind === "AUTO_CONFIRM")
+        ? ["자동으로 구매확정됐어요", tr("{{amount}}가 작가에게 정산됐어요", { amount })]
+        : ["구매확정했어요", tr("{{amount}}가 작가에게 정산됐어요", { amount })];
     case "REFUNDED":
       return ["환불됐어요", tr("{{amount}}가 내 지갑으로 돌아왔어요", { amount })];
     default:

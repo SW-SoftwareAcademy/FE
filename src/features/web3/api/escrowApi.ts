@@ -8,7 +8,16 @@ export type EscrowNextAction = "PAY" | "CLAIM_REFUND" | "CONFIRM_RECEIPT" | "DIS
 export type EscrowPendingKind = "DEPOSIT" | "CLAIM_REFUND" | "CONFIRM_RECEIPT" | "DISPUTE";
 
 export interface EscrowTransaction {
-  kind: "CREATE" | "DEPOSIT" | "SHIP" | "RELEASE" | "REFUND" | "DISPUTE" | "RESOLVE";
+  kind:
+    | "CREATE"
+    | "DEPOSIT"
+    | "SHIP"
+    | "DELIVER"
+    | "AUTO_CONFIRM"
+    | "RELEASE"
+    | "REFUND"
+    | "DISPUTE"
+    | "RESOLVE";
   txHash: string;
   blockNumber: number;
   confirmedAt: string;
@@ -19,6 +28,11 @@ export interface EscrowStatus {
   state: EscrowState;
   amount: string | null;
   shipDeadline: string | null;
+  // 배송 도착 기록 시각 · 그 뒤 5일이 지나면 자동 구매확정되는 시각 (도착 전이면 null)
+  deliveredAt?: string | null;
+  autoConfirmAt?: string | null;
+  // 예치와 같은 거래에서 발행된 탑승권 NFT (예치 전이면 null)
+  boardingPass?: BoardingPass | null;
   pending: { kind: EscrowPendingKind; challengeId: string; txHash: string | null } | null;
   transactions: EscrowTransaction[];
   nextActions: EscrowNextAction[];
@@ -26,12 +40,19 @@ export interface EscrowStatus {
   demo?: EscrowDemo | null;
 }
 
+// 탑승권 NFT (ERC-721 · 양도 불가). tokenId 는 10진수 문자열
+export interface BoardingPass {
+  contractAddress: string;
+  tokenId: string;
+  tokenUri: string | null;
+}
+
 export interface EscrowDemo {
   amountDivisor: number;
   selfServe: boolean;
 }
 
-export type DemoOperation = "ship" | "resolve";
+export type DemoOperation = "ship" | "deliver" | "resolve";
 
 export interface PaymentRequest {
   orderId: string;
@@ -45,6 +66,12 @@ export interface PaymentRequest {
 export interface DisputePhoto {
   uri: string;
 }
+
+const DEMO_PATH: Record<DemoOperation, string> = {
+  ship: "demo-shipment",
+  deliver: "demo-delivery",
+  resolve: "demo-resolution",
+};
 
 const orderPath = (participationId: number) => `/api/v1/web3/orders/${participationId}`;
 
@@ -88,7 +115,7 @@ export const escrowApi = {
   // 시연 전용: 운영 쪽 단계(작가 발송 · 분쟁 환불 결정)를 시연 서버 운영 지갑이 기록한다
   demoOperate: (participationId: number, operation: DemoOperation) =>
     web3Request<{ txHash: string }>({
-      url: `${orderPath(participationId)}/${operation === "ship" ? "demo-shipment" : "demo-resolution"}`,
+      url: `${orderPath(participationId)}/${DEMO_PATH[operation]}`,
       method: "POST",
       headers: { "Idempotency-Key": idempotencyKey() },
     }),

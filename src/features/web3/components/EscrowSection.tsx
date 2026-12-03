@@ -21,6 +21,7 @@ import { useT } from "@/shared/i18n";
 import { useToastStore } from "@/shared/stores/toastStore";
 
 const EXPLORER = "https://sepolia.basescan.org/tx/";
+const NFT_EXPLORER = "https://sepolia.basescan.org/nft/";
 const MAX_PHOTOS = 5;
 const MAX_DESCRIPTION = 1000;
 
@@ -79,6 +80,7 @@ export default function EscrowSection({
   // 앱 서버 결제 조회의 발송 기한 (있으면 체인 서버 값보다 우선)
   shipDeadline?: string;
 }) {
+  const t = useT();
   const { data: status } = useEscrowStatusQuery(participationId);
   const action = useEscrowAction(participationId);
   const dispute = useOpenDispute(participationId);
@@ -95,7 +97,11 @@ export default function EscrowSection({
     status.demo?.selfServe &&
     status.state === "FUNDED" &&
     !status.nextActions.includes("CLAIM_REFUND");
+  // 시연 서버에서만: 집화 뒤 도착 기록 → 5일 자동 구매확정 안내까지 볼 수 있게
+  const demoDeliver = status.demo?.selfServe && status.state === "SHIPPED" && !status.autoConfirmAt;
   const demoResolve = status.demo?.selfServe && status.state === "DISPUTED";
+  const demoOp = demoShip ? "ship" : demoDeliver ? "deliver" : "resolve";
+  const pass = status.boardingPass;
   const divisor = status.demo?.amountDivisor ?? 1;
   const lastTx = status.transactions.at(-1);
   const can = (next: EscrowStatus["nextActions"][number]) =>
@@ -124,6 +130,24 @@ export default function EscrowSection({
           {divisor > 1 ? ` · 시연은 가격의 1/${divisor}` : ""}
         </Text>
       </View>
+      {pass && (
+        <View className="mt-3 flex-row items-center justify-between rounded-xl border border-line bg-card px-4 py-3">
+          <View className="flex-1 pr-3">
+            <Text className="font-bold text-[14px]">탑승권 NFT</Text>
+            <Text className="mt-1 text-[12px] text-sub" numberOfLines={1}>
+              {t("내 지갑에 발행됐어요 · #{{id}}", { id: `${pass.tokenId.slice(0, 6)}…` })}
+            </Text>
+          </View>
+          <Pressable
+            onPress={() =>
+              Linking.openURL(`${NFT_EXPLORER}${pass.contractAddress}/${pass.tokenId}`)
+            }
+            hitSlop={6}
+          >
+            <Text className="text-[13px] text-sub underline">블록체인에서 보기</Text>
+          </Pressable>
+        </View>
+      )}
       {lastTx && (
         <Pressable
           onPress={() => Linking.openURL(`${EXPLORER}${lastTx.txHash}`)}
@@ -151,7 +175,7 @@ export default function EscrowSection({
           )}
         </View>
       )}
-      {(demoShip || demoResolve) && (
+      {(demoShip || demoDeliver || demoResolve) && (
         <View className="mt-3">
           <Button
             label={
@@ -159,12 +183,14 @@ export default function EscrowSection({
                 ? "블록체인에 기록하고 있어요"
                 : demoShip
                   ? "시연: 작가가 발송했어요"
-                  : "시연: 운영자가 환불로 결정"
+                  : demoDeliver
+                    ? "시연: 배송이 도착했어요"
+                    : "시연: 운영자가 환불로 결정"
             }
             variant="outline"
             disabled={busy}
             onPress={() =>
-              demo.mutate(demoShip ? "ship" : "resolve", {
+              demo.mutate(demoOp, {
                 onSuccess: () =>
                   useToastStore.getState().show("기록했어요 · 블록체인에서 확인되면 반영돼요"),
                 onError,
