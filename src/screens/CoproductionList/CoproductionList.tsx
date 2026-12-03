@@ -1,5 +1,5 @@
 import { router } from "expo-router";
-import { useMemo, useState } from "react";
+import { useState } from "react";
 import { ScrollView, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import CoproductionGridSkeleton from "@/features/coproduction/components/CoproductionCardSkeleton";
@@ -8,13 +8,14 @@ import NaruterGrid from "@/features/coproduction/components/NaruterGrid";
 import PopularShipsRow from "@/features/coproduction/components/PopularShipsRow";
 import useNaruterSectionsQuery from "@/features/coproduction/hooks/useNaruterSectionsQuery";
 import useShipListQuery from "@/features/coproduction/hooks/useShipListQuery";
-import { matchesKeyword } from "@/features/coproduction/lib/naruterSections";
+import { KEYWORD_MAX_LENGTH, toSearchKeyword } from "@/features/coproduction/lib/naruterSections";
 import { useUnreadNotificationCount } from "@/features/notification/store/notificationListStore";
 import MainHeader from "@/shared/components/layout/MainHeader";
 import EmptyState from "@/shared/components/ui/EmptyState";
 import QueryErrorView from "@/shared/components/ui/QueryErrorView";
 import SearchInput from "@/shared/components/ui/SearchInput";
 import { TAB_BAR_HEIGHT } from "@/shared/constants/layout";
+import useDebouncedValue from "@/shared/hooks/useDebouncedValue";
 
 const emptyMagpieBoat = require("@/assets/images/made/list/empty-magpie-boat.webp");
 
@@ -23,18 +24,23 @@ const emptyMagpieBoat = require("@/assets/images/made/list/empty-magpie-boat.web
 export default function CoproductionList() {
   const [keyword, setKeyword] = useState("");
   const searching = keyword.trim().length > 0;
+  // 검색어는 잠깐 멈췄을 때만 서버(제목 · 작가명)로 보낸다
+  const serverKeyword = useDebouncedValue(toSearchKeyword(keyword));
   const unreadCount = useUnreadNotificationCount();
   const { banners, popular } = useNaruterSectionsQuery(!searching);
-  // 검색할 때만 전체 목록을 끝까지 불러와 제목 · 작가로 거른다 (목록 API 에 검색이 없다)
-  const { data, error, isPending, isError, refetch, hasNextPage } = useShipListQuery("ALL", {
-    enabled: searching,
-    loadAll: true,
+  const {
+    data: results = [],
+    error,
+    isPending,
+    isError,
+    refetch,
+    hasNextPage,
+    isFetchingNextPage,
+    fetchNextPage,
+  } = useShipListQuery("ALL", {
+    enabled: searching && serverKeyword !== undefined,
+    keyword: serverKeyword,
   });
-  const results = useMemo(
-    () => (data ?? []).filter((item) => matchesKeyword(item, keyword)),
-    [data, keyword],
-  );
-
   return (
     <SafeAreaView edges={["top"]} className="flex-1 bg-paper">
       <MainHeader
@@ -48,6 +54,7 @@ export default function CoproductionList() {
           onChangeText={setKeyword}
           placeholder="굿즈 이름이나 작가로 찾기"
           active={searching}
+          maxLength={KEYWORD_MAX_LENGTH}
         />
       </View>
       <View className="flex-1">
@@ -82,7 +89,13 @@ export default function CoproductionList() {
           </View>
         ) : (
           <View className="flex-1 pt-4">
-            <NaruterGrid items={results} bottomInset={TAB_BAR_HEIGHT} />
+            <NaruterGrid
+              items={results}
+              bottomInset={TAB_BAR_HEIGHT}
+              onEndReached={() => {
+                if (hasNextPage && !isFetchingNextPage) fetchNextPage();
+              }}
+            />
           </View>
         )}
       </View>

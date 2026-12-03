@@ -2,31 +2,18 @@
 import { amountProgress } from "@/features/coproduction/lib/status";
 import type { CoproductionSummary, NaruterItem } from "@/features/coproduction/types";
 
-const numericId = (id: string) => Number(id) || 0;
-
 const isOpenCoproduction = (item: CoproductionSummary) =>
   item.status === "recruiting" && !item.closed;
 
-// 맨 위 배너: 가장 최근에 올린 수요조사 · 공동제작 (지금 열려 있는 것만).
-// 목록 응답에 올린 시각이 없어 id 가 클수록 최근으로 본다 → 공동제작 · 수요조사를 번갈아 섞는다
-export const latestBanners = (items: NaruterItem[], limit = 5): NaruterItem[] => {
-  const coproductions = items
-    .filter((item) => item.kind === "coproduction" && isOpenCoproduction(item.data))
-    .sort((a, b) => numericId(b.data.id) - numericId(a.data.id));
-  const surveys = items
-    .filter((item) => item.kind === "survey" && item.data.status === "open")
-    .sort((a, b) => numericId(b.data.id) - numericId(a.data.id));
+const isOpenSurvey = (item: NaruterItem) =>
+  item.kind === "survey" && item.data.status === "open" && !item.data.closed;
 
-  const picked: NaruterItem[] = [];
-  for (let index = 0; picked.length < limit; index++) {
-    const project = coproductions[index];
-    const survey = surveys[index];
-    if (!project && !survey) break;
-    if (project) picked.push(project);
-    if (survey && picked.length < limit) picked.push(survey);
-  }
-  return picked;
-};
+// 맨 위 배너: 가장 최근에 올린 수요조사 · 공동제작 (지금 열려 있는 것만).
+// 서버 최신순(LATEST · createdAt 내림차순) 목록을 받아 순서는 그대로 두고 열린 것만 고른다
+export const latestBanners = (items: NaruterItem[], limit = 5): NaruterItem[] =>
+  items
+    .filter((item) => (item.kind === "survey" ? isOpenSurvey(item) : isOpenCoproduction(item.data)))
+    .slice(0, limit);
 
 // '전체 배' 화면: 마감이 끝난 배는 빼고 (모집 중 · 결제 진행 중 공동제작, 진행 중 수요조사만)
 const isOngoing = (item: NaruterItem) =>
@@ -65,11 +52,11 @@ export const popularPicks = (items: NaruterItem[], limit = 8): CoproductionSumma
     .sort((a, b) => amountProgress(b).rate - amountProgress(a).rate)
     .slice(0, limit);
 
-// 검색: 제목 · 작가 이름에 검색어가 들어 있는 배 (대소문자 · 앞뒤 공백 무시)
-export const matchesKeyword = (item: NaruterItem, keyword: string) => {
-  const query = keyword.trim().toLowerCase();
-  if (!query) return true;
-  return [item.data.title, item.data.artistName].some((text) =>
-    text?.toLowerCase().includes(query),
-  );
+// 검색어 최대 길이 (서버 keyword 100자 이하)
+export const KEYWORD_MAX_LENGTH = 100;
+
+// 서버 검색어: 앞뒤 공백을 빼고 100자까지. 비어 있으면 보내지 않는다
+export const toSearchKeyword = (keyword: string): string | undefined => {
+  const trimmed = keyword.trim().slice(0, KEYWORD_MAX_LENGTH).trim();
+  return trimmed || undefined;
 };

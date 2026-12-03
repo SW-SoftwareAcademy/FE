@@ -10,6 +10,7 @@ interface SearchInputProps {
   onSubmit?: () => void;
   placeholder?: string;
   active?: boolean;
+  maxLength?: number;
   className?: string;
 }
 
@@ -19,6 +20,7 @@ export default function SearchInput({
   onSubmit,
   placeholder = "작가 이름이나 작품으로 찾기",
   active = false,
+  maxLength,
   className = "",
 }: SearchInputProps) {
   const t = useT();
@@ -36,6 +38,7 @@ export default function SearchInput({
         placeholder={t(placeholder)}
         placeholderTextColor={colors.sub}
         returnKeyType="search"
+        maxLength={maxLength}
         className="flex-1 text-[15px] text-ink"
         style={{ fontFamily: fonts.regular, paddingVertical: 0 }}
       />
