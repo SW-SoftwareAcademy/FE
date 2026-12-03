@@ -30,6 +30,10 @@ import {
   validateShipDraft,
 } from "@/features/shipRegister/lib/shipForm";
 import useRegisterShip from "@/features/shipRegister/hooks/useRegisterShip";
+import {
+  minShippingDateKey,
+  registerPaymentDueKey,
+} from "@/features/shipRegister/lib/shippingDate";
 import { useShipPreviewStore } from "@/features/shipRegister/store/shipRegisterStore";
 import type {
   ArrivalCountry,
@@ -111,7 +115,7 @@ function ShipNewForm({ survey, plan }: { survey?: ArtistSurvey; plan?: GuideAnal
   const [draft, setDraft] = useState<ShipDraft>(initial);
   const [showErrors, setShowErrors] = useState(false);
   const [lang, setLang] = useState<IntroLang>("ja");
-  const [dateOpen, setDateOpen] = useState(false);
+  const [dateOpen, setDateOpen] = useState<"deadline" | "shipping" | null>(null);
   const [guideOpen, setGuideOpen] = useState(false);
   const [guideLoading, setGuideLoading] = useState(false);
   const [confirmOpen, setConfirmOpen] = useState(false);
@@ -120,6 +124,8 @@ function ShipNewForm({ survey, plan }: { survey?: ArtistSurvey; plan?: GuideAnal
   const [sectionY, setSectionY] = useState<Partial<Record<ShipDraftErrorKey, number>>>({});
 
   const errors = showErrors ? validateShipDraft(draft) : {};
+  // 결제 마감 날짜 (모집 마감일을 아직 안 골랐으면 내일 마감 기준)
+  const paymentDueKey = registerPaymentDueKey(draft.deadline ?? tomorrowKey());
   const dirty = isShipDraftDirty(draft, initial);
   const sourceKind = draft.source?.kind;
   const badgeText = sourceKind === "survey" ? "수요조사에서 가져옴" : "비책에서 가져옴";
@@ -165,7 +171,9 @@ function ShipNewForm({ survey, plan }: { survey?: ArtistSurvey; plan?: GuideAnal
   };
 
   const onConfirm = async () => {
-    if (!draft.goodsType || !draft.deadline || registerShip.isPending) return;
+    if (!draft.goodsType || !draft.deadline || !draft.shippingDate || registerShip.isPending) {
+      return;
+    }
     try {
       const created = await registerShip.mutateAsync(draft);
       setConfirmOpen(false);
@@ -313,13 +321,37 @@ function ShipNewForm({ survey, plan }: { survey?: ArtistSurvey; plan?: GuideAnal
 
         <FormSection title="모집 마감일" error={errors.deadline} onLayout={trackY("deadline")}>
           <Pressable
-            onPress={() => setDateOpen(true)}
+            onPress={() => setDateOpen("deadline")}
             className={`h-12 flex-row items-center justify-between rounded-xl border bg-card px-4 ${errors.deadline ? "border-terra" : "border-line"}`}
             accessibilityRole="button"
             accessibilityLabel={t("모집 마감일 고르기")}
           >
             <Text className={`text-[15px] ${draft.deadline ? "text-ink" : "text-sub"}`}>
               {draft.deadline ? formatDateKey(draft.deadline) : "날짜를 골라 주세요"}
+            </Text>
+            <CalendarDays size={22} color={colors.sub} />
+          </Pressable>
+        </FormSection>
+
+        <FormSection
+          title="예상 발송일"
+          error={errors.shippingDate}
+          hint={t(
+            "결제 마감({{date}}) 다음 날부터 고를 수 있어요 · USDC 안전결제의 발송 기한이 돼요",
+            {
+              date: monthDayLabel(paymentDueKey),
+            },
+          )}
+          onLayout={trackY("shippingDate")}
+        >
+          <Pressable
+            onPress={() => setDateOpen("shipping")}
+            className={`h-12 flex-row items-center justify-between rounded-xl border bg-card px-4 ${errors.shippingDate ? "border-terra" : "border-line"}`}
+            accessibilityRole="button"
+            accessibilityLabel={t("예상 발송일 고르기")}
+          >
+            <Text className={`text-[15px] ${draft.shippingDate ? "text-ink" : "text-sub"}`}>
+              {draft.shippingDate ? formatDateKey(draft.shippingDate) : "날짜를 골라 주세요"}
             </Text>
             <CalendarDays size={22} color={colors.sub} />
           </Pressable>
@@ -430,15 +462,15 @@ function ShipNewForm({ survey, plan }: { survey?: ArtistSurvey; plan?: GuideAnal
       </View>
 
       <DatePickerSheet
-        key={dateOpen ? "open" : "closed"}
-        visible={dateOpen}
-        title="모집 마감일"
-        value={draft.deadline}
-        minDate={tomorrowKey()}
-        onClose={() => setDateOpen(false)}
-        onSelect={(deadline) => {
-          update({ deadline });
-          setDateOpen(false);
+        key={dateOpen ?? "closed"}
+        visible={dateOpen !== null}
+        title={dateOpen === "shipping" ? "예상 발송일" : "모집 마감일"}
+        value={dateOpen === "shipping" ? draft.shippingDate : draft.deadline}
+        minDate={dateOpen === "shipping" ? minShippingDateKey(paymentDueKey) : tomorrowKey()}
+        onClose={() => setDateOpen(null)}
+        onSelect={(date) => {
+          update(dateOpen === "shipping" ? { shippingDate: date } : { deadline: date });
+          setDateOpen(null);
         }}
       />
       <GuidePlanSheet
@@ -467,6 +499,10 @@ function ShipNewForm({ survey, plan }: { survey?: ArtistSurvey; plan?: GuideAnal
             value={draft.countries.map((code) => t(COUNTRY_LABEL[code])).join(" · ")}
           />
           <SummaryRow label="마감" value={draft.deadline ? monthDayLabel(draft.deadline) : ""} />
+          <SummaryRow
+            label="예상 발송"
+            value={draft.shippingDate ? monthDayLabel(draft.shippingDate) : ""}
+          />
         </View>
         <Text className="mt-3 text-[12px] text-sub">
           등록 후에는 단가와 목표 금액을 바꿀 수 없어요

@@ -370,5 +370,9 @@
   "필요 {{required}} USDC · 잔액 {{balance}} USDC": "Need {{required}} USDC · Balance {{balance}} USDC",
   "가스비(테스트 ETH)가 없어요": "No gas fee (test ETH)",
   "Base Sepolia 테스트 ETH를 받은 뒤 결제해 주세요": "Get Base Sepolia test ETH, then pay",
-  "잔액을 확인하고 있어요": "Checking your balance"
+  "잔액을 확인하고 있어요": "Checking your balance",
+  "작가가 발송일을 정하면 안전결제를 할 수 있어요": "Safe payment opens once the artist sets a ship date",
+  "발송 기한이 있어야 안전결제로 보관하고 기한이 지나면 환불받을 수 있어요": "Safe payment needs a shipping deadline so you can get a refund if it passes",
+  "작가 발송 기한": "Artist shipping deadline",
+  "{{date}}까지": "By {{date}}"
 }

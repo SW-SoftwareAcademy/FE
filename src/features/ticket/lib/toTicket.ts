@@ -7,9 +7,11 @@ import {
   toMonthDay,
   toRemainingLabel,
 } from "@/features/ticket/lib/ticketDate";
+import { monthDayLabel } from "@/features/artistMode/lib/serverMap";
 import type {
   Ticket,
   TicketAmounts,
+  TicketEscrowTerms,
   TicketItem,
   TicketStatus,
   TicketStepKey,
@@ -24,6 +26,7 @@ import type {
   TicketListProjectSummary,
   TicketDetails,
   TicketDetailsTimelineStepStep as TimelineStepStep,
+  TicketPaymentDetails,
 } from "@/shared/api/generated/model";
 
 // 목록 · 상세가 같은 모양의 프로젝트 요약 · 금액을 쓴다 (스키마 이름만 다름)
@@ -218,6 +221,18 @@ export const toTicketDetail = (source: TicketDetails): Ticket | null => {
           paidAt: source.payment.paidAt,
         }
       : undefined,
+  };
+};
+
+// 결제 조회 → 안전결제 조건. 키가 없으면(연동 전) 막지 않고, null 이면 발송 기한이 없다고 본다 (카드 결제 제외)
+export const toEscrowTerms = (details?: TicketPaymentDetails): TicketEscrowTerms => {
+  const shipDeadline = details?.shipDeadline || undefined;
+  return {
+    artistWalletAddress: details?.artistWalletAddress?.trim() || undefined,
+    shipDeadline,
+    shipDeadlineLabel: monthDayLabel(shipDeadline) || undefined,
+    shipDeadlineMissing:
+      details !== undefined && details.shipDeadline === null && details.method?.type !== "CARD",
   };
 };
 

@@ -13,6 +13,7 @@ import type {
 import type { StudioProjectResponseParticipant as Participant } from "@/shared/api/generated/model/studioProjectResponseParticipant";
 import type { StudioProjectCountry } from "@/shared/api/generated/model/studioProjectCountry";
 import type { StudioProjectDetail } from "@/shared/api/generated/model/studioProjectDetail";
+import { registerPaymentDueKey } from "@/features/shipRegister/lib/shippingDate";
 import { resolveFileUrl } from "@/shared/api/fileUrl";
 import { parseServerDate } from "@/shared/api/serverDate";
 import { COUNTRY_LABEL } from "@/shared/constants/country";
@@ -53,6 +54,10 @@ const feeLabel = (country: StudioProjectCountry) => {
 export const toManagedShip = (detail: StudioProjectDetail): ManagedShip => {
   const status = toStatus(detail);
   const paymentDeadline = parseServerDate(detail.paymentDeadline);
+  const deadline = dateKeyOf(detail.fundingEndAt);
+  // 결제 마감이 아직 없으면(모집 중) 모집 마감 + 48시간으로 본다
+  const paymentDueKey =
+    dateKeyOf(detail.paymentDeadline) || (deadline ? registerPaymentDueKey(deadline) : undefined);
 
   const countries = (detail.countries ?? []).flatMap((country): ShipCountry[] => {
     const code = toArrivalCountry(country.countryCode);
@@ -103,7 +108,7 @@ export const toManagedShip = (detail: StudioProjectDetail): ManagedShip => {
     paidPeople: detail.paidCount ?? 0,
     paidQuantity: detail.paidQuantity ?? 0,
     pendingPeople: detail.pendingCount ?? 0,
-    deadline: dateKeyOf(detail.fundingEndAt),
+    deadline,
     paymentDueLabel: paymentDeadline ? remainingLabel(detail.paymentDeadline) : undefined,
     // 결제 기한 연장 · 결제 완료 처리는 마감 뒤에만 열린다
     paymentExpired:
@@ -114,6 +119,9 @@ export const toManagedShip = (detail: StudioProjectDetail): ManagedShip => {
     failedConfirmed: detail.status === "FAILED" || detail.status === "TAKEN_DOWN",
     launchDate: monthDayLabel(detail.departedAt) || undefined,
     expectedShipDate: monthDayLabel(detail.expectedShippingDate) || undefined,
+    expectedShipKey: dateKeyOf(detail.expectedShippingDate) || undefined,
+    paymentDueKey,
+    canEditShipDate: detail.status === "RECRUITING" || detail.status === "PAYMENT",
     productionStartedAt: monthDayLabel(detail.production?.startedAt) || undefined,
     sampleDoneAt: monthDayLabel(detail.production?.sampleCompletedAt) || undefined,
     canShip: detail.production?.canShip ?? false,

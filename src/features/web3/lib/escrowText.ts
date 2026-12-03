@@ -18,9 +18,13 @@ const formatDate = (iso: string | null) => {
     : "-";
 };
 
-export const describeEscrow = (status: EscrowStatus): [string, string] | null => {
+// serverShipDeadline: 앱 서버 결제 조회의 발송 기한 (있으면 우선)
+export const describeEscrow = (
+  status: EscrowStatus,
+  serverShipDeadline?: string | null,
+): [string, string] | null => {
   const amount = status.amount ? `${formatUnits(status.amount)} USDC` : "";
-  const deadline = formatDate(status.shipDeadline);
+  const deadline = formatDate(serverShipDeadline || status.shipDeadline);
   if (status.pending) return [PENDING_TEXT[status.pending.kind], "확인되면 자동으로 바뀌어요"];
   switch (status.state) {
     case "FUNDED":

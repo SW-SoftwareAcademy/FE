@@ -79,6 +79,17 @@ export interface TicketPaymentInfo {
   paidAt?: string;
 }
 
+// USDC 안전결제 조건 (결제 조회 응답). 연동 전에는 비어 있을 수 있다
+export interface TicketEscrowTerms {
+  artistWalletAddress?: string;
+  // 발송 기한 (서버 원문 · 시간대 없는 KST)
+  shipDeadline?: string;
+  // "2월 15일" (KST)
+  shipDeadlineLabel?: string;
+  // 서버가 발송 기한을 정할 수 없다고 알려 줌 (작가가 예상 발송일을 아직 안 정함) → 안전결제 불가
+  shipDeadlineMissing: boolean;
+}
+
 export interface Ticket {
   // 탑승 ID (participationId)
   id: string;

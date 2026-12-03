@@ -1,5 +1,6 @@
 import { ARTIST_BY_ID } from "@/features/artist/api/artistMock";
 import { COPRODUCTIONS } from "@/features/coproduction/api/coproductionMock";
+import { formatFullDate } from "@/features/coproduction/lib/deadline";
 import type { CoproductionDetail } from "@/features/coproduction/types";
 import { fromDateKey, toDateKey } from "@/shared/components/ui/DatePickerSheet";
 import type { ShipDraft } from "@/features/shipRegister/types";
@@ -53,6 +54,7 @@ export const draftToPreview = (draft: ShipDraft, artistName: string): Coproducti
       .filter((country) => draft.countries.includes(country.code as never))
       .map((country) => ({ ...country, peopleCount: 0, quantity: 0 })),
     fundingPeriod: `${formatShort(today)} ~ ${formatShort(deadline)}`,
+    shipStartDate: formatFullDate(draft.shippingDate) || tr("미정"),
     goodsSummary: [draft.size, draft.material].filter(Boolean).join(" · ") || "-",
     goodsInfo,
     kStory: { title: tr("이 굿즈에 담긴 한국 이야기"), body: draft.kStory || "-" },

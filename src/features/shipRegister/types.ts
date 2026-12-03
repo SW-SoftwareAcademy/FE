@@ -29,6 +29,8 @@ export interface ShipDraft {
   targetAmount: string;
   maxPerPerson: string;
   deadline?: string;
+  // 예상 발송일 (yyyy-MM-dd) · USDC 안전결제 발송 기한
+  shippingDate?: string;
   countries: ArrivalCountry[];
   size: string;
   material: string;
@@ -46,6 +48,7 @@ export type ShipDraftErrorKey =
   | "price"
   | "targetAmount"
   | "deadline"
+  | "shippingDate"
   | "countries"
   | "goodsInfo"
   | "kStory";

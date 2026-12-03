@@ -67,6 +67,11 @@ export interface ManagedShip {
   failedConfirmed?: boolean;
   launchDate?: string;
   expectedShipDate?: string;
+  // 예상 발송일 · 결제 마감 날짜 (yyyy-MM-dd, KST)
+  expectedShipKey?: string;
+  paymentDueKey?: string;
+  // 제작 시작 전(모집 · 결제 · 연장 결정 대기)에만 예상 발송일을 바꿀 수 있다
+  canEditShipDate: boolean;
   productionStartedAt?: string;
   sampleDoneAt?: string;
   canShip: boolean;

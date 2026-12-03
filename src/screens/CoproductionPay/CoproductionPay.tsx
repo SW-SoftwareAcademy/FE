@@ -10,7 +10,8 @@ import { usePaymentMethodStore } from "@/features/coproduction/store/paymentMeth
 import type { CoproductionDetail } from "@/features/coproduction/types";
 import WalletCreateSheet from "@/features/paymentMethod/components/WalletCreateSheet";
 import { useCancelTicket } from "@/features/ticket/hooks/useTicketMutations";
-import { toServerId } from "@/features/ticket/hooks/useTicketQuery";
+import { toServerId, useTicketPayment } from "@/features/ticket/hooks/useTicketQuery";
+import { toEscrowTerms } from "@/features/ticket/lib/toTicket";
 import ChargeSheet from "@/features/wallet/components/ChargeSheet";
 import { CHARGE_MIN } from "@/features/wallet/constants";
 import { useWalletStore } from "@/features/wallet/store/walletStore";
@@ -61,6 +62,8 @@ const payWithUsdcMock = (item: CoproductionDetail, amount: number, ticketId?: st
   router.back();
 };
 
+const NO_SHIP_DATE = "작가가 발송일을 정하면 안전결제를 할 수 있어요";
+
 function PayBody({ detail, ticketId }: { detail: CoproductionDetail; ticketId?: string }) {
   const t = useT();
   const approx = useApproxWon();
@@ -80,6 +83,10 @@ function PayBody({ detail, ticketId }: { detail: CoproductionDetail; ticketId?: 
   // 시연 서버면 가격의 1/divisor 만 보관하므로 잔액 비교도 그 금액으로 한다
   const escrowDemo = useEscrowStatusQuery(participationId).data?.demo;
   const live = isWeb3Enabled;
+  // 발송 기한은 서버 결제 조회 값을 쓴다. 연동 전에는 비어 있을 수 있어 안내만 하고 막지 않는다 (최종 판단은 서버)
+  const paymentQuery = useTicketPayment(participationId?.toString(), live);
+  const terms = toEscrowTerms(paymentQuery.data);
+  const noShipDate = live && terms.shipDeadlineMissing;
   const liveBalance = circleBalance ? unitsToDisplayNumber(circleBalance.amount) : 0;
   const wallet = live
     ? {
@@ -211,7 +218,21 @@ function PayBody({ detail, ticketId }: { detail: CoproductionDetail; ticketId?: 
             label="받는 곳"
             value={t("{{country}} 물류센터 → 우리 집", { country: countryLabel })}
           />
+          {live && terms.shipDeadlineLabel && (
+            <Row
+              label="작가 발송 기한"
+              value={t("{{date}}까지", { date: terms.shipDeadlineLabel })}
+            />
+          )}
         </View>
+        {noShipDate && (
+          <View className="mt-4 rounded-xl bg-[#FDF3EF] px-4 py-3">
+            <Text className="font-bold text-[13px] text-terra">{NO_SHIP_DATE}</Text>
+            <Text className="mt-1 text-[12px] text-sub">
+              발송 기한이 있어야 안전결제로 보관하고 기한이 지나면 환불받을 수 있어요
+            </Text>
+          </View>
+        )}
         {shortfall > 0 && (
           <View className="mt-4 rounded-xl bg-[#FDF3EF] px-4 py-3">
             <Text className="font-bold text-[13px] text-terra">

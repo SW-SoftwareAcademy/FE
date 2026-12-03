@@ -23,7 +23,7 @@ import useTicketQuery, {
   toServerId,
   useTicketPayment,
 } from "@/features/ticket/hooks/useTicketQuery";
-import { ticketCountryLabel } from "@/features/ticket/lib/toTicket";
+import { ticketCountryLabel, toEscrowTerms } from "@/features/ticket/lib/toTicket";
 import type { Ticket } from "@/features/ticket/types";
 import type { TicketPaymentDetailsCheckoutState, TicketRefund } from "@/shared/api/generated/model";
 import BackHeader from "@/shared/components/layout/BackHeader";
@@ -294,7 +294,12 @@ function TicketBody({ ticket }: { ticket: Ticket }) {
   const removedPaid = item.closed === "removed" && Boolean(ticket.payment?.paidAt);
   // 결제한 배가 내려가거나 출항하지 못하면 환불 진행(계좌 요청 포함)을 확인한다
   const refundCase = removedPaid || (status === "failed" && Boolean(ticket.refundAmount));
-  const paymentQuery = useTicketPayment(ticket.id, status === "paymentDue" || refundCase);
+  // USDC 결제면 안전결제 발송 기한도 결제 조회에서 받는다
+  const usdcPaid = isWeb3Enabled && ticket.payment?.method === "usdc";
+  const paymentQuery = useTicketPayment(
+    ticket.id,
+    status === "paymentDue" || refundCase || usdcPaid,
+  );
   const refund = paymentQuery.data?.refund;
   const checkoutState = paymentQuery.data?.checkoutState;
   const checkoutNotice = checkoutState ? CHECKOUT_NOTICE[checkoutState] : undefined;
@@ -437,7 +442,12 @@ function TicketBody({ ticket }: { ticket: Ticket }) {
             )}
           </View>
         )}
-        {isWeb3Enabled && <EscrowSection participationId={Number(ticket.id)} />}
+        {isWeb3Enabled && (
+          <EscrowSection
+            participationId={Number(ticket.id)}
+            shipDeadline={toEscrowTerms(paymentQuery.data).shipDeadline}
+          />
+        )}
         {showProgress && (
           <>
             <Text className="mt-8 font-bold text-[17px]">진행 상황</Text>

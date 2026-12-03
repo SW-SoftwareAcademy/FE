@@ -70,7 +70,14 @@ function DisputeSheet({
   );
 }
 
-export default function EscrowSection({ participationId }: { participationId: number }) {
+export default function EscrowSection({
+  participationId,
+  shipDeadline,
+}: {
+  participationId: number;
+  // 앱 서버 결제 조회의 발송 기한 (있으면 체인 서버 값보다 우선)
+  shipDeadline?: string;
+}) {
   const { data: status } = useEscrowStatusQuery(participationId);
   const action = useEscrowAction(participationId);
   const dispute = useOpenDispute(participationId);
@@ -78,7 +85,7 @@ export default function EscrowSection({ participationId }: { participationId: nu
   const [sheet, setSheet] = useState<"refund" | "receipt" | "dispute" | null>(null);
 
   if (!status || status.state === "NONE") return null;
-  const text = describeEscrow(status);
+  const text = describeEscrow(status, shipDeadline);
   if (!text) return null;
 
   const busy = action.isPending || dispute.isPending || demo.isPending || Boolean(status.pending);
