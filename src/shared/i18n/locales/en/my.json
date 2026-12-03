@@ -347,8 +347,6 @@
   "서비스 약관": "Service terms",
   "게시된 약관이 아직 없어요": "No terms posted yet",
   "작가 약관": "Artist terms",
-  "{{nickname}}님, 다시 만나 반가워요": "Welcome back, {{nickname}}",
-  "다시 만나 반가워요": "Welcome back",
   "오늘은 어떤 배에 탑승해 볼까요?": "Which ship will you board today?",
   "원하는 굿즈가 없어요": "There are no goods I want",
   "배송이 오래 걸려요": "Shipping takes too long",
@@ -382,5 +380,10 @@
   "탈퇴한 계정은 다시 쓸 수 없고\n같은 이메일로 7일 동안 가입할 수 없어요": "Deleted accounts can't be used again, and\nyou can't sign up with the same email for 7 days",
   "더 써볼게요": "I'll stay",
   "작가 문의": "Artist inquiry",
-  "작가 답변": "Artist reply"
+  "작가 답변": "Artist reply",
+  "어서오세요": "Welcome",
+  "{{nickname}}님 또 오셨네요": "Good to see you again, {{nickname}}",
+  "{{nickname}} 작가님 또 오셨네요": "Good to see you again, {{nickname}}",
+  "또 오셨네요": "Good to see you again",
+  "오늘은 어떤 배를 띄워 볼까요?": "What ship will you launch today?"
 }
