@@ -3,8 +3,7 @@ import { router, useLocalSearchParams } from "expo-router";
 import { type ComponentProps, useState } from "react";
 import { Pressable, ScrollView, StyleSheet, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import useAddresses from "@/features/address/hooks/useAddresses";
-import { buyerName } from "@/features/address/lib/address";
+import BuyerNameSheet from "@/features/ticket/components/BuyerNameSheet";
 import useCardCheckout, {
   type CardCheckout,
   type CheckoutResult,
@@ -88,9 +87,11 @@ function CheckoutBody({
   const approx = useApproxWon();
   const { start, finish, isPending } = useCardCheckout(participationId);
   const { data: me } = useGetMe({ query: { staleTime: STALE_TIME.long } });
-  const { data: addresses } = useAddresses();
   const [checkout, setCheckout] = useState<CardCheckout | null>(null);
   const [open, setOpen] = useState(false);
+  // 카드 명의자 이름: 이 화면에서만 기억한다 (다시 결제할 때 채워 둠, 저장하지 않음)
+  const [buyerName, setBuyerName] = useState("");
+  const [askName, setAskName] = useState(false);
   const { amounts, project, checkoutState } = payment;
   const country = t(COUNTRY_LABEL[payment.countryCode as CountryCode] ?? payment.countryCode ?? "");
   const pg = checkout?.pgPayment;
@@ -154,8 +155,8 @@ function CheckoutBody({
         locale: pg.locale,
         payMethod: "CARD",
         appScheme: APP_SCHEME,
-        // 엑심베이는 구매자 실명·이메일 필수
-        customer: { fullName: buyerName(addresses, me?.nickname), email: me?.email },
+        // 엑심베이는 구매자 실명·이메일 필수 (실명은 결제 직전에 직접 받는다)
+        customer: { fullName: buyerName, email: me?.email },
       }
     : undefined;
 
@@ -236,8 +237,8 @@ function CheckoutBody({
       </ScrollView>
       <View className="border-t border-line bg-paper px-4 pb-3 pt-3">
         <Pressable
-          onPress={() => (pg ? setOpen(true) : prepare())}
-          disabled={blocked || isPending || open}
+          onPress={() => (pg ? setAskName(true) : prepare())}
+          disabled={blocked || isPending || open || askName}
           className={`h-[52px] items-center justify-center rounded-[10px] ${
             blocked || isPending ? "bg-[#E5E5E5]" : "bg-navy active:bg-navy-pressed"
           }`}
@@ -249,7 +250,19 @@ function CheckoutBody({
           </Text>
         </Pressable>
       </View>
-      {open && request && (
+      {askName && (
+        <BuyerNameSheet
+          visible
+          initialName={buyerName}
+          onClose={() => setAskName(false)}
+          onConfirm={(name) => {
+            setBuyerName(name);
+            setAskName(false);
+            setOpen(true);
+          }}
+        />
+      )}
+      {open && request && buyerName && (
         <View style={StyleSheet.absoluteFill} className="bg-paper">
           <Payment
             request={request}
