@@ -57,13 +57,5 @@ export const toAddressUpdateRequest = (
 export const willBecomeDefault = (addresses: Address[]) =>
   !addresses.some((item) => item.isDefault);
 
-// 결제창 구매자 실명 (엑심베이 필수). 회원 정보에 실명이 없어 배송지 받는 사람 이름을 쓴다
-// 기본 배송지 → 첫 배송지 → 없으면 닉네임
-export const buyerName = (addresses: Address[] | undefined, nickname?: string) => {
-  const list = (addresses ?? []).filter((item) => item.receiver.trim());
-  const address = list.find((item) => item.isDefault) ?? list[0];
-  return address?.receiver.trim() || nickname;
-};
-
 export const formatAddress = (item: Address) =>
   [item.address, item.detail].filter(Boolean).join(", ");

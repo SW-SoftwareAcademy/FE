@@ -1,5 +1,9 @@
 import { toCountryCode } from "@/shared/constants/country";
-import { type Address, buyerName } from "@/features/address/lib/address";
+import {
+  BUYER_NAME_MAX,
+  buyerNameError,
+  normalizeBuyerName,
+} from "@/features/ticket/lib/buyerName";
 import { formatCharge } from "@/features/ticket/lib/cardCharge";
 import { toDotDate, toMonthDay, toRemainingLabel } from "@/features/ticket/lib/ticketDate";
 import { ticketCountryLabel, toTicket, toTicketDetail } from "@/features/ticket/lib/toTicket";
@@ -110,28 +114,34 @@ describe("ticket 날짜·금액 표시", () => {
   });
 });
 
-describe("결제창 구매자 실명", () => {
-  const address = (receiver: string, isDefault = false): Address => ({
-    id: receiver,
-    label: "집",
-    receiver,
-    phone: "",
-    country: "JP",
-    address: "",
-    detail: "",
-    isDefault,
+describe("카드 결제 구매자 실명", () => {
+  it("앞뒤 공백을 지우고 사이 공백은 하나로", () => {
+    expect(normalizeBuyerName("  Sato   Ken ")).toBe("Sato Ken");
   });
 
-  it("기본 배송지 받는 사람 이름을 쓴다", () => {
-    expect(buyerName([address("Sato Ken"), address("Tanaka Yui", true)], "조각팬")).toBe(
-      "Tanaka Yui",
-    );
+  it("라틴 · 한글 · 일본어 이름과 흔한 기호는 받는다", () => {
+    expect(buyerNameError("Sato Ken")).toBeUndefined();
+    expect(buyerNameError("홍길동")).toBeUndefined();
+    expect(buyerNameError("佐藤 けん")).toBeUndefined();
+    expect(buyerNameError("サトウ・ケン")).toBeUndefined();
+    expect(buyerNameError("José O'Neil-Smith Jr.")).toBeUndefined();
   });
 
-  it("기본 배송지가 없으면 첫 배송지, 배송지가 없으면 닉네임", () => {
-    expect(buyerName([address(" "), address("Sato Ken")], "조각팬")).toBe("Sato Ken");
-    expect(buyerName([], "조각팬")).toBe("조각팬");
-    expect(buyerName(undefined, "조각팬")).toBe("조각팬");
+  it("비어 있으면 적어 달라고 한다", () => {
+    expect(buyerNameError("")).toBe("이름을 적어 주세요");
+    expect(buyerNameError("   ")).toBe("이름을 적어 주세요");
+  });
+
+  it("50자를 넘으면 안 된다", () => {
+    expect(buyerNameError("a".repeat(BUYER_NAME_MAX))).toBeUndefined();
+    expect(buyerNameError("a".repeat(BUYER_NAME_MAX + 1))).toBe("이름은 50자까지 적을 수 있어요");
+  });
+
+  it("숫자 · 이모지 · 기호만 있는 이름은 안 된다", () => {
+    expect(buyerNameError("Sato 123")).toBe("이름은 글자로만 적어 주세요");
+    expect(buyerNameError("Ken 😀")).toBe("이름은 글자로만 적어 주세요");
+    expect(buyerNameError("ken@mail.com")).toBe("이름은 글자로만 적어 주세요");
+    expect(buyerNameError("- .")).toBe("이름은 글자로만 적어 주세요");
   });
 });
 
