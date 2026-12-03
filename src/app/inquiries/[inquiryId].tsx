@@ -10,7 +10,7 @@ import { colors } from "@/shared/theme/colors";
 export default function InquiryRedirectRoute() {
   const { inquiryId } = useLocalSearchParams<{ inquiryId: string }>();
   const id = Number(inquiryId);
-  const { data, error, isError, refetch } = useGetMyProjectInquiry(id, {
+  const { data, error, isError, refetch } = useGetMyProjectInquiry(id, undefined, {
     query: { enabled: Number.isInteger(id) && id > 0 },
   });
   const projectId = data?.project?.projectId;

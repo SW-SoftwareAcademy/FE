@@ -6,6 +6,7 @@
  * OpenAPI spec version: v1
  */
 import type { StudioProjectItemStatus } from "./studioProjectItemStatus";
+import type { TranslationBlock } from "./translationBlock";
 
 export interface StudioProjectItem {
   type?: string;
@@ -34,4 +35,5 @@ export interface StudioProjectItem {
   requestedQuantity?: number;
   /** 모집 마감 시각. 카드의 마감 D-n 표시에 씁니다. 수요조사는 surveyDeadline을 봅니다 */
   fundingEndAt?: string;
+  translation?: TranslationBlock;
 }

@@ -217,7 +217,7 @@ export const useUnmarkReviewHelpful = <TError = ErrorType<unknown>, TContext = u
  * 작가 프로필과 공동제작 상세가 함께 사용하는 API입니다. 공동제작 상세의 artistId로 호출합니다.
  * 로그인 없이 공개 후기를 최신 작성일·ID 내림차순으로 조회하며, 로그인한 팬의 도움돼요 여부를 포함합니다.
  * 탭 미리보기는 size=2, 모두 보기는 page를 증가시켜 조회합니다. pageInfo.page + 1 >= totalPages면 종료합니다.
- * summary는 페이지와 관계없이 해당 작가의 전체 공개 후기를 집계합니다. 비율은 항목별 반올림하며 합이 100과 다를 수 있습니다.
+ * summary는 페이지와 관계없이 해당 작가의 전체 공개 후기를 집계하며 projectId가 있으면 해당 공동제작만 집계합니다. 비율은 항목별 반올림하며 합이 100과 다를 수 있습니다.
  * 최빈 평가가 동률이면 문구 오름차순입니다. 후기가 없으면 totalCount=0, topLabel=null, topRatio=0, distribution=[]입니다.
  * 평가 문구는 저장값을 보존합니다. 내려간 공동제작 및 비공개 작가의 후기는 공개하지 않습니다.
  * @summary 탑승 후기 조회
@@ -306,7 +306,7 @@ export type GetArtistReviewsInfiniteQueryError = ErrorType<unknown>;
  * 작가 프로필과 공동제작 상세가 함께 사용하는 API입니다. 공동제작 상세의 artistId로 호출합니다.
  * 로그인 없이 공개 후기를 최신 작성일·ID 내림차순으로 조회하며, 로그인한 팬의 도움돼요 여부를 포함합니다.
  * 탭 미리보기는 size=2, 모두 보기는 page를 증가시켜 조회합니다. pageInfo.page + 1 >= totalPages면 종료합니다.
- * summary는 페이지와 관계없이 해당 작가의 전체 공개 후기를 집계합니다. 비율은 항목별 반올림하며 합이 100과 다를 수 있습니다.
+ * summary는 페이지와 관계없이 해당 작가의 전체 공개 후기를 집계하며 projectId가 있으면 해당 공동제작만 집계합니다. 비율은 항목별 반올림하며 합이 100과 다를 수 있습니다.
  * 최빈 평가가 동률이면 문구 오름차순입니다. 후기가 없으면 totalCount=0, topLabel=null, topRatio=0, distribution=[]입니다.
  * 평가 문구는 저장값을 보존합니다. 내려간 공동제작 및 비공개 작가의 후기는 공개하지 않습니다.
  * @summary 탑승 후기 조회
@@ -347,7 +347,7 @@ export function useGetArtistReviewsInfinite<
  * 작가 프로필과 공동제작 상세가 함께 사용하는 API입니다. 공동제작 상세의 artistId로 호출합니다.
  * 로그인 없이 공개 후기를 최신 작성일·ID 내림차순으로 조회하며, 로그인한 팬의 도움돼요 여부를 포함합니다.
  * 탭 미리보기는 size=2, 모두 보기는 page를 증가시켜 조회합니다. pageInfo.page + 1 >= totalPages면 종료합니다.
- * summary는 페이지와 관계없이 해당 작가의 전체 공개 후기를 집계합니다. 비율은 항목별 반올림하며 합이 100과 다를 수 있습니다.
+ * summary는 페이지와 관계없이 해당 작가의 전체 공개 후기를 집계하며 projectId가 있으면 해당 공동제작만 집계합니다. 비율은 항목별 반올림하며 합이 100과 다를 수 있습니다.
  * 최빈 평가가 동률이면 문구 오름차순입니다. 후기가 없으면 totalCount=0, topLabel=null, topRatio=0, distribution=[]입니다.
  * 평가 문구는 저장값을 보존합니다. 내려간 공동제작 및 비공개 작가의 후기는 공개하지 않습니다.
  * @summary 탑승 후기 조회
@@ -388,7 +388,7 @@ export function useGetArtistReviewsInfinite<
  * 작가 프로필과 공동제작 상세가 함께 사용하는 API입니다. 공동제작 상세의 artistId로 호출합니다.
  * 로그인 없이 공개 후기를 최신 작성일·ID 내림차순으로 조회하며, 로그인한 팬의 도움돼요 여부를 포함합니다.
  * 탭 미리보기는 size=2, 모두 보기는 page를 증가시켜 조회합니다. pageInfo.page + 1 >= totalPages면 종료합니다.
- * summary는 페이지와 관계없이 해당 작가의 전체 공개 후기를 집계합니다. 비율은 항목별 반올림하며 합이 100과 다를 수 있습니다.
+ * summary는 페이지와 관계없이 해당 작가의 전체 공개 후기를 집계하며 projectId가 있으면 해당 공동제작만 집계합니다. 비율은 항목별 반올림하며 합이 100과 다를 수 있습니다.
  * 최빈 평가가 동률이면 문구 오름차순입니다. 후기가 없으면 totalCount=0, topLabel=null, topRatio=0, distribution=[]입니다.
  * 평가 문구는 저장값을 보존합니다. 내려간 공동제작 및 비공개 작가의 후기는 공개하지 않습니다.
  * @summary 탑승 후기 조회
@@ -420,7 +420,7 @@ export function useGetArtistReviewsInfinite<
  * 작가 프로필과 공동제작 상세가 함께 사용하는 API입니다. 공동제작 상세의 artistId로 호출합니다.
  * 로그인 없이 공개 후기를 최신 작성일·ID 내림차순으로 조회하며, 로그인한 팬의 도움돼요 여부를 포함합니다.
  * 탭 미리보기는 size=2, 모두 보기는 page를 증가시켜 조회합니다. pageInfo.page + 1 >= totalPages면 종료합니다.
- * summary는 페이지와 관계없이 해당 작가의 전체 공개 후기를 집계합니다. 비율은 항목별 반올림하며 합이 100과 다를 수 있습니다.
+ * summary는 페이지와 관계없이 해당 작가의 전체 공개 후기를 집계하며 projectId가 있으면 해당 공동제작만 집계합니다. 비율은 항목별 반올림하며 합이 100과 다를 수 있습니다.
  * 최빈 평가가 동률이면 문구 오름차순입니다. 후기가 없으면 totalCount=0, topLabel=null, topRatio=0, distribution=[]입니다.
  * 평가 문구는 저장값을 보존합니다. 내려간 공동제작 및 비공개 작가의 후기는 공개하지 않습니다.
  * @summary 탑승 후기 조회
@@ -493,7 +493,7 @@ export type GetArtistReviewsQueryError = ErrorType<unknown>;
  * 작가 프로필과 공동제작 상세가 함께 사용하는 API입니다. 공동제작 상세의 artistId로 호출합니다.
  * 로그인 없이 공개 후기를 최신 작성일·ID 내림차순으로 조회하며, 로그인한 팬의 도움돼요 여부를 포함합니다.
  * 탭 미리보기는 size=2, 모두 보기는 page를 증가시켜 조회합니다. pageInfo.page + 1 >= totalPages면 종료합니다.
- * summary는 페이지와 관계없이 해당 작가의 전체 공개 후기를 집계합니다. 비율은 항목별 반올림하며 합이 100과 다를 수 있습니다.
+ * summary는 페이지와 관계없이 해당 작가의 전체 공개 후기를 집계하며 projectId가 있으면 해당 공동제작만 집계합니다. 비율은 항목별 반올림하며 합이 100과 다를 수 있습니다.
  * 최빈 평가가 동률이면 문구 오름차순입니다. 후기가 없으면 totalCount=0, topLabel=null, topRatio=0, distribution=[]입니다.
  * 평가 문구는 저장값을 보존합니다. 내려간 공동제작 및 비공개 작가의 후기는 공개하지 않습니다.
  * @summary 탑승 후기 조회
@@ -522,7 +522,7 @@ export function useGetArtistReviews<
  * 작가 프로필과 공동제작 상세가 함께 사용하는 API입니다. 공동제작 상세의 artistId로 호출합니다.
  * 로그인 없이 공개 후기를 최신 작성일·ID 내림차순으로 조회하며, 로그인한 팬의 도움돼요 여부를 포함합니다.
  * 탭 미리보기는 size=2, 모두 보기는 page를 증가시켜 조회합니다. pageInfo.page + 1 >= totalPages면 종료합니다.
- * summary는 페이지와 관계없이 해당 작가의 전체 공개 후기를 집계합니다. 비율은 항목별 반올림하며 합이 100과 다를 수 있습니다.
+ * summary는 페이지와 관계없이 해당 작가의 전체 공개 후기를 집계하며 projectId가 있으면 해당 공동제작만 집계합니다. 비율은 항목별 반올림하며 합이 100과 다를 수 있습니다.
  * 최빈 평가가 동률이면 문구 오름차순입니다. 후기가 없으면 totalCount=0, topLabel=null, topRatio=0, distribution=[]입니다.
  * 평가 문구는 저장값을 보존합니다. 내려간 공동제작 및 비공개 작가의 후기는 공개하지 않습니다.
  * @summary 탑승 후기 조회
@@ -551,7 +551,7 @@ export function useGetArtistReviews<
  * 작가 프로필과 공동제작 상세가 함께 사용하는 API입니다. 공동제작 상세의 artistId로 호출합니다.
  * 로그인 없이 공개 후기를 최신 작성일·ID 내림차순으로 조회하며, 로그인한 팬의 도움돼요 여부를 포함합니다.
  * 탭 미리보기는 size=2, 모두 보기는 page를 증가시켜 조회합니다. pageInfo.page + 1 >= totalPages면 종료합니다.
- * summary는 페이지와 관계없이 해당 작가의 전체 공개 후기를 집계합니다. 비율은 항목별 반올림하며 합이 100과 다를 수 있습니다.
+ * summary는 페이지와 관계없이 해당 작가의 전체 공개 후기를 집계하며 projectId가 있으면 해당 공동제작만 집계합니다. 비율은 항목별 반올림하며 합이 100과 다를 수 있습니다.
  * 최빈 평가가 동률이면 문구 오름차순입니다. 후기가 없으면 totalCount=0, topLabel=null, topRatio=0, distribution=[]입니다.
  * 평가 문구는 저장값을 보존합니다. 내려간 공동제작 및 비공개 작가의 후기는 공개하지 않습니다.
  * @summary 탑승 후기 조회
@@ -572,7 +572,7 @@ export function useGetArtistReviews<
  * 작가 프로필과 공동제작 상세가 함께 사용하는 API입니다. 공동제작 상세의 artistId로 호출합니다.
  * 로그인 없이 공개 후기를 최신 작성일·ID 내림차순으로 조회하며, 로그인한 팬의 도움돼요 여부를 포함합니다.
  * 탭 미리보기는 size=2, 모두 보기는 page를 증가시켜 조회합니다. pageInfo.page + 1 >= totalPages면 종료합니다.
- * summary는 페이지와 관계없이 해당 작가의 전체 공개 후기를 집계합니다. 비율은 항목별 반올림하며 합이 100과 다를 수 있습니다.
+ * summary는 페이지와 관계없이 해당 작가의 전체 공개 후기를 집계하며 projectId가 있으면 해당 공동제작만 집계합니다. 비율은 항목별 반올림하며 합이 100과 다를 수 있습니다.
  * 최빈 평가가 동률이면 문구 오름차순입니다. 후기가 없으면 totalCount=0, topLabel=null, topRatio=0, distribution=[]입니다.
  * 평가 문구는 저장값을 보존합니다. 내려간 공동제작 및 비공개 작가의 후기는 공개하지 않습니다.
  * @summary 탑승 후기 조회

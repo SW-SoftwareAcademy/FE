@@ -35,5 +35,7 @@ export interface ProjectListItem {
   displayPrice?: PriceDisplay;
   displayFundedAmount?: PriceDisplay;
   displayGoalAmount?: PriceDisplay;
+  /** 공동제작·수요조사의 실제 등록 시각. LATEST 정렬 기준 */
+  createdAt?: string;
   translation?: TranslationBlock;
 }

@@ -27,6 +27,7 @@ import type {
 
 import type {
   GetReceivedInquiriesParams,
+  GetReceivedInquiryParams,
   ProjectInquiryRequestsAnswer,
   ProjectInquiryResponsesAnswered,
   ProjectInquiryResponsesArtistDetail,
@@ -451,17 +452,21 @@ export function useGetReceivedInquiries<
  */
 export const getReceivedInquiry = (
   inquiryId: number,
+  params?: GetReceivedInquiryParams,
   options?: SecondParameter<typeof apiClient>,
   signal?: AbortSignal,
 ) => {
   return apiClient<ProjectInquiryResponsesArtistDetail>(
-    { url: `/api/v1/artists/me/inquiries/${inquiryId}`, method: "GET", signal },
+    { url: `/api/v1/artists/me/inquiries/${inquiryId}`, method: "GET", params, signal },
     options,
   );
 };
 
-export const getGetReceivedInquiryQueryKey = (inquiryId: number) => {
-  return [`/api/v1/artists/me/inquiries/${inquiryId}`] as const;
+export const getGetReceivedInquiryQueryKey = (
+  inquiryId: number,
+  params?: GetReceivedInquiryParams,
+) => {
+  return [`/api/v1/artists/me/inquiries/${inquiryId}`, ...(params ? [params] : [])] as const;
 };
 
 export const getGetReceivedInquiryQueryOptions = <
@@ -469,6 +474,7 @@ export const getGetReceivedInquiryQueryOptions = <
   TError = ErrorType<unknown>,
 >(
   inquiryId: number,
+  params?: GetReceivedInquiryParams,
   options?: {
     query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof getReceivedInquiry>>, TError, TData>>;
     request?: SecondParameter<typeof apiClient>;
@@ -476,10 +482,10 @@ export const getGetReceivedInquiryQueryOptions = <
 ) => {
   const { query: queryOptions, request: requestOptions } = options ?? {};
 
-  const queryKey = queryOptions?.queryKey ?? getGetReceivedInquiryQueryKey(inquiryId);
+  const queryKey = queryOptions?.queryKey ?? getGetReceivedInquiryQueryKey(inquiryId, params);
 
   const queryFn: QueryFunction<Awaited<ReturnType<typeof getReceivedInquiry>>> = ({ signal }) =>
-    getReceivedInquiry(inquiryId, requestOptions, signal);
+    getReceivedInquiry(inquiryId, params, requestOptions, signal);
 
   return {
     queryKey,
@@ -502,6 +508,7 @@ export function useGetReceivedInquiry<
   TError = ErrorType<unknown>,
 >(
   inquiryId: number,
+  params: undefined | GetReceivedInquiryParams,
   options: {
     query: Partial<UseQueryOptions<Awaited<ReturnType<typeof getReceivedInquiry>>, TError, TData>> &
       Pick<
@@ -522,6 +529,7 @@ export function useGetReceivedInquiry<
   TError = ErrorType<unknown>,
 >(
   inquiryId: number,
+  params?: GetReceivedInquiryParams,
   options?: {
     query?: Partial<
       UseQueryOptions<Awaited<ReturnType<typeof getReceivedInquiry>>, TError, TData>
@@ -544,6 +552,7 @@ export function useGetReceivedInquiry<
   TError = ErrorType<unknown>,
 >(
   inquiryId: number,
+  params?: GetReceivedInquiryParams,
   options?: {
     query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof getReceivedInquiry>>, TError, TData>>;
     request?: SecondParameter<typeof apiClient>;
@@ -556,13 +565,14 @@ export function useGetReceivedInquiry<
   TError = ErrorType<unknown>,
 >(
   inquiryId: number,
+  params?: GetReceivedInquiryParams,
   options?: {
     query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof getReceivedInquiry>>, TError, TData>>;
     request?: SecondParameter<typeof apiClient>;
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
-  const queryOptions = getGetReceivedInquiryQueryOptions(inquiryId, options);
+  const queryOptions = getGetReceivedInquiryQueryOptions(inquiryId, params, options);
 
   const query = useQuery(queryOptions, queryClient) as UseQueryResult<TData, TError> & {
     queryKey: DataTag<QueryKey, TData, TError>;

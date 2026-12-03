@@ -6,6 +6,7 @@
  * OpenAPI spec version: v1
  */
 import type { ProjectInquiryResponsesArtistItemStatus } from "./projectInquiryResponsesArtistItemStatus";
+import type { TranslationBlock } from "./translationBlock";
 
 export interface ProjectInquiryResponsesArtistItem {
   inquiryId?: number;
@@ -20,4 +21,5 @@ export interface ProjectInquiryResponsesArtistItem {
   projectTitle?: string;
   projectId?: number;
   secret?: boolean;
+  translation?: TranslationBlock;
 }

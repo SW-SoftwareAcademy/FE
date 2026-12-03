@@ -10,4 +10,5 @@ export type GetProjectsSort = (typeof GetProjectsSort)[keyof typeof GetProjectsS
 
 export const GetProjectsSort = {
   DEADLINE: "DEADLINE",
+  LATEST: "LATEST",
 } as const;

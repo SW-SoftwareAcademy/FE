@@ -40,4 +40,6 @@ export interface TicketListItem {
   displayState?: TicketListItemDisplayState;
   displayPaymentAmount?: PriceDisplay;
   displayRefundAmount?: PriceDisplay;
+  /** 상세와 같은 탑승 접수 시각. 대기 탑승은 대기 접수 시각이며 승격 시각과 구분합니다. */
+  boardedAt?: string;
 }

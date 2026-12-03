@@ -644,7 +644,90 @@ export const useUpdateMyLocale = <TError = ErrorType<unknown>, TContext = unknow
   return useMutation(getUpdateMyLocaleMutationOptions(options), queryClient);
 };
 /**
- * 내 배송지를 수정하고 기본 배송지를 바꿀 수 있습니다.
+ * 본인 배송지를 목록에서 숨깁니다. 미존재·타인·이미 삭제한 배송지는 404. 기본 배송지를 지워도 다른 배송지를 자동 지정하지 않습니다. 기존 뱃표의 주소 참조와 원문은 보존합니다.
+ * @summary 배송지 삭제
+ */
+export const deleteMyAddress = (
+  addressId: string,
+  options?: SecondParameter<typeof apiClient>,
+  signal?: AbortSignal,
+) => {
+  return apiClient<void>(
+    { url: `/api/v1/members/me/addresses/${addressId}`, method: "DELETE", signal },
+    options,
+  );
+};
+
+export const getDeleteMyAddressMutationKey = () => ["deleteMyAddress"] as const;
+
+export const getDeleteMyAddressMutationOptions = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof deleteMyAddress>>,
+    TError,
+    DeleteMyAddressMutationVariables,
+    TContext
+  >;
+  request?: SecondParameter<typeof apiClient>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof deleteMyAddress>>,
+  TError,
+  DeleteMyAddressMutationVariables,
+  TContext
+> => {
+  const mutationKey = getDeleteMyAddressMutationKey();
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation && "mutationKey" in options.mutation && options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof deleteMyAddress>>,
+    DeleteMyAddressMutationVariables
+  > = (props) => {
+    const { addressId } = props ?? {};
+
+    return deleteMyAddress(addressId, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type DeleteMyAddressMutationResult = NonNullable<
+  Awaited<ReturnType<typeof deleteMyAddress>>
+>;
+
+export type DeleteMyAddressMutationError = ErrorType<unknown>;
+export type DeleteMyAddressMutationVariables = { addressId: string };
+
+/**
+ * 본인 배송지를 목록에서 숨깁니다. 미존재·타인·이미 삭제한 배송지는 404. 기본 배송지를 지워도 다른 배송지를 자동 지정하지 않습니다. 기존 뱃표의 주소 참조와 원문은 보존합니다.
+ * @summary 배송지 삭제
+ */
+export const useDeleteMyAddress = <TError = ErrorType<unknown>, TContext = unknown>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof deleteMyAddress>>,
+      TError,
+      DeleteMyAddressMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof deleteMyAddress>>,
+  TError,
+  DeleteMyAddressMutationVariables,
+  TContext
+> => {
+  return useMutation(getDeleteMyAddressMutationOptions(options), queryClient);
+};
+/**
+ * 내 배송지를 수정합니다. isDefault=false로 기본 배송지를 해제할 수 있고 기본 배송지가 없어도 됩니다. 삭제한 배송지는 수정할 수 없습니다.
  * @summary 배송지 수정
  */
 export const updateMyAddress = (
@@ -714,7 +797,7 @@ export type UpdateMyAddressMutationVariables = {
 };
 
 /**
- * 내 배송지를 수정하고 기본 배송지를 바꿀 수 있습니다.
+ * 내 배송지를 수정합니다. isDefault=false로 기본 배송지를 해제할 수 있고 기본 배송지가 없어도 됩니다. 삭제한 배송지는 수정할 수 없습니다.
  * @summary 배송지 수정
  */
 export const useUpdateMyAddress = <TError = ErrorType<unknown>, TContext = unknown>(

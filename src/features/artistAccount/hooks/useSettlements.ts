@@ -151,7 +151,7 @@ const toSettlementDetail = (raw: unknown): SettlementDetail => {
 
 export function useSettlementDetail(settlementId?: string) {
   const id = Number(settlementId);
-  return useGetMySettlement(id, {
+  return useGetMySettlement(id, undefined, {
     query: { enabled: Number.isInteger(id) && id > 0, select: toSettlementDetail },
   });
 }

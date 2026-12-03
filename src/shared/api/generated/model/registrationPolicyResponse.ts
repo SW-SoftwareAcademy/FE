@@ -18,4 +18,6 @@ export interface RegistrationPolicyResponse {
    * @nullable
    */
   displayExchangeRate?: ExchangeRatesRegistrationRate;
+  /** 원화 기준 표시 환율 목록(USD·JPY·PHP). 준비되지 않은 통화는 제외. 기존 단일 USD 필드는 유지합니다. */
+  displayExchangeRates?: ExchangeRatesRegistrationRate[];
 }

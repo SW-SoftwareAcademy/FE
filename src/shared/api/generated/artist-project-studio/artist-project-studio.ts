@@ -32,6 +32,7 @@ import type {
   PageResponseStudioProjectResponseParticipant,
   ProjectShipmentRequest,
   ProjectShipmentResult,
+  ProjectShippingDateUpdate,
   ProjectStatusUpdate,
   StudioProjectDetail,
   StudioProjectSearch,
@@ -166,7 +167,8 @@ export const useShipProjectCountry = <TError = ErrorType<unknown>, TContext = un
 };
 /**
  * 목표 미달 항목은 기존 기한을 연장하거나 실패를 확정할 수 있습니다.
- * 결제 완료 이후에는 제작을 시작하고, 제작 완료 이후 나라별 발송을 처리합니다.
+ * 결제 마감 뒤에는 COMPLETE_PAYMENT로 목표 미달을 수락하고 미결제·대기 뱃표를 종료할 수 있습니다. 결제 완료로 돈을 받은 것처럼 만들지 않습니다.
+ * 결제 완료 이후에는 START_PRODUCTION으로 제작을 시작하고, 제작 완료 이후 나라별 발송을 처리합니다.
  * 화면에서 받은 version을 expectedVersion으로 보냅니다.
  * @summary 내 공동제작 상태 변경
  */
@@ -238,7 +240,8 @@ export type ChangeMyProjectStatusMutationVariables = {
 
 /**
  * 목표 미달 항목은 기존 기한을 연장하거나 실패를 확정할 수 있습니다.
- * 결제 완료 이후에는 제작을 시작하고, 제작 완료 이후 나라별 발송을 처리합니다.
+ * 결제 마감 뒤에는 COMPLETE_PAYMENT로 목표 미달을 수락하고 미결제·대기 뱃표를 종료할 수 있습니다. 결제 완료로 돈을 받은 것처럼 만들지 않습니다.
+ * 결제 완료 이후에는 START_PRODUCTION으로 제작을 시작하고, 제작 완료 이후 나라별 발송을 처리합니다.
  * 화면에서 받은 version을 expectedVersion으로 보냅니다.
  * @summary 내 공동제작 상태 변경
  */
@@ -262,9 +265,110 @@ export const useChangeMyProjectStatus = <TError = ErrorType<unknown>, TContext =
   return useMutation(getChangeMyProjectStatusMutationOptions(options), queryClient);
 };
 /**
+ * 제작을 시작하기 전(모집 · 결제 · 연장 결정 대기)에 예상 발송일을 바꿉니다. 새 날짜는 오늘과 전체 결제 마감 날짜보다 뒤여야 합니다.
+ * 아직 체인에 등록하지 않은 안전결제에는 새 날짜가 발송 기한이 됩니다.
+ * 체인에 이미 등록한 주문(예치 전 포함)의 발송 기한은 바꿀 수 없습니다. 처음 기한이 지나면 예치 전 뱃표는 안전결제를 할 수 없고, 예치한 구매자는 환불받을 수 있습니다.
+ * 화면에서 받은 version을 expectedVersion으로 보냅니다.
+ * @summary 내 공동제작 예상 발송일 변경
+ */
+export const changeMyProjectShippingDate = (
+  projectId: number,
+  projectShippingDateUpdate: BodyType<ProjectShippingDateUpdate>,
+  options?: SecondParameter<typeof apiClient>,
+  signal?: AbortSignal,
+) => {
+  return apiClient<StudioProjectDetail>(
+    {
+      url: `/api/v1/artists/me/projects/${projectId}/shipping-date`,
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      data: projectShippingDateUpdate,
+      signal,
+    },
+    options,
+  );
+};
+
+export const getChangeMyProjectShippingDateMutationKey = () =>
+  ["changeMyProjectShippingDate"] as const;
+
+export const getChangeMyProjectShippingDateMutationOptions = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof changeMyProjectShippingDate>>,
+    TError,
+    ChangeMyProjectShippingDateMutationVariables,
+    TContext
+  >;
+  request?: SecondParameter<typeof apiClient>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof changeMyProjectShippingDate>>,
+  TError,
+  ChangeMyProjectShippingDateMutationVariables,
+  TContext
+> => {
+  const mutationKey = getChangeMyProjectShippingDateMutationKey();
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation && "mutationKey" in options.mutation && options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof changeMyProjectShippingDate>>,
+    ChangeMyProjectShippingDateMutationVariables
+  > = (props) => {
+    const { projectId, data } = props ?? {};
+
+    return changeMyProjectShippingDate(projectId, data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type ChangeMyProjectShippingDateMutationResult = NonNullable<
+  Awaited<ReturnType<typeof changeMyProjectShippingDate>>
+>;
+export type ChangeMyProjectShippingDateMutationBody = BodyType<ProjectShippingDateUpdate>;
+export type ChangeMyProjectShippingDateMutationError = ErrorType<unknown>;
+export type ChangeMyProjectShippingDateMutationVariables = {
+  projectId: number;
+  data: BodyType<ProjectShippingDateUpdate>;
+};
+
+/**
+ * 제작을 시작하기 전(모집 · 결제 · 연장 결정 대기)에 예상 발송일을 바꿉니다. 새 날짜는 오늘과 전체 결제 마감 날짜보다 뒤여야 합니다.
+ * 아직 체인에 등록하지 않은 안전결제에는 새 날짜가 발송 기한이 됩니다.
+ * 체인에 이미 등록한 주문(예치 전 포함)의 발송 기한은 바꿀 수 없습니다. 처음 기한이 지나면 예치 전 뱃표는 안전결제를 할 수 없고, 예치한 구매자는 환불받을 수 있습니다.
+ * 화면에서 받은 version을 expectedVersion으로 보냅니다.
+ * @summary 내 공동제작 예상 발송일 변경
+ */
+export const useChangeMyProjectShippingDate = <TError = ErrorType<unknown>, TContext = unknown>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof changeMyProjectShippingDate>>,
+      TError,
+      ChangeMyProjectShippingDateMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof changeMyProjectShippingDate>>,
+  TError,
+  ChangeMyProjectShippingDateMutationVariables,
+  TContext
+> => {
+  return useMutation(getChangeMyProjectShippingDateMutationOptions(options), queryClient);
+};
+/**
  * 승인된 작가의 공동제작을 최근 등록순으로 조회합니다. 제목, 화면 상태, 굿즈 종류로 필터링할 수 있습니다.
  * 결제완료, 제작중, 제작완료, 발송완료를 화면 상태로 구분합니다.
  * 열린 수요조사는 ALL과 SURVEY에 포함됩니다. 마감된 수요조사는 SURVEY_CLOSED에서 확인합니다.
+ * ENDED는 전체 국가 발송 완료(SHIPPED), 실패(FAILED), 내림(TAKEN_DOWN) 공동제작 묶음입니다. 수령 완료만 뜻하지 않습니다.
  * 수요조사 항목에는 respondentCount와 requestedQuantity를 반환합니다.
  * @summary 내 공방 목록 조회
  */
@@ -337,6 +441,7 @@ export type GetMyStudioItemsInfiniteQueryError = ErrorType<unknown>;
  * 승인된 작가의 공동제작을 최근 등록순으로 조회합니다. 제목, 화면 상태, 굿즈 종류로 필터링할 수 있습니다.
  * 결제완료, 제작중, 제작완료, 발송완료를 화면 상태로 구분합니다.
  * 열린 수요조사는 ALL과 SURVEY에 포함됩니다. 마감된 수요조사는 SURVEY_CLOSED에서 확인합니다.
+ * ENDED는 전체 국가 발송 완료(SHIPPED), 실패(FAILED), 내림(TAKEN_DOWN) 공동제작 묶음입니다. 수령 완료만 뜻하지 않습니다.
  * 수요조사 항목에는 respondentCount와 requestedQuantity를 반환합니다.
  * @summary 내 공방 목록 조회
  */
@@ -375,6 +480,7 @@ export function useGetMyStudioItemsInfinite<
  * 승인된 작가의 공동제작을 최근 등록순으로 조회합니다. 제목, 화면 상태, 굿즈 종류로 필터링할 수 있습니다.
  * 결제완료, 제작중, 제작완료, 발송완료를 화면 상태로 구분합니다.
  * 열린 수요조사는 ALL과 SURVEY에 포함됩니다. 마감된 수요조사는 SURVEY_CLOSED에서 확인합니다.
+ * ENDED는 전체 국가 발송 완료(SHIPPED), 실패(FAILED), 내림(TAKEN_DOWN) 공동제작 묶음입니다. 수령 완료만 뜻하지 않습니다.
  * 수요조사 항목에는 respondentCount와 requestedQuantity를 반환합니다.
  * @summary 내 공방 목록 조회
  */
@@ -413,6 +519,7 @@ export function useGetMyStudioItemsInfinite<
  * 승인된 작가의 공동제작을 최근 등록순으로 조회합니다. 제목, 화면 상태, 굿즈 종류로 필터링할 수 있습니다.
  * 결제완료, 제작중, 제작완료, 발송완료를 화면 상태로 구분합니다.
  * 열린 수요조사는 ALL과 SURVEY에 포함됩니다. 마감된 수요조사는 SURVEY_CLOSED에서 확인합니다.
+ * ENDED는 전체 국가 발송 완료(SHIPPED), 실패(FAILED), 내림(TAKEN_DOWN) 공동제작 묶음입니다. 수령 완료만 뜻하지 않습니다.
  * 수요조사 항목에는 respondentCount와 requestedQuantity를 반환합니다.
  * @summary 내 공방 목록 조회
  */
@@ -442,6 +549,7 @@ export function useGetMyStudioItemsInfinite<
  * 승인된 작가의 공동제작을 최근 등록순으로 조회합니다. 제목, 화면 상태, 굿즈 종류로 필터링할 수 있습니다.
  * 결제완료, 제작중, 제작완료, 발송완료를 화면 상태로 구분합니다.
  * 열린 수요조사는 ALL과 SURVEY에 포함됩니다. 마감된 수요조사는 SURVEY_CLOSED에서 확인합니다.
+ * ENDED는 전체 국가 발송 완료(SHIPPED), 실패(FAILED), 내림(TAKEN_DOWN) 공동제작 묶음입니다. 수령 완료만 뜻하지 않습니다.
  * 수요조사 항목에는 respondentCount와 requestedQuantity를 반환합니다.
  * @summary 내 공방 목록 조회
  */
@@ -508,6 +616,7 @@ export type GetMyStudioItemsQueryError = ErrorType<unknown>;
  * 승인된 작가의 공동제작을 최근 등록순으로 조회합니다. 제목, 화면 상태, 굿즈 종류로 필터링할 수 있습니다.
  * 결제완료, 제작중, 제작완료, 발송완료를 화면 상태로 구분합니다.
  * 열린 수요조사는 ALL과 SURVEY에 포함됩니다. 마감된 수요조사는 SURVEY_CLOSED에서 확인합니다.
+ * ENDED는 전체 국가 발송 완료(SHIPPED), 실패(FAILED), 내림(TAKEN_DOWN) 공동제작 묶음입니다. 수령 완료만 뜻하지 않습니다.
  * 수요조사 항목에는 respondentCount와 requestedQuantity를 반환합니다.
  * @summary 내 공방 목록 조회
  */
@@ -534,6 +643,7 @@ export function useGetMyStudioItems<
  * 승인된 작가의 공동제작을 최근 등록순으로 조회합니다. 제목, 화면 상태, 굿즈 종류로 필터링할 수 있습니다.
  * 결제완료, 제작중, 제작완료, 발송완료를 화면 상태로 구분합니다.
  * 열린 수요조사는 ALL과 SURVEY에 포함됩니다. 마감된 수요조사는 SURVEY_CLOSED에서 확인합니다.
+ * ENDED는 전체 국가 발송 완료(SHIPPED), 실패(FAILED), 내림(TAKEN_DOWN) 공동제작 묶음입니다. 수령 완료만 뜻하지 않습니다.
  * 수요조사 항목에는 respondentCount와 requestedQuantity를 반환합니다.
  * @summary 내 공방 목록 조회
  */
@@ -560,6 +670,7 @@ export function useGetMyStudioItems<
  * 승인된 작가의 공동제작을 최근 등록순으로 조회합니다. 제목, 화면 상태, 굿즈 종류로 필터링할 수 있습니다.
  * 결제완료, 제작중, 제작완료, 발송완료를 화면 상태로 구분합니다.
  * 열린 수요조사는 ALL과 SURVEY에 포함됩니다. 마감된 수요조사는 SURVEY_CLOSED에서 확인합니다.
+ * ENDED는 전체 국가 발송 완료(SHIPPED), 실패(FAILED), 내림(TAKEN_DOWN) 공동제작 묶음입니다. 수령 완료만 뜻하지 않습니다.
  * 수요조사 항목에는 respondentCount와 requestedQuantity를 반환합니다.
  * @summary 내 공방 목록 조회
  */
@@ -578,6 +689,7 @@ export function useGetMyStudioItems<
  * 승인된 작가의 공동제작을 최근 등록순으로 조회합니다. 제목, 화면 상태, 굿즈 종류로 필터링할 수 있습니다.
  * 결제완료, 제작중, 제작완료, 발송완료를 화면 상태로 구분합니다.
  * 열린 수요조사는 ALL과 SURVEY에 포함됩니다. 마감된 수요조사는 SURVEY_CLOSED에서 확인합니다.
+ * ENDED는 전체 국가 발송 완료(SHIPPED), 실패(FAILED), 내림(TAKEN_DOWN) 공동제작 묶음입니다. 수령 완료만 뜻하지 않습니다.
  * 수요조사 항목에는 respondentCount와 requestedQuantity를 반환합니다.
  * @summary 내 공방 목록 조회
  */

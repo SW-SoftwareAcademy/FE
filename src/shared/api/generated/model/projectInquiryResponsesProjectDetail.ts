@@ -6,9 +6,11 @@
  * OpenAPI spec version: v1
  */
 import type { ProjectInquiryResponsesProjectDetailStatus } from "./projectInquiryResponsesProjectDetailStatus";
+import type { TranslationBlock } from "./translationBlock";
 
 export interface ProjectInquiryResponsesProjectDetail {
   projectId?: number;
   title?: string;
   status?: ProjectInquiryResponsesProjectDetailStatus;
+  translation?: TranslationBlock;
 }

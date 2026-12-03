@@ -25,6 +25,7 @@ import type {
 import type {
   ArtistSettlementDetail,
   ArtistSettlementPage,
+  GetMySettlementParams,
   GetMySettlementsParams,
 } from "../model";
 
@@ -366,17 +367,21 @@ export function useGetMySettlements<
  */
 export const getMySettlement = (
   settlementId: number,
+  params?: GetMySettlementParams,
   options?: SecondParameter<typeof apiClient>,
   signal?: AbortSignal,
 ) => {
   return apiClient<ArtistSettlementDetail>(
-    { url: `/api/v1/artists/me/settlements/${settlementId}`, method: "GET", signal },
+    { url: `/api/v1/artists/me/settlements/${settlementId}`, method: "GET", params, signal },
     options,
   );
 };
 
-export const getGetMySettlementQueryKey = (settlementId: number) => {
-  return [`/api/v1/artists/me/settlements/${settlementId}`] as const;
+export const getGetMySettlementQueryKey = (
+  settlementId: number,
+  params?: GetMySettlementParams,
+) => {
+  return [`/api/v1/artists/me/settlements/${settlementId}`, ...(params ? [params] : [])] as const;
 };
 
 export const getGetMySettlementQueryOptions = <
@@ -384,6 +389,7 @@ export const getGetMySettlementQueryOptions = <
   TError = ErrorType<unknown>,
 >(
   settlementId: number,
+  params?: GetMySettlementParams,
   options?: {
     query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof getMySettlement>>, TError, TData>>;
     request?: SecondParameter<typeof apiClient>;
@@ -391,10 +397,10 @@ export const getGetMySettlementQueryOptions = <
 ) => {
   const { query: queryOptions, request: requestOptions } = options ?? {};
 
-  const queryKey = queryOptions?.queryKey ?? getGetMySettlementQueryKey(settlementId);
+  const queryKey = queryOptions?.queryKey ?? getGetMySettlementQueryKey(settlementId, params);
 
   const queryFn: QueryFunction<Awaited<ReturnType<typeof getMySettlement>>> = ({ signal }) =>
-    getMySettlement(settlementId, requestOptions, signal);
+    getMySettlement(settlementId, params, requestOptions, signal);
 
   return {
     queryKey,
@@ -415,6 +421,7 @@ export function useGetMySettlement<
   TError = ErrorType<unknown>,
 >(
   settlementId: number,
+  params: undefined | GetMySettlementParams,
   options: {
     query: Partial<UseQueryOptions<Awaited<ReturnType<typeof getMySettlement>>, TError, TData>> &
       Pick<
@@ -435,6 +442,7 @@ export function useGetMySettlement<
   TError = ErrorType<unknown>,
 >(
   settlementId: number,
+  params?: GetMySettlementParams,
   options?: {
     query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof getMySettlement>>, TError, TData>> &
       Pick<
@@ -455,6 +463,7 @@ export function useGetMySettlement<
   TError = ErrorType<unknown>,
 >(
   settlementId: number,
+  params?: GetMySettlementParams,
   options?: {
     query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof getMySettlement>>, TError, TData>>;
     request?: SecondParameter<typeof apiClient>;
@@ -467,13 +476,14 @@ export function useGetMySettlement<
   TError = ErrorType<unknown>,
 >(
   settlementId: number,
+  params?: GetMySettlementParams,
   options?: {
     query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof getMySettlement>>, TError, TData>>;
     request?: SecondParameter<typeof apiClient>;
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
-  const queryOptions = getGetMySettlementQueryOptions(settlementId, options);
+  const queryOptions = getGetMySettlementQueryOptions(settlementId, params, options);
 
   const query = useQuery(queryOptions, queryClient) as UseQueryResult<TData, TError> & {
     queryKey: DataTag<QueryKey, TData, TError>;

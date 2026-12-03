@@ -46,6 +46,6 @@ export interface MemberAddressUpdateRequest {
    * @maxLength 255
    */
   addressDetail?: string;
-  /** 기본 배송지로 지정하려면 true */
+  /** true로 기본 지정, false로 기본 해제. 생략하면 유지하며 기본 배송지가 없어도 됩니다 */
   isDefault?: boolean;
 }

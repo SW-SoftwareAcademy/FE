@@ -35,6 +35,7 @@ import type {
   ProjectLikeResponse,
   ProjectRegistered,
   ProjectRegistration,
+  ProjectShareResult,
 } from "../model";
 
 import { apiClient } from "../../client";
@@ -220,7 +221,7 @@ export const useUnlikeProject = <TError = ErrorType<unknown>, TContext = unknown
   return useMutation(getUnlikeProjectMutationOptions(options), queryClient);
 };
 /**
- * 공개 공동제작을 모집 마감순으로 조회합니다.
+ * 공개 수요조사·공동제작을 DEADLINE(모집 마감순, 기본) 또는 LATEST(createdAt 내림차순)로 조회합니다. keyword는 제목·작가명 부분 검색(100자 이하)입니다.
  * size를 생략하면 페이지당 20개를 반환합니다. 무한 스크롤은 page=0부터 조회합니다.
  * 응답의 pageInfo.page + 1이 pageInfo.totalPages보다 작을 때 다음 page를 요청합니다.
  * 명시한 나라를 우선하고, 로그인한 팬이 나라를 생략하면 회원의 현재 위치를 사용합니다.
@@ -289,7 +290,7 @@ export type GetProjectsInfiniteQueryResult = NonNullable<Awaited<ReturnType<type
 export type GetProjectsInfiniteQueryError = ErrorType<unknown>;
 
 /**
- * 공개 공동제작을 모집 마감순으로 조회합니다.
+ * 공개 수요조사·공동제작을 DEADLINE(모집 마감순, 기본) 또는 LATEST(createdAt 내림차순)로 조회합니다. keyword는 제목·작가명 부분 검색(100자 이하)입니다.
  * size를 생략하면 페이지당 20개를 반환합니다. 무한 스크롤은 page=0부터 조회합니다.
  * 응답의 pageInfo.page + 1이 pageInfo.totalPages보다 작을 때 다음 page를 요청합니다.
  * 명시한 나라를 우선하고, 로그인한 팬이 나라를 생략하면 회원의 현재 위치를 사용합니다.
@@ -326,7 +327,7 @@ export function useGetProjectsInfinite<
   queryClient?: QueryClient,
 ): DefinedUseInfiniteQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 /**
- * 공개 공동제작을 모집 마감순으로 조회합니다.
+ * 공개 수요조사·공동제작을 DEADLINE(모집 마감순, 기본) 또는 LATEST(createdAt 내림차순)로 조회합니다. keyword는 제목·작가명 부분 검색(100자 이하)입니다.
  * size를 생략하면 페이지당 20개를 반환합니다. 무한 스크롤은 page=0부터 조회합니다.
  * 응답의 pageInfo.page + 1이 pageInfo.totalPages보다 작을 때 다음 page를 요청합니다.
  * 명시한 나라를 우선하고, 로그인한 팬이 나라를 생략하면 회원의 현재 위치를 사용합니다.
@@ -363,7 +364,7 @@ export function useGetProjectsInfinite<
   queryClient?: QueryClient,
 ): UseInfiniteQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 /**
- * 공개 공동제작을 모집 마감순으로 조회합니다.
+ * 공개 수요조사·공동제작을 DEADLINE(모집 마감순, 기본) 또는 LATEST(createdAt 내림차순)로 조회합니다. keyword는 제목·작가명 부분 검색(100자 이하)입니다.
  * size를 생략하면 페이지당 20개를 반환합니다. 무한 스크롤은 page=0부터 조회합니다.
  * 응답의 pageInfo.page + 1이 pageInfo.totalPages보다 작을 때 다음 page를 요청합니다.
  * 명시한 나라를 우선하고, 로그인한 팬이 나라를 생략하면 회원의 현재 위치를 사용합니다.
@@ -391,7 +392,7 @@ export function useGetProjectsInfinite<
   queryClient?: QueryClient,
 ): UseInfiniteQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 /**
- * 공개 공동제작을 모집 마감순으로 조회합니다.
+ * 공개 수요조사·공동제작을 DEADLINE(모집 마감순, 기본) 또는 LATEST(createdAt 내림차순)로 조회합니다. keyword는 제목·작가명 부분 검색(100자 이하)입니다.
  * size를 생략하면 페이지당 20개를 반환합니다. 무한 스크롤은 page=0부터 조회합니다.
  * 응답의 pageInfo.page + 1이 pageInfo.totalPages보다 작을 때 다음 page를 요청합니다.
  * 명시한 나라를 우선하고, 로그인한 팬이 나라를 생략하면 회원의 현재 위치를 사용합니다.
@@ -456,7 +457,7 @@ export type GetProjectsQueryResult = NonNullable<Awaited<ReturnType<typeof getPr
 export type GetProjectsQueryError = ErrorType<unknown>;
 
 /**
- * 공개 공동제작을 모집 마감순으로 조회합니다.
+ * 공개 수요조사·공동제작을 DEADLINE(모집 마감순, 기본) 또는 LATEST(createdAt 내림차순)로 조회합니다. keyword는 제목·작가명 부분 검색(100자 이하)입니다.
  * size를 생략하면 페이지당 20개를 반환합니다. 무한 스크롤은 page=0부터 조회합니다.
  * 응답의 pageInfo.page + 1이 pageInfo.totalPages보다 작을 때 다음 page를 요청합니다.
  * 명시한 나라를 우선하고, 로그인한 팬이 나라를 생략하면 회원의 현재 위치를 사용합니다.
@@ -484,7 +485,7 @@ export function useGetProjects<
   queryClient?: QueryClient,
 ): DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 /**
- * 공개 공동제작을 모집 마감순으로 조회합니다.
+ * 공개 수요조사·공동제작을 DEADLINE(모집 마감순, 기본) 또는 LATEST(createdAt 내림차순)로 조회합니다. keyword는 제목·작가명 부분 검색(100자 이하)입니다.
  * size를 생략하면 페이지당 20개를 반환합니다. 무한 스크롤은 page=0부터 조회합니다.
  * 응답의 pageInfo.page + 1이 pageInfo.totalPages보다 작을 때 다음 page를 요청합니다.
  * 명시한 나라를 우선하고, 로그인한 팬이 나라를 생략하면 회원의 현재 위치를 사용합니다.
@@ -512,7 +513,7 @@ export function useGetProjects<
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 /**
- * 공개 공동제작을 모집 마감순으로 조회합니다.
+ * 공개 수요조사·공동제작을 DEADLINE(모집 마감순, 기본) 또는 LATEST(createdAt 내림차순)로 조회합니다. keyword는 제목·작가명 부분 검색(100자 이하)입니다.
  * size를 생략하면 페이지당 20개를 반환합니다. 무한 스크롤은 page=0부터 조회합니다.
  * 응답의 pageInfo.page + 1이 pageInfo.totalPages보다 작을 때 다음 page를 요청합니다.
  * 명시한 나라를 우선하고, 로그인한 팬이 나라를 생략하면 회원의 현재 위치를 사용합니다.
@@ -532,7 +533,7 @@ export function useGetProjects<
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 /**
- * 공개 공동제작을 모집 마감순으로 조회합니다.
+ * 공개 수요조사·공동제작을 DEADLINE(모집 마감순, 기본) 또는 LATEST(createdAt 내림차순)로 조회합니다. keyword는 제목·작가명 부분 검색(100자 이하)입니다.
  * size를 생략하면 페이지당 20개를 반환합니다. 무한 스크롤은 page=0부터 조회합니다.
  * 응답의 pageInfo.page + 1이 pageInfo.totalPages보다 작을 때 다음 page를 요청합니다.
  * 명시한 나라를 우선하고, 로그인한 팬이 나라를 생략하면 회원의 현재 위치를 사용합니다.
@@ -565,6 +566,7 @@ export function useGetProjects<
  * 본인이 올린 PROJECT_IMAGE 파일 ID와 배송비 정책이 설정된 국가를 입력합니다.
  * 목표 금액은 모든 국가의 상품대금 합계이며 배송비와 세금은 제외합니다.
  * 모집 마감은 날짜의 23:59:59입니다. paymentDeadline을 생략하면 모집 마감 후 48시간까지 결제할 수 있습니다.
+ * expectedShippingDate는 예상 발송 시작일이며 결제 마감 날짜보다 뒤여야 합니다. USDC 안전결제를 받으려면 보내야 합니다.
  * 본인의 마감된 수요조사나 새 굿즈 제안을 연결할 수 있습니다.
  * 제안에서 열린 수요조사를 전환하면 원본 제안에 공동제작 결과도 연결합니다.
  * 같은 Idempotency-Key와 본문을 다시 보내면 처음 등록한 결과를 반환합니다.
@@ -637,6 +639,7 @@ export type CreateProjectMutationVariables = { data: BodyType<ProjectRegistratio
  * 본인이 올린 PROJECT_IMAGE 파일 ID와 배송비 정책이 설정된 국가를 입력합니다.
  * 목표 금액은 모든 국가의 상품대금 합계이며 배송비와 세금은 제외합니다.
  * 모집 마감은 날짜의 23:59:59입니다. paymentDeadline을 생략하면 모집 마감 후 48시간까지 결제할 수 있습니다.
+ * expectedShippingDate는 예상 발송 시작일이며 결제 마감 날짜보다 뒤여야 합니다. USDC 안전결제를 받으려면 보내야 합니다.
  * 본인의 마감된 수요조사나 새 굿즈 제안을 연결할 수 있습니다.
  * 제안에서 열린 수요조사를 전환하면 원본 제안에 공동제작 결과도 연결합니다.
  * 같은 Idempotency-Key와 본문을 다시 보내면 처음 등록한 결과를 반환합니다.
@@ -662,6 +665,89 @@ export const useCreateProject = <TError = ErrorType<unknown>, TContext = unknown
   TContext
 > => {
   return useMutation(getCreateProjectMutationOptions(options), queryClient);
+};
+/**
+ * 앱의 공유 성공 후 호출합니다. 로그인한 활성 회원의 공유 횟수를 집계하며 같은 회원·프로젝트·Idempotency-Key의 재전송은 한 번만 집계합니다. 새 공유마다 새 키(UUID 권장)를 사용합니다. 실제 수신자 열람 여부는 집계하지 않습니다.
+ * @summary 공동제작 공유 기록
+ */
+export const recordProjectShare = (
+  projectId: number,
+  options?: SecondParameter<typeof apiClient>,
+  signal?: AbortSignal,
+) => {
+  return apiClient<ProjectShareResult>(
+    { url: `/api/v1/projects/${projectId}/shares`, method: "POST", signal },
+    options,
+  );
+};
+
+export const getRecordProjectShareMutationKey = () => ["recordProjectShare"] as const;
+
+export const getRecordProjectShareMutationOptions = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof recordProjectShare>>,
+    TError,
+    RecordProjectShareMutationVariables,
+    TContext
+  >;
+  request?: SecondParameter<typeof apiClient>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof recordProjectShare>>,
+  TError,
+  RecordProjectShareMutationVariables,
+  TContext
+> => {
+  const mutationKey = getRecordProjectShareMutationKey();
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation && "mutationKey" in options.mutation && options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof recordProjectShare>>,
+    RecordProjectShareMutationVariables
+  > = (props) => {
+    const { projectId } = props ?? {};
+
+    return recordProjectShare(projectId, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type RecordProjectShareMutationResult = NonNullable<
+  Awaited<ReturnType<typeof recordProjectShare>>
+>;
+
+export type RecordProjectShareMutationError = ErrorType<unknown>;
+export type RecordProjectShareMutationVariables = { projectId: number };
+
+/**
+ * 앱의 공유 성공 후 호출합니다. 로그인한 활성 회원의 공유 횟수를 집계하며 같은 회원·프로젝트·Idempotency-Key의 재전송은 한 번만 집계합니다. 새 공유마다 새 키(UUID 권장)를 사용합니다. 실제 수신자 열람 여부는 집계하지 않습니다.
+ * @summary 공동제작 공유 기록
+ */
+export const useRecordProjectShare = <TError = ErrorType<unknown>, TContext = unknown>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof recordProjectShare>>,
+      TError,
+      RecordProjectShareMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof recordProjectShare>>,
+  TError,
+  RecordProjectShareMutationVariables,
+  TContext
+> => {
+  return useMutation(getRecordProjectShareMutationOptions(options), queryClient);
 };
 /**
  * 최신 문의와 답변을 조회합니다. 비밀 문의의 본문과 답변은 작성자에게만 표시합니다.
@@ -1027,7 +1113,7 @@ export function useGetProjectInquiries<
  * 모집·제작 현황, 단가 구간, 나라별 배송 정보를 공개합니다.
  * 로그인하면 내 나라 배송 가능 여부와 본인의 작가 팔로우·공동제작 좋아요 여부가 표시됩니다.
  * 로그인한 팬에게는 현재 탑승 상태를 표시하며, 결제 진행 중이면 대기 인원과 결제 완료 인원을 표시합니다.
- * TAKEN_DOWN은200과 최소 정보입니다. refundStatus는 NO_REFUND/IN_PROGRESS/ACTION_REQUIRED/INTEGRATION_PENDING/COMPLETED 환불 진행 요약이며, POLICY_PENDING은 정책 확정 전에 내려간 옛 작업입니다. 실제 작업이 없으면 null입니다.
+ * TAKEN_DOWN은200과 최소 정보입니다. refundStatus는 NO_REFUND/IN_PROGRESS/ACTION_REQUIRED/INTEGRATION_PENDING/COMPLETED 환불 진행 요약이며, POLICY_PENDING은 정책 확정 전에 내려간 옛 작업입니다. 실제 작업이 없으면 null입니다. 본인의 결제 건이 이미 발송된 국가에만 있으면 NO_REFUND를 반환합니다. 비로그인·비탑승자는 공동제작 전체 환불 요약입니다.
  * @summary 공동제작 상세 조회
  */
 export const getProject = (
@@ -1081,7 +1167,7 @@ export type GetProjectQueryError = ErrorType<unknown>;
  * 모집·제작 현황, 단가 구간, 나라별 배송 정보를 공개합니다.
  * 로그인하면 내 나라 배송 가능 여부와 본인의 작가 팔로우·공동제작 좋아요 여부가 표시됩니다.
  * 로그인한 팬에게는 현재 탑승 상태를 표시하며, 결제 진행 중이면 대기 인원과 결제 완료 인원을 표시합니다.
- * TAKEN_DOWN은200과 최소 정보입니다. refundStatus는 NO_REFUND/IN_PROGRESS/ACTION_REQUIRED/INTEGRATION_PENDING/COMPLETED 환불 진행 요약이며, POLICY_PENDING은 정책 확정 전에 내려간 옛 작업입니다. 실제 작업이 없으면 null입니다.
+ * TAKEN_DOWN은200과 최소 정보입니다. refundStatus는 NO_REFUND/IN_PROGRESS/ACTION_REQUIRED/INTEGRATION_PENDING/COMPLETED 환불 진행 요약이며, POLICY_PENDING은 정책 확정 전에 내려간 옛 작업입니다. 실제 작업이 없으면 null입니다. 본인의 결제 건이 이미 발송된 국가에만 있으면 NO_REFUND를 반환합니다. 비로그인·비탑승자는 공동제작 전체 환불 요약입니다.
  * @summary 공동제작 상세 조회
  */
 export function useGetProject<
@@ -1108,7 +1194,7 @@ export function useGetProject<
  * 모집·제작 현황, 단가 구간, 나라별 배송 정보를 공개합니다.
  * 로그인하면 내 나라 배송 가능 여부와 본인의 작가 팔로우·공동제작 좋아요 여부가 표시됩니다.
  * 로그인한 팬에게는 현재 탑승 상태를 표시하며, 결제 진행 중이면 대기 인원과 결제 완료 인원을 표시합니다.
- * TAKEN_DOWN은200과 최소 정보입니다. refundStatus는 NO_REFUND/IN_PROGRESS/ACTION_REQUIRED/INTEGRATION_PENDING/COMPLETED 환불 진행 요약이며, POLICY_PENDING은 정책 확정 전에 내려간 옛 작업입니다. 실제 작업이 없으면 null입니다.
+ * TAKEN_DOWN은200과 최소 정보입니다. refundStatus는 NO_REFUND/IN_PROGRESS/ACTION_REQUIRED/INTEGRATION_PENDING/COMPLETED 환불 진행 요약이며, POLICY_PENDING은 정책 확정 전에 내려간 옛 작업입니다. 실제 작업이 없으면 null입니다. 본인의 결제 건이 이미 발송된 국가에만 있으면 NO_REFUND를 반환합니다. 비로그인·비탑승자는 공동제작 전체 환불 요약입니다.
  * @summary 공동제작 상세 조회
  */
 export function useGetProject<
@@ -1135,7 +1221,7 @@ export function useGetProject<
  * 모집·제작 현황, 단가 구간, 나라별 배송 정보를 공개합니다.
  * 로그인하면 내 나라 배송 가능 여부와 본인의 작가 팔로우·공동제작 좋아요 여부가 표시됩니다.
  * 로그인한 팬에게는 현재 탑승 상태를 표시하며, 결제 진행 중이면 대기 인원과 결제 완료 인원을 표시합니다.
- * TAKEN_DOWN은200과 최소 정보입니다. refundStatus는 NO_REFUND/IN_PROGRESS/ACTION_REQUIRED/INTEGRATION_PENDING/COMPLETED 환불 진행 요약이며, POLICY_PENDING은 정책 확정 전에 내려간 옛 작업입니다. 실제 작업이 없으면 null입니다.
+ * TAKEN_DOWN은200과 최소 정보입니다. refundStatus는 NO_REFUND/IN_PROGRESS/ACTION_REQUIRED/INTEGRATION_PENDING/COMPLETED 환불 진행 요약이며, POLICY_PENDING은 정책 확정 전에 내려간 옛 작업입니다. 실제 작업이 없으면 null입니다. 본인의 결제 건이 이미 발송된 국가에만 있으면 NO_REFUND를 반환합니다. 비로그인·비탑승자는 공동제작 전체 환불 요약입니다.
  * @summary 공동제작 상세 조회
  */
 export function useGetProject<
@@ -1154,7 +1240,7 @@ export function useGetProject<
  * 모집·제작 현황, 단가 구간, 나라별 배송 정보를 공개합니다.
  * 로그인하면 내 나라 배송 가능 여부와 본인의 작가 팔로우·공동제작 좋아요 여부가 표시됩니다.
  * 로그인한 팬에게는 현재 탑승 상태를 표시하며, 결제 진행 중이면 대기 인원과 결제 완료 인원을 표시합니다.
- * TAKEN_DOWN은200과 최소 정보입니다. refundStatus는 NO_REFUND/IN_PROGRESS/ACTION_REQUIRED/INTEGRATION_PENDING/COMPLETED 환불 진행 요약이며, POLICY_PENDING은 정책 확정 전에 내려간 옛 작업입니다. 실제 작업이 없으면 null입니다.
+ * TAKEN_DOWN은200과 최소 정보입니다. refundStatus는 NO_REFUND/IN_PROGRESS/ACTION_REQUIRED/INTEGRATION_PENDING/COMPLETED 환불 진행 요약이며, POLICY_PENDING은 정책 확정 전에 내려간 옛 작업입니다. 실제 작업이 없으면 null입니다. 본인의 결제 건이 이미 발송된 국가에만 있으면 NO_REFUND를 반환합니다. 비로그인·비탑승자는 공동제작 전체 환불 요약입니다.
  * @summary 공동제작 상세 조회
  */
 export function useGetProject<
