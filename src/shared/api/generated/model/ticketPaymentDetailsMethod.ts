@@ -11,5 +11,9 @@ import type { TicketPaymentDetailsMethodType } from "./ticketPaymentDetailsMetho
 export interface TicketPaymentDetailsMethod {
   type?: TicketPaymentDetailsMethodType;
   card?: TicketPaymentDetailsCard;
-  usdcBalance?: string;
+  /**
+   * 서버에 저장된 USDC 잔액. 연결한 Circle 지갑(BASE-SEPOLIA)은 null이며 GET /api/v1/web3/wallets/me/balance로 조회합니다.
+   * @nullable
+   */
+  usdcBalance?: string | null;
 }

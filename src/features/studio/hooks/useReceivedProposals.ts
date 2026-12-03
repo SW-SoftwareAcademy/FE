@@ -87,7 +87,7 @@ export function useReceivedProposalsInfinite(status: ProposalBoxStatus) {
 // 제안 상세 (반려·수요조사 열기에 쓰는 version 포함)
 export function useReceivedProposal(proposalId?: string) {
   const id = Number(proposalId);
-  return useGetReceivedProposal(id, {
+  return useGetReceivedProposal(id, undefined, {
     query: {
       enabled: Number.isInteger(id) && id > 0,
       // 상세는 작품 대표 이미지를 referenceImageUrl 로 준다 (없으면 목록 썸네일)

@@ -10,6 +10,7 @@ import type { ArtistGoodsProposalDetailGoodsType } from "./artistGoodsProposalDe
 import type { ArtistGoodsProposalDetailPriceRange } from "./artistGoodsProposalDetailPriceRange";
 import type { ArtistGoodsProposalDetailStatus } from "./artistGoodsProposalDetailStatus";
 import type { ArtistProposalsProposer } from "./artistProposalsProposer";
+import type { TranslationBlock } from "./translationBlock";
 
 export interface ArtistGoodsProposalDetail {
   proposalId?: number;
@@ -25,6 +26,7 @@ export interface ArtistGoodsProposalDetail {
   surveyId?: number;
   projectId?: number;
   thumbnailUrl?: string;
+  translation?: TranslationBlock;
   version?: number;
   referenceImageUrl?: string;
   allowedActions?: ArtistGoodsProposalDetailAllowedActionsItem[];

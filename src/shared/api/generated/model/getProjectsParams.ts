@@ -17,6 +17,8 @@ export type GetProjectsParams = {
   sort?: GetProjectsSort;
   /** 발송 가능 여부로 필터링할 국가 코드 */
   countryCode?: GetProjectsCountryCode;
+  /** 제목·작가명 부분 검색, 최대100자 */
+  keyword?: string;
   /**
    * 조회할 페이지 번호. 첫 페이지는 0입니다.
    * @minimum 0

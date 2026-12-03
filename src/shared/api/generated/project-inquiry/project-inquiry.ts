@@ -27,6 +27,7 @@ import type {
 
 import type {
   GetMyProjectInquiriesParams,
+  GetMyProjectInquiryParams,
   ProjectInquiryRequestsCreate,
   ProjectInquiryResponsesCreated,
   ProjectInquiryResponsesDetail,
@@ -147,17 +148,21 @@ export const useCreateProjectInquiry = <TError = ErrorType<unknown>, TContext = 
  */
 export const getMyProjectInquiry = (
   inquiryId: number,
+  params?: GetMyProjectInquiryParams,
   options?: SecondParameter<typeof apiClient>,
   signal?: AbortSignal,
 ) => {
   return apiClient<ProjectInquiryResponsesDetail>(
-    { url: `/api/v1/projects/inquiries/${inquiryId}`, method: "GET", signal },
+    { url: `/api/v1/projects/inquiries/${inquiryId}`, method: "GET", params, signal },
     options,
   );
 };
 
-export const getGetMyProjectInquiryQueryKey = (inquiryId: number) => {
-  return [`/api/v1/projects/inquiries/${inquiryId}`] as const;
+export const getGetMyProjectInquiryQueryKey = (
+  inquiryId: number,
+  params?: GetMyProjectInquiryParams,
+) => {
+  return [`/api/v1/projects/inquiries/${inquiryId}`, ...(params ? [params] : [])] as const;
 };
 
 export const getGetMyProjectInquiryQueryOptions = <
@@ -165,6 +170,7 @@ export const getGetMyProjectInquiryQueryOptions = <
   TError = ErrorType<unknown>,
 >(
   inquiryId: number,
+  params?: GetMyProjectInquiryParams,
   options?: {
     query?: Partial<
       UseQueryOptions<Awaited<ReturnType<typeof getMyProjectInquiry>>, TError, TData>
@@ -174,10 +180,10 @@ export const getGetMyProjectInquiryQueryOptions = <
 ) => {
   const { query: queryOptions, request: requestOptions } = options ?? {};
 
-  const queryKey = queryOptions?.queryKey ?? getGetMyProjectInquiryQueryKey(inquiryId);
+  const queryKey = queryOptions?.queryKey ?? getGetMyProjectInquiryQueryKey(inquiryId, params);
 
   const queryFn: QueryFunction<Awaited<ReturnType<typeof getMyProjectInquiry>>> = ({ signal }) =>
-    getMyProjectInquiry(inquiryId, requestOptions, signal);
+    getMyProjectInquiry(inquiryId, params, requestOptions, signal);
 
   return {
     queryKey,
@@ -200,6 +206,7 @@ export function useGetMyProjectInquiry<
   TError = ErrorType<unknown>,
 >(
   inquiryId: number,
+  params: undefined | GetMyProjectInquiryParams,
   options: {
     query: Partial<
       UseQueryOptions<Awaited<ReturnType<typeof getMyProjectInquiry>>, TError, TData>
@@ -222,6 +229,7 @@ export function useGetMyProjectInquiry<
   TError = ErrorType<unknown>,
 >(
   inquiryId: number,
+  params?: GetMyProjectInquiryParams,
   options?: {
     query?: Partial<
       UseQueryOptions<Awaited<ReturnType<typeof getMyProjectInquiry>>, TError, TData>
@@ -244,6 +252,7 @@ export function useGetMyProjectInquiry<
   TError = ErrorType<unknown>,
 >(
   inquiryId: number,
+  params?: GetMyProjectInquiryParams,
   options?: {
     query?: Partial<
       UseQueryOptions<Awaited<ReturnType<typeof getMyProjectInquiry>>, TError, TData>
@@ -258,6 +267,7 @@ export function useGetMyProjectInquiry<
   TError = ErrorType<unknown>,
 >(
   inquiryId: number,
+  params?: GetMyProjectInquiryParams,
   options?: {
     query?: Partial<
       UseQueryOptions<Awaited<ReturnType<typeof getMyProjectInquiry>>, TError, TData>
@@ -266,7 +276,7 @@ export function useGetMyProjectInquiry<
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
-  const queryOptions = getGetMyProjectInquiryQueryOptions(inquiryId, options);
+  const queryOptions = getGetMyProjectInquiryQueryOptions(inquiryId, params, options);
 
   const query = useQuery(queryOptions, queryClient) as UseQueryResult<TData, TError> & {
     queryKey: DataTag<QueryKey, TData, TError>;

@@ -5,6 +5,7 @@
  * 한국 문화 기반 굿즈 공동제작 플랫폼 JOGAKBO의 API 문서
  * OpenAPI spec version: v1
  */
+import type { TranslationBlock } from "./translationBlock";
 
 /**
  * 공동제작별 정산 행. 정산 생성 전이면 settlementId·netAmount·bankPaidAt·paidQuantity가 null
@@ -34,4 +35,5 @@ export interface ArtistSettlementRow {
   thumbnailUrl?: string;
   /** @nullable */
   paidQuantity?: number | null;
+  translation?: TranslationBlock;
 }

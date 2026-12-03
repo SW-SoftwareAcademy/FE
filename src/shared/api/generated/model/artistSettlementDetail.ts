@@ -10,6 +10,7 @@ import type { ArtistSettlementCard } from "./artistSettlementCard";
 import type { ArtistSettlementDetailStatus } from "./artistSettlementDetailStatus";
 import type { ArtistSettlementHold } from "./artistSettlementHold";
 import type { ArtistSettlementUsdc } from "./artistSettlementUsdc";
+import type { TranslationBlock } from "./translationBlock";
 
 export interface ArtistSettlementDetail {
   settlementId?: number;
@@ -44,4 +45,5 @@ export interface ArtistSettlementDetail {
   unitPrice?: number;
   departedAt?: string;
   allCountriesShippedAt?: string;
+  translation?: TranslationBlock;
 }

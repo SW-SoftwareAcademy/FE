@@ -2,6 +2,7 @@ export * from "./artist/artist";
 export * from "./artist-application/artist-application";
 export * from "./artist-dashboard/artist-dashboard";
 export * from "./artist-goods-proposal/artist-goods-proposal";
+export * from "./artist-identity/artist-identity";
 export * from "./artist-post/artist-post";
 export * from "./artist-project-inquiry/artist-project-inquiry";
 export * from "./artist-project-studio/artist-project-studio";

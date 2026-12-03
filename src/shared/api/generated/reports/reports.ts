@@ -21,7 +21,7 @@ import type { ErrorType, BodyType } from "../../client";
 type SecondParameter<T extends (...args: never) => unknown> = Parameters<T>[1];
 
 /**
- * 활성 FAN만 PROJECT를 신고합니다. 다섯 사유 중 하나를 선택하며 detail은 선택·최대500자입니다.
+ * 활성 USER(FAN·ARTIST)만 PROJECT를 신고합니다. 다섯 사유 중 하나를 선택하며 detail은 선택·최대500자입니다.
  * 같은 회원·대상의 검토 중인 신고는 중복 접수하지 않습니다. 처리 후 다시 접수할 수 있습니다.
  * 신고자·접수 원문은 작가에게 공개하지 않습니다. 처리 결과는 REPORT_RESULT 인앱 알림으로 전달합니다.
  * @summary 공동제작 신고
@@ -87,7 +87,7 @@ export type CreateReportMutationError = ErrorType<unknown>;
 export type CreateReportMutationVariables = { data: BodyType<SubmitProjectReport> };
 
 /**
- * 활성 FAN만 PROJECT를 신고합니다. 다섯 사유 중 하나를 선택하며 detail은 선택·최대500자입니다.
+ * 활성 USER(FAN·ARTIST)만 PROJECT를 신고합니다. 다섯 사유 중 하나를 선택하며 detail은 선택·최대500자입니다.
  * 같은 회원·대상의 검토 중인 신고는 중복 접수하지 않습니다. 처리 후 다시 접수할 수 있습니다.
  * 신고자·접수 원문은 작가에게 공개하지 않습니다. 처리 결과는 REPORT_RESULT 인앱 알림으로 전달합니다.
  * @summary 공동제작 신고

@@ -6,6 +6,7 @@
  * OpenAPI spec version: v1
  */
 import type { GetReceivedProposalsBucket } from "./getReceivedProposalsBucket";
+import type { GetReceivedProposalsLang } from "./getReceivedProposalsLang";
 
 export type GetReceivedProposalsParams = {
   /** 조회할 굿즈 제안 분류 */
@@ -21,4 +22,6 @@ export type GetReceivedProposalsParams = {
    * @maximum 100
    */
   size?: number;
+  /** 기계 번역 표시 언어. lang → 회원 저장 언어 → ko. fil은 기존 허용값이며 번역은 en. 기존 원문 필드가 기준입니다. */
+  lang?: GetReceivedProposalsLang;
 };

@@ -29,6 +29,7 @@ import type {
   ArtistGoodsProposalDetail,
   ArtistProposalsDeclined,
   ArtistProposalsInbox,
+  GetReceivedProposalParams,
   GetReceivedProposalsParams,
   GoodsProposalDeclineRequest,
 } from "../model";
@@ -492,17 +493,21 @@ export function useGetReceivedProposals<
  */
 export const getReceivedProposal = (
   proposalId: number,
+  params?: GetReceivedProposalParams,
   options?: SecondParameter<typeof apiClient>,
   signal?: AbortSignal,
 ) => {
   return apiClient<ArtistGoodsProposalDetail>(
-    { url: `/api/v1/artists/me/proposals/${proposalId}`, method: "GET", signal },
+    { url: `/api/v1/artists/me/proposals/${proposalId}`, method: "GET", params, signal },
     options,
   );
 };
 
-export const getGetReceivedProposalQueryKey = (proposalId: number) => {
-  return [`/api/v1/artists/me/proposals/${proposalId}`] as const;
+export const getGetReceivedProposalQueryKey = (
+  proposalId: number,
+  params?: GetReceivedProposalParams,
+) => {
+  return [`/api/v1/artists/me/proposals/${proposalId}`, ...(params ? [params] : [])] as const;
 };
 
 export const getGetReceivedProposalQueryOptions = <
@@ -510,6 +515,7 @@ export const getGetReceivedProposalQueryOptions = <
   TError = ErrorType<unknown>,
 >(
   proposalId: number,
+  params?: GetReceivedProposalParams,
   options?: {
     query?: Partial<
       UseQueryOptions<Awaited<ReturnType<typeof getReceivedProposal>>, TError, TData>
@@ -519,10 +525,10 @@ export const getGetReceivedProposalQueryOptions = <
 ) => {
   const { query: queryOptions, request: requestOptions } = options ?? {};
 
-  const queryKey = queryOptions?.queryKey ?? getGetReceivedProposalQueryKey(proposalId);
+  const queryKey = queryOptions?.queryKey ?? getGetReceivedProposalQueryKey(proposalId, params);
 
   const queryFn: QueryFunction<Awaited<ReturnType<typeof getReceivedProposal>>> = ({ signal }) =>
-    getReceivedProposal(proposalId, requestOptions, signal);
+    getReceivedProposal(proposalId, params, requestOptions, signal);
 
   return {
     queryKey,
@@ -548,6 +554,7 @@ export function useGetReceivedProposal<
   TError = ErrorType<unknown>,
 >(
   proposalId: number,
+  params: undefined | GetReceivedProposalParams,
   options: {
     query: Partial<
       UseQueryOptions<Awaited<ReturnType<typeof getReceivedProposal>>, TError, TData>
@@ -573,6 +580,7 @@ export function useGetReceivedProposal<
   TError = ErrorType<unknown>,
 >(
   proposalId: number,
+  params?: GetReceivedProposalParams,
   options?: {
     query?: Partial<
       UseQueryOptions<Awaited<ReturnType<typeof getReceivedProposal>>, TError, TData>
@@ -598,6 +606,7 @@ export function useGetReceivedProposal<
   TError = ErrorType<unknown>,
 >(
   proposalId: number,
+  params?: GetReceivedProposalParams,
   options?: {
     query?: Partial<
       UseQueryOptions<Awaited<ReturnType<typeof getReceivedProposal>>, TError, TData>
@@ -615,6 +624,7 @@ export function useGetReceivedProposal<
   TError = ErrorType<unknown>,
 >(
   proposalId: number,
+  params?: GetReceivedProposalParams,
   options?: {
     query?: Partial<
       UseQueryOptions<Awaited<ReturnType<typeof getReceivedProposal>>, TError, TData>
@@ -623,7 +633,7 @@ export function useGetReceivedProposal<
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
-  const queryOptions = getGetReceivedProposalQueryOptions(proposalId, options);
+  const queryOptions = getGetReceivedProposalQueryOptions(proposalId, params, options);
 
   const query = useQuery(queryOptions, queryClient) as UseQueryResult<TData, TError> & {
     queryKey: DataTag<QueryKey, TData, TError>;

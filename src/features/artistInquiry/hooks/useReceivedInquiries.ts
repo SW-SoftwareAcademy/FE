@@ -40,7 +40,7 @@ export function useWaitingInquiryCount() {
 
 export function useReceivedInquiry(inquiryId?: string) {
   const id = Number(inquiryId);
-  return useGetReceivedInquiry(id, { query: { enabled: Number.isInteger(id) && id > 0 } });
+  return useGetReceivedInquiry(id, undefined, { query: { enabled: Number.isInteger(id) && id > 0 } });
 }
 
 export function useAnswerInquiry() {

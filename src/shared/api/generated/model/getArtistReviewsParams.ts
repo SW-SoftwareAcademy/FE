@@ -8,6 +8,8 @@
 import type { GetArtistReviewsLang } from "./getArtistReviewsLang";
 
 export type GetArtistReviewsParams = {
+  /** 선택하면 해당 공동제작의 후기와 summary만 반환합니다 */
+  projectId?: number;
   /**
    * 페이지 번호(0부터)
    * @minimum 0

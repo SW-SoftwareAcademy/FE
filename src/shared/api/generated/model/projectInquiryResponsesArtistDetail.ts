@@ -8,6 +8,7 @@
 import type { ProjectInquiryResponsesAnswer } from "./projectInquiryResponsesAnswer";
 import type { ProjectInquiryResponsesArtistDetailStatus } from "./projectInquiryResponsesArtistDetailStatus";
 import type { ProjectInquiryResponsesMember } from "./projectInquiryResponsesMember";
+import type { TranslationBlock } from "./translationBlock";
 
 export interface ProjectInquiryResponsesArtistDetail {
   inquiryId?: number;
@@ -22,4 +23,5 @@ export interface ProjectInquiryResponsesArtistDetail {
   member?: ProjectInquiryResponsesMember;
   projectId?: number;
   projectTitle?: string;
+  translation?: TranslationBlock;
 }

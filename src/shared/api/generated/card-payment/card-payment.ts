@@ -148,6 +148,7 @@ export const useCompletePayment = <TError = ErrorType<unknown>, TContext = unkno
   return useMutation(getCompletePaymentMutationOptions(options), queryClient);
 };
 /**
+ * 엑심베이 SDK 호출 직전에 구매자 성명을 입력받아 customer.fullName과 customer.email을 전달해야 합니다. 활동명을 실명으로 대체하지 않습니다. 서버 회원 실명 저장은 하지 않습니다.
  * ‘지금 결제하기’를 눌렀을 때 호출합니다. 모집 마감 후 결제가 열린 본인의 `CARD` 뱃표가 필요합니다.
  *
  * - **경로**에 탑승 응답 또는 `GET /api/v1/participations/me`에서 받은 `participationId`를 넣으세요.
@@ -223,6 +224,7 @@ export type PreparePaymentMutationError = ErrorType<unknown>;
 export type PreparePaymentMutationVariables = { participationId: number };
 
 /**
+ * 엑심베이 SDK 호출 직전에 구매자 성명을 입력받아 customer.fullName과 customer.email을 전달해야 합니다. 활동명을 실명으로 대체하지 않습니다. 서버 회원 실명 저장은 하지 않습니다.
  * ‘지금 결제하기’를 눌렀을 때 호출합니다. 모집 마감 후 결제가 열린 본인의 `CARD` 뱃표가 필요합니다.
  *
  * - **경로**에 탑승 응답 또는 `GET /api/v1/participations/me`에서 받은 `participationId`를 넣으세요.

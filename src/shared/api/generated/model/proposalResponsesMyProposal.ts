@@ -8,6 +8,7 @@
 import type { ProposalResponsesArtistSummary } from "./proposalResponsesArtistSummary";
 import type { ProposalResponsesMyProposalGoodsType } from "./proposalResponsesMyProposalGoodsType";
 import type { ProposalResponsesMyProposalStatus } from "./proposalResponsesMyProposalStatus";
+import type { TranslationBlock } from "./translationBlock";
 
 export interface ProposalResponsesMyProposal {
   proposalId?: number;
@@ -20,4 +21,5 @@ export interface ProposalResponsesMyProposal {
   projectId?: number;
   /** 공개 작가 답변. 내부 반려 사유는 반환하지 않습니다. */
   artistReply?: string;
+  translation?: TranslationBlock;
 }

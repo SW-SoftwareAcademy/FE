@@ -43,4 +43,14 @@ export interface TicketPaymentDetails {
    * @nullable
    */
   refund?: TicketRefund;
+  /**
+   * USDC 안전결제의 작가 지갑 주소. 등록된 주문 값, 없으면 작가의 현재 Base Sepolia 지갑. 지갑이 없거나 CARD면 null
+   * @nullable
+   */
+  artistWalletAddress?: string | null;
+  /**
+   * USDC 안전결제의 발송 기한(예상 발송일 23:59:59 KST 또는 등록된 주문 값). 정할 수 없거나 CARD면 null
+   * @nullable
+   */
+  shipDeadline?: string | null;
 }
