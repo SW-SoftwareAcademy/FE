@@ -35,7 +35,6 @@ import Skeleton from "@/shared/components/ui/Skeleton";
 import Text from "@/shared/components/ui/Text";
 import { useT } from "@/shared/i18n";
 import { formatWon } from "@/shared/lib/currency";
-import { shareMessage } from "@/shared/lib/share";
 import { useToastStore } from "@/shared/stores/toastStore";
 import { colors } from "@/shared/theme/colors";
 
@@ -636,8 +635,12 @@ export default function TicketDetail() {
         right={
           ticket ? (
             <Pressable
+              // 세로 탑승권 이미지 저장 · 링크 복사 화면 (Figma C. 뱃표 공유)
               onPress={() =>
-                shareMessage(t("JOGAKBO 뱃표 · {{title}}", { title: ticket.item.title }))
+                router.push({
+                  pathname: "/tickets/share/[ticketId]",
+                  params: { ticketId: ticket.id },
+                })
               }
               hitSlop={8}
               accessibilityLabel={t("공유")}
