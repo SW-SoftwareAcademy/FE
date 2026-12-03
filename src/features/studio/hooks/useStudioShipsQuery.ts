@@ -51,7 +51,7 @@ const toStatus = (item: StudioProjectItem): StudioShipStatus => {
     case "SHIPPED":
       return "shipped";
     default:
-      // ENDED = 발송 완료·모집 실패·게시 중단
+      // ENDED = SHIPPED(발송 완료) + FAILED(실패, 결정 대기 포함) + TAKEN_DOWN(내림)
       return item.status === "SHIPPED" ? "shipped" : "failed";
   }
 };

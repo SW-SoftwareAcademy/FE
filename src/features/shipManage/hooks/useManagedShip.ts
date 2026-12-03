@@ -56,7 +56,7 @@ export function useShipPassengers(shipId: string | undefined, filter: PaidFilter
   return { ...query, passengers, totalCount: totalCountOf(pages) };
 }
 
-// 상태 변경: 연장(deadline 은 해당일 23:59:59) · 실패 확정 · 제작 시작 · 제작 완료
+// 상태 변경: 연장(deadline 은 해당일 23:59:59) · 실패 확정 · 결제 완료 처리 · 제작 시작 · 제작 완료
 export function useChangeShipStatus(shipId?: string) {
   const projectId = toProjectId(shipId);
   const mutation = useChangeMyProjectStatus({

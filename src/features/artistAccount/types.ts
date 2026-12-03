@@ -48,7 +48,10 @@ export interface SettlementDetail {
   title: string;
   summary: string;
   shippedLabel?: string;
+  // 결제 수단별 줄 (예: 카드 결제 · 12개 (5건))
+  cardLabel: string;
   cardAmount: number;
+  usdcLabel: string;
   usdcAmount: number;
   grossAmount: number;
   feeRate: number;

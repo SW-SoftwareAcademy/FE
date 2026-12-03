@@ -45,12 +45,20 @@ interface SettlementResponse {
   feeRate?: number;
   feeAmount?: number;
   netAmount?: number;
-  card?: { grossAmount?: number; paidAt?: string | null; netAmount?: number };
+  card?: {
+    grossAmount?: number;
+    paidAt?: string | null;
+    netAmount?: number;
+    quantity?: number;
+    paymentCount?: number;
+  };
   usdc?: {
     grossAmount?: number;
-    payoutAmountUsdc?: string;
+    payoutAmountUsdc?: string | number;
     status?: string;
     paidAt?: string | null;
+    quantity?: number;
+    paymentCount?: number;
   };
   bankAccount?: { bankName?: string; accountNumberMasked?: string } | null;
   paidQuantity?: number;
@@ -117,7 +125,19 @@ export function useSettlements(month?: string) {
   };
 }
 
-const toSettlementDetail = (raw: unknown): SettlementDetail => {
+// 결제 수단 줄 이름: 수량·건수가 오면 "카드 결제 · 12개 (5건)", 없으면 이름만
+const methodLabel = (name: string, method?: { quantity?: number; paymentCount?: number }) => {
+  if (method?.quantity === undefined || method.quantity === null) return tr(name);
+  return method.paymentCount === undefined || method.paymentCount === null
+    ? tr("{{method}} · {{n}}개", { method: tr(name), n: method.quantity })
+    : tr("{{method}} · {{n}}개 ({{count}}건)", {
+        method: tr(name),
+        n: method.quantity,
+        count: method.paymentCount,
+      });
+};
+
+export const toSettlementDetail = (raw: unknown): SettlementDetail => {
   const detail = raw as SettlementResponse;
   const departed = monthDayLabel(detail.departedAt);
   const shipped = monthDayLabel(detail.allCountriesShippedAt);
@@ -130,7 +150,9 @@ const toSettlementDetail = (raw: unknown): SettlementDetail => {
       ? tr("{{n}}개 · {{date}} 출항", { n: detail.paidQuantity ?? 0, date: departed })
       : tr("{{n}}개", { n: detail.paidQuantity ?? 0 }),
     shippedLabel: shipped ? tr("{{date}} 발송 완료", { date: shipped }) : undefined,
+    cardLabel: methodLabel("카드 결제", detail.card),
     cardAmount: detail.card?.grossAmount ?? 0,
+    usdcLabel: methodLabel("USDC 결제", detail.usdc),
     usdcAmount: detail.usdc?.grossAmount ?? 0,
     grossAmount: detail.grossAmount ?? 0,
     feeRate: detail.feeRate ?? 0,

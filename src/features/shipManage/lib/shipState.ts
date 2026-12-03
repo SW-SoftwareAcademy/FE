@@ -105,9 +105,11 @@ export const toManagedShip = (detail: StudioProjectDetail): ManagedShip => {
     pendingPeople: detail.pendingCount ?? 0,
     deadline: dateKeyOf(detail.fundingEndAt),
     paymentDueLabel: paymentDeadline ? remainingLabel(detail.paymentDeadline) : undefined,
+    // 결제 기한 연장 · 결제 완료 처리는 마감 뒤에만 열린다
     paymentExpired:
       status === "paying" &&
       (detail.allowedActions?.includes("EXTEND_PAYMENT") ||
+        detail.allowedActions?.includes("COMPLETE_PAYMENT") ||
         (paymentDeadline ? paymentDeadline.getTime() <= Date.now() : false)),
     failedConfirmed: detail.status === "FAILED" || detail.status === "TAKEN_DOWN",
     launchDate: monthDayLabel(detail.departedAt) || undefined,
