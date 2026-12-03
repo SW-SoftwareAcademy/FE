@@ -65,7 +65,11 @@ export default function TicketPass({ ticket }: { ticket: Ticket }) {
             {waiting ? "대기 순번" : "탑승 번호"}
           </Text>
           <Text className="font-bold text-[20px] leading-[26px]">
-            {waiting ? t("{{n}}번", { n: item.waitNumber }) : `No.${item.boardingNumber}`}
+            {waiting
+              ? t("{{n}}번", { n: item.waitNumber })
+              : item.boardingNumber == null
+                ? "-"
+                : `No.${item.boardingNumber}`}
           </Text>
         </View>
         <TicketStamp status={status} large />

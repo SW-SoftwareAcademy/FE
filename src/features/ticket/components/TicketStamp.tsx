@@ -13,6 +13,7 @@ import {
 import { StyleSheet, View } from "react-native";
 import type { TicketStatus } from "@/features/ticket/types";
 import Text from "@/shared/components/ui/Text";
+import { useT } from "@/shared/i18n";
 import { colors } from "@/shared/theme/colors";
 
 const GOLD = "#C9A23A";
@@ -37,7 +38,11 @@ export default function TicketStamp({
   status: TicketStatus;
   large?: boolean;
 }) {
+  const t = useT();
   const { icon: Icon, label, color } = STAMP[status];
+  // 띄어쓰기가 있는 번역(영어 등)만 단어 사이에서 두 줄로. 일본어 · 한국어는 글자 중간에서 끊기지 않게 한 줄
+  const shown = t(label);
+  const lines = shown.includes(" ") ? 2 : 1;
   // Figma 도장: 탑승 중은 속이 찬 사람 모양
   const filled = status === "boarding";
 
@@ -49,8 +54,16 @@ export default function TicketStamp({
         fill={filled ? color : "none"}
         strokeWidth={filled ? 1.5 : 2}
       />
-      <Text className="font-bold" style={{ color, fontSize: large ? 13 : 12 }}>
-        {label}
+      {/* 도장은 뱃표 오른쪽 칸(목록 86 · 상세 96)을 넘지 않게 최대 너비를 둔다.
+          그래도 넘치면 글자를 줄여 도장 안에 맞춘다 */}
+      <Text
+        className="text-center font-bold"
+        style={{ color, fontSize: large ? 13 : 12 }}
+        numberOfLines={lines}
+        adjustsFontSizeToFit
+        minimumFontScale={0.7}
+      >
+        {shown}
       </Text>
     </View>
   );
@@ -67,6 +80,6 @@ const styles = StyleSheet.create({
     paddingHorizontal: 7,
     transform: [{ rotate: "8deg" }],
   },
-  small: { minWidth: 53, height: 44 },
-  large: { minWidth: 62, height: 50 },
+  small: { minWidth: 53, maxWidth: 74, minHeight: 44, paddingVertical: 3 },
+  large: { minWidth: 62, maxWidth: 80, minHeight: 50, paddingVertical: 4 },
 });
