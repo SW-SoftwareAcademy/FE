@@ -13,7 +13,7 @@ export default function PaymentExpiredBody({ item }: { item: CoproductionDetail 
   const t = useT();
   return (
     <View className="flex-1">
-      <PaymentHeader title={item.title} />
+      <PaymentHeader title={item.title} projectId={item.id} />
       <View className="h-14 items-center justify-center bg-line">
         <Text className="font-bold text-[15px]">결제 기한이 지나 탑승이 취소됐어요</Text>
       </View>

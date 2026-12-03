@@ -91,6 +91,11 @@ export default function TicketCard({ ticket, onPress }: TicketCardProps) {
   const refund = status === "failed" && ticket.refundAmount ? ticket.refundAmount : undefined;
   const urgent = status === "paymentDue";
   const trackingUrl = status === "launched" ? meta.trackingUrl : undefined;
+  // 탑승 접수일 (대기 탑승은 대기 접수일) · 11.26
+  const boardedDate = meta.boardedAt?.slice(5);
+  const boardedLabel = boardedDate
+    ? t(waiting ? "{{date}} 대기 접수" : "{{date}} 탑승", { date: boardedDate })
+    : undefined;
 
   return (
     <Pressable onPress={onPress} style={styles.card}>
@@ -113,8 +118,9 @@ export default function TicketCard({ ticket, onPress }: TicketCardProps) {
             <Text className="font-bold text-[15px]" numberOfLines={1}>
               {item.title}
             </Text>
-            <Text className="mt-0.5 text-[12px] text-sub">
+            <Text className="mt-0.5 text-[12px] text-sub" numberOfLines={1}>
               {t("{{name}} 작가", { name: item.artistName })}
+              {boardedLabel ? ` · ${boardedLabel}` : ""}
             </Text>
             {trackingUrl ? (
               <Pressable

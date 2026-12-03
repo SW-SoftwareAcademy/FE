@@ -8,12 +8,12 @@ import useCoproductionQuery from "@/features/coproduction/hooks/useCoproductionQ
 import { useBoardingStore } from "@/features/coproduction/store/boardingStore";
 import type { CoproductionDetail } from "@/features/coproduction/types";
 import { toDotDate } from "@/features/ticket/lib/ticketDate";
+import useShareProject from "@/features/coproduction/hooks/useShareProject";
 import type { BoardingResponse } from "@/shared/api/generated/model";
 import BackHeader from "@/shared/components/layout/BackHeader";
 import Skeleton from "@/shared/components/ui/Skeleton";
 import Text from "@/shared/components/ui/Text";
 import { COUNTRY_LABEL, type CountryCode, MY_COUNTRY } from "@/shared/constants/country";
-import { shareMessage } from "@/shared/lib/share";
 import { useT } from "@/shared/i18n";
 
 interface ResultContent {
@@ -88,6 +88,7 @@ function ResultBody({
   isWaitlist: boolean;
 }) {
   const t = useT();
+  const shareProject = useShareProject(item.id);
   if (!result?.participationId) {
     return (
       <View className="flex-1 items-center justify-center">
@@ -131,7 +132,7 @@ function ResultBody({
         <Text className="flex-1 font-medium text-[13px] leading-[20px]">{content.message}</Text>
         <Pressable
           onPress={() =>
-            shareMessage(t("JOGAKBO 공동제작 · {{title}} 같이 타요", { title: item.title }))
+            shareProject(t("JOGAKBO 공동제작 · {{title}} 같이 타요", { title: item.title }))
           }
           className="h-9 items-center justify-center rounded-full bg-navy px-5 active:bg-navy-pressed"
         >

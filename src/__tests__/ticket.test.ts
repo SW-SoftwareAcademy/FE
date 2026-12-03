@@ -50,6 +50,18 @@ describe("toTicket", () => {
     ).toMatchObject({ canConfirmReceipt: false });
     expect(toTicket({ status: "BOARDING" })).toBeNull();
   });
+
+  it("목록의 탑승 접수 시각을 날짜로 담는다 (시간대 없는 KST)", () => {
+    const ticket = toTicket({
+      participationId: 3,
+      status: "WAITING",
+      displayState: "WAITING",
+      boardedAt: "2026-11-26T23:30:00",
+    });
+
+    expect(ticket?.meta.boardedAt).toBe("2026.11.26");
+    expect(toTicket({ participationId: 4, status: "BOARDING" })?.meta.boardedAt).toBeUndefined();
+  });
 });
 
 describe("toTicketDetail", () => {

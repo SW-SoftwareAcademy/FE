@@ -156,6 +156,8 @@ export const toTicket = (source: Item): Ticket | null => {
       totalPeople: source.participantCount,
     },
     meta: {
+      // 탑승 접수 시각 (대기 탑승은 대기 접수 시각)
+      boardedAt: toDotDate(source.boardedAt),
       deadlineLabel: toDeadlineLabel(source.paymentDeadline),
       endedAt: toMonthDay(source.finishedAt),
       progressNote: source.progressNote,

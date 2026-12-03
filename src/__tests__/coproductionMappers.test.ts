@@ -188,6 +188,11 @@ describe("공동제작 상세", () => {
     });
   });
 
+  it("서버 공유 횟수를 담고, 없으면 숫자를 숨긴다", () => {
+    expect(toCoproductionDetail({ ...detail, shareCount: 12 }).shareCount).toBe(12);
+    expect(toCoproductionDetail(detail).shareCount).toBeUndefined();
+  });
+
   it("내려간 배는 removed 로 본다", () => {
     expect(toCoproductionDetail({ ...detail, status: "TAKEN_DOWN" }).closed).toBe("removed");
   });

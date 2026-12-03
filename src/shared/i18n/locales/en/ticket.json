@@ -44,6 +44,8 @@
   "결제 완료 · 곧 제작을 시작해요": "Paid · Production starts soon",
   "{{date}}에 받았어요": "Received on {{date}}",
   "탑승 취소 · {{date}}": "Boarding cancelled · {{date}}",
+  "{{date}} 탑승": "Boarded {{date}}",
+  "{{date}} 대기 접수": "Waitlisted {{date}}",
   "결제 기한이 지나 취소됐어요": "Cancelled because the payment deadline passed",
   "이번엔 자리가 나지 않았어요": "No spot opened up this time",
   "운영 정책에 맞지 않아 내려갔어요": "Taken down for violating our policies",
