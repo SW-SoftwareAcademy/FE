@@ -188,6 +188,46 @@ function OutlineButton({
   );
 }
 
+// 결제 진행 옆 작은 배: 선체만 두면 잘린 조각처럼 보여서 까치 사공 · 결제한 승객(최대 3)을 태운다
+const MINI_BOAT = { width: 60, height: 38, hull: 14 };
+
+function MiniBoat({ paid }: { paid: number }) {
+  return (
+    <View style={{ width: MINI_BOAT.width, height: MINI_BOAT.height }}>
+      <Image
+        source={BOAT_IMAGES.boatman}
+        style={{ position: "absolute", left: 3, bottom: MINI_BOAT.hull - 5, width: 21, height: 24 }}
+        contentFit="contain"
+      />
+      {BOAT_IMAGES.passengers.slice(0, Math.min(3, paid)).map((source, index) => (
+        <Image
+          key={index}
+          source={source}
+          style={{
+            position: "absolute",
+            left: 24 + index * 10,
+            bottom: MINI_BOAT.hull - 4,
+            width: 12,
+            height: 13,
+          }}
+          contentFit="contain"
+        />
+      ))}
+      <Image
+        source={BOAT_IMAGES.hull}
+        style={{
+          position: "absolute",
+          left: 0,
+          bottom: 0,
+          width: MINI_BOAT.width,
+          height: MINI_BOAT.hull,
+        }}
+        contentFit="contain"
+      />
+    </View>
+  );
+}
+
 function PaymentProgress({ ticket }: { ticket: Ticket }) {
   const t = useT();
   const { item } = ticket;
@@ -196,7 +236,7 @@ function PaymentProgress({ ticket }: { ticket: Ticket }) {
 
   return (
     <View className="flex-row items-center gap-3">
-      <Image source={BOAT_IMAGES.hull} style={{ width: 52, height: 13 }} contentFit="contain" />
+      <MiniBoat paid={item.paidPeople ?? 0} />
       <View className="flex-1">
         <Text className="font-bold text-[16px]">
           {t("{{total}}명 중 {{paid}}명 결제", {
