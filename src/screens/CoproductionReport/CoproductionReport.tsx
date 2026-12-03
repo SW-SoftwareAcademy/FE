@@ -11,7 +11,7 @@ import { useCreateReport } from "@/shared/api/generated/reports/reports";
 import type { SubmitProjectReportReason } from "@/shared/api/generated/model";
 import BackHeader from "@/shared/components/layout/BackHeader";
 import Skeleton from "@/shared/components/ui/Skeleton";
-import Text from "@/shared/components/ui/Text";
+import Text, { NO_FONT_PADDING } from "@/shared/components/ui/Text";
 import { useToastStore } from "@/shared/stores/toastStore";
 import { colors } from "@/shared/theme/colors";
 import { useT } from "@/shared/i18n";
@@ -141,7 +141,7 @@ export default function CoproductionReport() {
           placeholder={t("어떤 점이 문제인지 알려 주세요")}
           placeholderTextColor={colors.muted}
           className="mt-3 min-h-[64px] rounded-xl border border-line bg-card px-3.5 py-3 font-regular text-[14px] text-ink"
-          style={{ textAlignVertical: "top" }}
+          style={[NO_FONT_PADDING, { textAlignVertical: "top" }]}
         />
         <Text className="mt-2 text-[12px] text-sub">신고한 사람은 작가에게 공개되지 않아요</Text>
       </ScrollView>

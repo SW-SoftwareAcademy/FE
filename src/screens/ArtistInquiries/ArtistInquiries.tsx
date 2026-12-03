@@ -99,7 +99,7 @@ export default function ArtistInquiries() {
   };
 
   return (
-    <SafeAreaView edges={["top"]} className="flex-1 bg-paper">
+    <SafeAreaView edges={["top", "bottom"]} className="flex-1 bg-paper">
       <BackHeader title="받은 문의" />
       <View className="flex-row gap-2 px-5 pb-2 pt-2">
         {INQUIRY_FILTERS.map((key) => (

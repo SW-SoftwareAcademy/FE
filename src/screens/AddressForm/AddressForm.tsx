@@ -22,7 +22,7 @@ import BackHeader from "@/shared/components/layout/BackHeader";
 import Chip from "@/shared/components/ui/Chip";
 import FormField, { inputClassName } from "@/shared/components/ui/FormField";
 import QueryErrorView from "@/shared/components/ui/QueryErrorView";
-import Text from "@/shared/components/ui/Text";
+import Text, { NO_FONT_PADDING } from "@/shared/components/ui/Text";
 import { useT } from "@/shared/i18n";
 import { COUNTRY_LABEL } from "@/shared/constants/country";
 import { useToastStore } from "@/shared/stores/toastStore";
@@ -105,7 +105,7 @@ function AddressFormBody({ editing, autoDefault, myCountry }: AddressFormBodyPro
             placeholderTextColor={PLACEHOLDER}
             keyboardType={name === "phone" ? "phone-pad" : "default"}
             className={inputClassName(error?.message)}
-            style={inputStyle}
+            style={[NO_FONT_PADDING, inputStyle]}
           />
         </FormField>
       )}

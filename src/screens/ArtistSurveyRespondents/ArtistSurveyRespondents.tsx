@@ -29,7 +29,7 @@ export default function ArtistSurveyRespondents() {
       : "아직 응답한 팬이 없어요";
 
   return (
-    <SafeAreaView edges={["top"]} className="flex-1 bg-paper">
+    <SafeAreaView edges={["top", "bottom"]} className="flex-1 bg-paper">
       <BackHeader title={t("응답한 팬 {{n}}명", { n: totalCount })} />
       <FlatList
         data={respondents}

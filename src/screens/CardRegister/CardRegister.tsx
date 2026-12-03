@@ -27,7 +27,7 @@ import { type CardFormValues, cardSchema } from "@/features/paymentMethod/schema
 import BackHeader from "@/shared/components/layout/BackHeader";
 import BottomSheet from "@/shared/components/ui/BottomSheet";
 import FormField, { inputClassName } from "@/shared/components/ui/FormField";
-import Text from "@/shared/components/ui/Text";
+import Text, { NO_FONT_PADDING } from "@/shared/components/ui/Text";
 import { useT } from "@/shared/i18n";
 import { COUNTRY_LABEL, MY_COUNTRY } from "@/shared/constants/country";
 import { useToastStore } from "@/shared/stores/toastStore";
@@ -106,7 +106,7 @@ export default function CardRegister() {
                   placeholder="1234 5678 9012 3456"
                   placeholderTextColor={PLACEHOLDER}
                   className={inputClassName(error?.message)}
-                  style={inputStyle}
+                  style={[NO_FONT_PADDING, inputStyle]}
                 />
               </FormField>
             )}
@@ -132,7 +132,7 @@ export default function CardRegister() {
                     placeholder="MM / YY"
                     placeholderTextColor={PLACEHOLDER}
                     className={inputClassName(error?.message)}
-                    style={inputStyle}
+                    style={[NO_FONT_PADDING, inputStyle]}
                   />
                 </FormField>
               )}
@@ -151,7 +151,7 @@ export default function CardRegister() {
                     placeholder={t("3자리")}
                     placeholderTextColor={PLACEHOLDER}
                     className={inputClassName(error?.message)}
-                    style={inputStyle}
+                    style={[NO_FONT_PADDING, inputStyle]}
                   />
                 </FormField>
               )}
@@ -172,7 +172,7 @@ export default function CardRegister() {
                   placeholder="HANA KIM"
                   placeholderTextColor={PLACEHOLDER}
                   className={inputClassName(error?.message)}
-                  style={inputStyle}
+                  style={[NO_FONT_PADDING, inputStyle]}
                 />
               </FormField>
             )}
@@ -227,7 +227,7 @@ export default function CardRegister() {
                     placeholder="150-0001"
                     placeholderTextColor={PLACEHOLDER}
                     className={inputClassName(error?.message)}
-                    style={inputStyle}
+                    style={[NO_FONT_PADDING, inputStyle]}
                   />
                 </FormField>
               )}

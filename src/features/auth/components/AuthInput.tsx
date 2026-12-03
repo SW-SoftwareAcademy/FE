@@ -1,7 +1,7 @@
 import { Check, Eye, EyeOff, TriangleAlert } from "lucide-react-native";
 import { type ReactNode, useState } from "react";
 import { Pressable, TextInput, type TextInputProps, View } from "react-native";
-import Text from "@/shared/components/ui/Text";
+import Text, { NO_FONT_PADDING } from "@/shared/components/ui/Text";
 import { useT } from "@/shared/i18n";
 import { colors, fonts } from "@/shared/theme/colors";
 
@@ -78,7 +78,7 @@ export default function AuthInput({
             autoCorrect={false}
             placeholderTextColor={PLACEHOLDER}
             className={`flex-1 text-[15px] ${editable ? "text-ink" : "text-sub"}`}
-            style={{ fontFamily: fonts.regular }}
+            style={[NO_FONT_PADDING, { fontFamily: fonts.regular }]}
           />
           {right}
           {secure && (

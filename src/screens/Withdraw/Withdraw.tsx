@@ -17,7 +17,7 @@ import Button from "@/shared/components/ui/Button";
 import Chip from "@/shared/components/ui/Chip";
 import ConfirmDialog from "@/shared/components/ui/ConfirmDialog";
 import QueryErrorView from "@/shared/components/ui/QueryErrorView";
-import Text from "@/shared/components/ui/Text";
+import Text, { NO_FONT_PADDING } from "@/shared/components/ui/Text";
 import { tr, useT } from "@/shared/i18n";
 import { useToastStore } from "@/shared/stores/toastStore";
 import { colors, fonts } from "@/shared/theme/colors";
@@ -158,7 +158,7 @@ function WithdrawForm() {
           placeholder={t("더 하고 싶은 말이 있다면 적어 주세요")}
           placeholderTextColor="#A29A83"
           className="mt-5 min-h-[56px] rounded-xl border border-line bg-card px-4 py-3.5 text-[14px] text-ink"
-          style={{ fontFamily: fonts.regular, textAlignVertical: "top" }}
+          style={[NO_FONT_PADDING, { fontFamily: fonts.regular, textAlignVertical: "top" }]}
         />
         <Text className="mt-1.5 text-right text-[12px] text-sub">
           {memo.length}/{MEMO_MAX}

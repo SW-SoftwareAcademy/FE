@@ -19,7 +19,7 @@ export default function SurveyGridCard({ survey }: { survey: Survey }) {
       onPress={() =>
         router.push({ pathname: "/surveys/[surveyId]", params: { surveyId: survey.id } })
       }
-      className="flex-1"
+      className="w-full"
     >
       <View className="aspect-square overflow-hidden rounded-xl bg-tint">
         <Image

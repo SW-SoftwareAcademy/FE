@@ -3,6 +3,7 @@ import { Pressable, TextInput, View } from "react-native";
 import SearchFieldIcon from "@/assets/icons/common/search-field.svg";
 import { colors, fonts } from "@/shared/theme/colors";
 import { useT } from "@/shared/i18n";
+import { NO_FONT_PADDING } from "@/shared/components/ui/Text";
 
 interface SearchInputProps {
   value: string;
@@ -40,7 +41,7 @@ export default function SearchInput({
         returnKeyType="search"
         maxLength={maxLength}
         className="flex-1 text-[15px] text-ink"
-        style={{ fontFamily: fonts.regular, paddingVertical: 0 }}
+        style={[NO_FONT_PADDING, { fontFamily: fonts.regular, paddingVertical: 0 }]}
       />
       {value.length > 0 && (
         <Pressable onPress={() => onChangeText("")} hitSlop={8} accessibilityLabel="검색어 지우기">

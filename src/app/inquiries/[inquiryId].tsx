@@ -27,7 +27,7 @@ export default function InquiryRedirectRoute() {
   }
 
   return (
-    <SafeAreaView edges={["top"]} className="flex-1 bg-paper">
+    <SafeAreaView edges={["top", "bottom"]} className="flex-1 bg-paper">
       <BackHeader title="작가에게 문의" />
       {isError || (data && !projectId) ? (
         <QueryErrorView

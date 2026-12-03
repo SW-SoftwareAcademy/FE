@@ -14,7 +14,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { type ChatEntry, INQUIRY_CONTENT_MAX } from "@/features/support/lib/inquiryChat";
 import { getApiErrorMessage } from "@/shared/api/apiError";
 import BackHeader from "@/shared/components/layout/BackHeader";
-import Text from "@/shared/components/ui/Text";
+import Text, { NO_FONT_PADDING } from "@/shared/components/ui/Text";
 import TranslatedText from "@/shared/components/ui/TranslatedText";
 import { useT } from "@/shared/i18n";
 import { colors, fonts } from "@/shared/theme/colors";
@@ -147,7 +147,7 @@ export function InquiryComposer({
           placeholderTextColor="#A8A8A8"
           multiline
           className="max-h-[120px] min-h-[40px] flex-1 rounded-[20px] border border-line bg-card px-4 py-2.5 text-[15px] text-ink"
-          style={{ fontFamily: fonts.regular }}
+          style={[NO_FONT_PADDING, { fontFamily: fonts.regular }]}
           accessibilityLabel={t("문의 내용")}
         />
         <Pressable

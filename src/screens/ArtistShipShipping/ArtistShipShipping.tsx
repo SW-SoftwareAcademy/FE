@@ -38,7 +38,7 @@ export default function ArtistShipShipping() {
 
   if (!ship) {
     return (
-      <SafeAreaView edges={["top"]} className="flex-1 bg-paper">
+      <SafeAreaView edges={["top", "bottom"]} className="flex-1 bg-paper">
         <BackHeader title="발송 처리" />
       </SafeAreaView>
     );

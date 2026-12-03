@@ -10,7 +10,7 @@ import { getApiErrorMessage } from "@/shared/api/apiError";
 import { checkName } from "@/shared/api/generated/auth/auth";
 import { uploadRuleError } from "@/shared/api/upload";
 import RadioCard from "@/shared/components/ui/RadioCard";
-import Text from "@/shared/components/ui/Text";
+import Text, { NO_FONT_PADDING } from "@/shared/components/ui/Text";
 import { tr, useT } from "@/shared/i18n";
 import { useToastStore } from "@/shared/stores/toastStore";
 import { colors, fonts } from "@/shared/theme/colors";
@@ -127,7 +127,7 @@ export function StepBasic({
             placeholder={t("팬들에게 보일 이름")}
             placeholderTextColor={PLACEHOLDER}
             className="flex-1 text-[16px] text-ink"
-            style={inputStyle}
+            style={[NO_FONT_PADDING, inputStyle]}
           />
           {available && <Check size={18} color={POSITIVE} />}
         </View>
@@ -233,7 +233,7 @@ export function StepPortfolio({
         className={`mt-2.5 h-[52px] rounded-xl border bg-card px-4 text-[16px] text-ink ${
           value.sns ? "border-navy" : "border-line"
         }`}
-        style={inputStyle}
+        style={[NO_FONT_PADDING, inputStyle]}
       />
       <Text className="mt-6 font-bold text-[14px]">포트폴리오 사이트</Text>
       <TextInput
@@ -246,7 +246,7 @@ export function StepPortfolio({
         className={`mt-2.5 h-[52px] rounded-xl border bg-card px-4 text-[16px] text-ink ${
           value.portfolioUrl ? "border-navy" : "border-line"
         }`}
-        style={inputStyle}
+        style={[NO_FONT_PADDING, inputStyle]}
       />
       <Text className="mt-6 font-bold text-[14px]">포트폴리오 파일</Text>
       <Text className="mt-1 text-[12px] text-sub">

@@ -3,6 +3,7 @@ import { ActivityIndicator, Pressable, TextInput, View } from "react-native";
 import { ANSWER_CONTENT_MAX } from "@/features/artistInquiry/lib/receivedInquiry";
 import { useT } from "@/shared/i18n";
 import { colors, fonts } from "@/shared/theme/colors";
+import { NO_FONT_PADDING } from "@/shared/components/ui/Text";
 
 // 1:1 문의 입력창과 같은 모양 (문의 종류 칩 없이 답변만)
 export default function AnswerComposer({
@@ -29,7 +30,7 @@ export default function AnswerComposer({
           placeholderTextColor="#A8A8A8"
           multiline
           className="max-h-[120px] min-h-[40px] flex-1 rounded-[20px] border border-line bg-card px-4 py-2.5 text-[15px] text-ink"
-          style={{ fontFamily: fonts.regular }}
+          style={[NO_FONT_PADDING, { fontFamily: fonts.regular }]}
           accessibilityLabel={t("답변 내용")}
         />
         <Pressable

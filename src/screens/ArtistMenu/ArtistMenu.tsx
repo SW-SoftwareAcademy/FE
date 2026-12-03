@@ -20,7 +20,7 @@ export default function ArtistMenu() {
   const waitingInquiries = useWaitingInquiryCount();
 
   return (
-    <SafeAreaView edges={["top"]} className="flex-1 bg-paper">
+    <SafeAreaView edges={["top", "bottom"]} className="flex-1 bg-paper">
       <BackHeader title="메뉴" />
       <ScrollView contentContainerStyle={{ paddingBottom: 32 }}>
         <MenuSection title="작가 활동">

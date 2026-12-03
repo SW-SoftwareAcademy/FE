@@ -20,7 +20,7 @@ export default function ArtistNotifications() {
   const markRead = useArtistAccountStore((state) => state.markRead);
 
   return (
-    <SafeAreaView edges={["top"]} className="flex-1 bg-paper">
+    <SafeAreaView edges={["top", "bottom"]} className="flex-1 bg-paper">
       <BackHeader title="알림" />
       <ScrollView contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: 32 }}>
         {GROUPS.map((group) => (

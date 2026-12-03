@@ -28,7 +28,7 @@ export default function ArtistSettlementDetail() {
 
   if (!item) {
     return (
-      <SafeAreaView edges={["top"]} className="flex-1 bg-paper">
+      <SafeAreaView edges={["top", "bottom"]} className="flex-1 bg-paper">
         <BackHeader title="정산 상세" />
         {!isPending && (
           <Text className="mt-16 text-center text-[14px] text-sub">
@@ -42,7 +42,7 @@ export default function ArtistSettlementDetail() {
   const feePercent = Math.round(item.feeRate * 100);
 
   return (
-    <SafeAreaView edges={["top"]} className="flex-1 bg-paper">
+    <SafeAreaView edges={["top", "bottom"]} className="flex-1 bg-paper">
       <BackHeader title="정산 상세" />
       <ScrollView contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: 32 }}>
         <Text className="mt-3 font-bold text-[20px]">{item.title}</Text>

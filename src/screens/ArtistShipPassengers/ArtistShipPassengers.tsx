@@ -30,7 +30,7 @@ export default function ArtistShipPassengers() {
       : "아직 탑승자가 없어요";
 
   return (
-    <SafeAreaView edges={["top"]} className="flex-1 bg-paper">
+    <SafeAreaView edges={["top", "bottom"]} className="flex-1 bg-paper">
       <BackHeader title={t("탑승자 {{n}}명", { n: totalCount })} />
       <FlatList
         data={passengers}

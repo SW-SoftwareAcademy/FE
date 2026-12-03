@@ -53,7 +53,7 @@ export default function MainHeader({
             <Bell size={24} color={colors.ink} strokeWidth={2} />
             {notificationCount > 0 && (
               <View className="absolute -top-[3px] left-3 h-4 min-w-4 items-center justify-center rounded-full bg-terra px-1">
-                <Text className="font-bold text-[11px] leading-[14px] text-card">
+                <Text className="font-bold text-[11px] leading-[14px] text-white">
                   {notificationCount}
                 </Text>
               </View>
