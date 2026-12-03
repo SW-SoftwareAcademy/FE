@@ -91,11 +91,22 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
           useFrameworks: "dynamic",
         },
         android: {
-          // 릴리스 빌드 코드 축소(R8): Circle SDK 가 쓰지 않는 Firebase 소셜 로그인 클래스를 참조해서 경고만 끈다
-          // (R8 이 만든 missing_rules.txt 그대로)
+          // 릴리스 빌드 코드 축소(R8)
+          // - Circle SDK 가 쓰지 않는 Firebase 소셜 로그인 클래스를 참조해서 경고만 끈다 (R8 의 missing_rules.txt)
+          // - Circle SDK 는 Retrofit · Gson 으로 응답을 읽는데, R8 이 제네릭 타입 정보를 지우면
+          //   'Class cannot be cast to ParameterizedType' 로 PIN 화면이 안 뜬다 → 타입 정보 · SDK 클래스를 남긴다
           extraProguardRules: [
             "-dontwarn com.google.firebase.auth.ktx.AuthKt",
             "-dontwarn com.google.firebase.ktx.Firebase",
+            "-keepattributes Signature,InnerClasses,EnclosingMethod,*Annotation*,Exceptions",
+            "-keep class circle.programmablewallet.** { *; }",
+            "-keep interface circle.programmablewallet.** { *; }",
+            "-keep class com.circlefin.** { *; }",
+            "-keep,allowobfuscation,allowshrinking interface retrofit2.Call",
+            "-keep,allowobfuscation,allowshrinking class retrofit2.Response",
+            "-keep,allowobfuscation,allowshrinking class kotlin.coroutines.Continuation",
+            "-keep,allowobfuscation,allowshrinking class com.google.gson.reflect.TypeToken",
+            "-keep,allowobfuscation,allowshrinking class * extends com.google.gson.reflect.TypeToken",
           ].join("\n"),
         },
       },
