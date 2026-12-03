@@ -4,9 +4,9 @@ import { tr } from "@/shared/i18n";
 import type { PriceDisplay } from "@/shared/api/generated/model";
 import { formatWon } from "@/shared/lib/currency";
 
-const SYMBOL: Record<string, string> = { USD: "$", JPY: "¥" };
+const SYMBOL: Record<string, string> = { USD: "$", JPY: "¥", PHP: "₱" };
 
-// { currency: "USD", amount: 22.5 } → "$22.50", JPY → "¥2,400", KRW → "₩30,550"
+// { currency: "USD", amount: 22.5 } → "$22.50", PHP → "₱22.50", JPY → "¥2,400", KRW → "₩30,550"
 export const formatPriceDisplay = (price?: PriceDisplay | null) => {
   if (price?.amount === undefined || price.amount === null || !price.currency) return undefined;
   if (price.currency === "KRW") return formatWon(price.amount);
