@@ -3,6 +3,12 @@ import { useState } from "react";
 import { ScrollView, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import {
+  canOpenIdentityWindow,
+  useCompleteIdentity,
+  useIdentityStatus,
+  useStartIdentity,
+} from "@/features/artistAccount/hooks/useIdentityVerification";
+import {
   usePayoutAccount,
   useSavePayoutAccount,
 } from "@/features/artistAccount/hooks/useSettlements";
@@ -24,6 +30,77 @@ interface BankDraft {
 
 // 계좌번호는 숫자 8~20자리 (원문은 암호화 저장, 다시 받을 수 없다)
 const ACCOUNT_NUMBER = /^\d{8,20}$/;
+
+// 본인인증 이름 (예금주 비교용 · 서버가 일치 여부를 판정하지 않는다)
+function IdentitySection() {
+  const t = useT();
+  const { view, isError, refetch } = useIdentityStatus();
+  const start = useStartIdentity();
+  const complete = useCompleteIdentity();
+  const busy = start.isPending || complete.isPending;
+
+  if (view.kind === "loading") {
+    return isError ? (
+      <Text className="mt-3 text-[12px] text-sub" onPress={() => refetch()}>
+        본인인증 상태를 불러오지 못했어요 · 눌러서 다시 시도
+      </Text>
+    ) : null;
+  }
+
+  return (
+    <View className="mt-3 rounded-xl bg-card px-4 py-3">
+      {view.kind === "verified" ? (
+        <>
+          <Text className="font-bold text-[14px]">
+            {t("본인인증 이름: {{name}}", { name: view.name })}
+          </Text>
+          <Text className="mt-1 text-[12px] text-sub">
+            {view.dateLabel
+              ? t("예금주와 같은지 확인해 주세요 · {{date}} 인증", { date: view.dateLabel })
+              : "예금주와 같은지 확인해 주세요"}
+          </Text>
+        </>
+      ) : (
+        <>
+          <Text className="font-bold text-[14px]">본인인증</Text>
+          <Text className="mt-1 text-[12px] text-sub">
+            {view.kind === "unavailable"
+              ? "본인인증을 준비하고 있어요"
+              : view.kind === "pending"
+                ? "본인인증 결과를 아직 확인하지 못했어요 · 이어서 확인하거나 다시 인증해 주세요"
+                : "예금주와 비교할 이름을 본인인증으로 확인해요 · 테스트 인증"}
+          </Text>
+          {!canOpenIdentityWindow && view.kind !== "unavailable" && (
+            <Text className="mt-1 text-[12px] text-terra">본인인증은 앱에서 진행해 주세요</Text>
+          )}
+          <View className="mt-3 gap-2">
+            {view.kind === "pending" && (
+              <Button
+                label={complete.isPending ? "확인하고 있어요" : "인증 결과 확인하기"}
+                disabled={busy}
+                onPress={() => complete.run(view.pendingId)}
+              />
+            )}
+            <Button
+              label={
+                view.kind === "unavailable"
+                  ? "준비 중"
+                  : start.isPending
+                    ? "준비하고 있어요"
+                    : view.kind === "pending"
+                      ? "다시 인증하기"
+                      : "본인인증 하기"
+              }
+              variant={view.kind === "pending" ? "outline" : "filled"}
+              disabled={view.kind === "unavailable" || busy || !canOpenIdentityWindow}
+              onPress={start.run}
+            />
+          </View>
+        </>
+      )}
+    </View>
+  );
+}
 
 function PayoutForm({ payout }: { payout: PayoutAccounts }) {
   const t = useT();
@@ -105,6 +182,7 @@ function PayoutForm({ payout }: { payout: PayoutAccounts }) {
               accessibilityLabel={t("예금주")}
             />
           </View>
+          <IdentitySection />
         </View>
 
         <View className="mt-3 rounded-2xl bg-tint px-[18px] py-5">
@@ -119,7 +197,6 @@ function PayoutForm({ payout }: { payout: PayoutAccounts }) {
             {payout.wallet?.address ?? "아직 연결된 지갑이 없어요"}
           </Text>
         </View>
-        <Text className="mt-3 text-[12px] text-sub">예금주와 작가 인증 이름이 같아야 해요</Text>
       </ScrollView>
       <View className="px-5 pb-3 pt-2">
         <Button
