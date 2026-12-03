@@ -3,7 +3,6 @@ import { toTicket, toTicketStatus } from "@/features/ticket/lib/toTicket";
 import type { Ticket, TicketStatus, TicketTab } from "@/features/ticket/types";
 import { useGetMyParticipationsInfinite } from "@/shared/api/generated/boat-ticket/boat-ticket";
 import type { TicketListItemDisplayState as ItemDisplayState } from "@/shared/api/generated/model";
-import { isForbidden } from "@/shared/api/apiError";
 import { flattenPages, pageInfiniteOptions } from "@/shared/api/pagination";
 import { useSessionStore } from "@/shared/stores/sessionStore";
 
@@ -14,8 +13,7 @@ const toTickets = (items: Parameters<typeof toTicket>[0][]) =>
 
 // 탭별 내 뱃표 (무한 스크롤)
 export function useMyTicketList(tab: TicketTab) {
-  // 팬 API 는 구매자 모드에서만 부른다
-  const isLoggedIn = useSessionStore((state) => state.isLoggedIn && state.mode === "fan");
+  const isLoggedIn = useSessionStore((state) => state.isLoggedIn);
   const query = useGetMyParticipationsInfinite(
     { tab: TAB_PARAM[tab] },
     { query: { ...pageInfiniteOptions, enabled: isLoggedIn } },
@@ -34,10 +32,7 @@ export function useMyTicketList(tab: TicketTab) {
     return result;
   }, [pages]);
 
-  // 작가 계정은 서버가 403 → 뱃표 없음으로 보여 준다
-  const isError = query.isError && !isForbidden(query.error);
-
-  return { ...query, isError, tickets, counts, pendingPayment: pages?.[0]?.pendingPayment };
+  return { ...query, tickets, counts, pendingPayment: pages?.[0]?.pendingPayment };
 }
 
 // 진행 중 + 지난 뱃표 (마이페이지 등 개수·찾기용)
