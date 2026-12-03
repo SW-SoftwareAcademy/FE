@@ -1,23 +1,21 @@
-import { toAddressRequest } from "@/features/address/lib/address";
+import { toAddressRequest, toAddressUpdateRequest } from "@/features/address/lib/address";
 import type { AddressFormValues } from "@/features/address/schema";
 import { useCreateMyAddress, useUpdateMyAddress } from "@/shared/api/generated/member/member";
 import { invalidateApi } from "@/shared/api/queryClient";
 
 // 배송지 목록과 내 정보의 기본 배송지 요약을 함께 다시 불러온다
-const refresh = () => invalidateApi("/api/v1/members/me/addresses", "/api/v1/members/me");
+export const refreshAddresses = () =>
+  invalidateApi("/api/v1/members/me/addresses", "/api/v1/members/me");
 
-export default function useSaveAddress(addressId?: string) {
-  const create = useCreateMyAddress({ mutation: { onSuccess: refresh } });
-  const update = useUpdateMyAddress({ mutation: { onSuccess: refresh } });
+export default function useSaveAddress(addressId?: string, wasDefault = false) {
+  const create = useCreateMyAddress({ mutation: { onSuccess: refreshAddresses } });
+  const update = useUpdateMyAddress({ mutation: { onSuccess: refreshAddresses } });
 
   const save = (values: AddressFormValues) => {
-    const data = toAddressRequest(values);
-    if (!addressId) return create.mutateAsync({ data });
-
-    // 기본 배송지는 지정할 때만 보낸다 (false 로 해제하는 동작은 명세에 없다)
+    if (!addressId) return create.mutateAsync({ data: toAddressRequest(values) });
     return update.mutateAsync({
       addressId: Number(addressId),
-      data: { ...data, isDefault: data.isDefault || undefined },
+      data: toAddressUpdateRequest(values, wasDefault),
     });
   };
 

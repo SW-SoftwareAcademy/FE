@@ -3,6 +3,7 @@ import type {
   MemberAddressCreateRequest,
   MemberAddressResponse,
   MemberAddressesResponse,
+  MemberAddressUpdateRequest,
 } from "@/shared/api/generated/model";
 
 export interface Address {
@@ -42,6 +43,19 @@ export const toAddressRequest = ({
   addressDetail: values.detail,
   isDefault: makeDefault,
 });
+
+// 수정 요청: 기본 배송지는 바뀐 때만 보낸다 (true 지정 · false 해제 · 생략 유지)
+export const toAddressUpdateRequest = (
+  values: AddressFormValues,
+  wasDefault: boolean,
+): MemberAddressUpdateRequest => {
+  const data = toAddressRequest(values);
+  return { ...data, isDefault: data.isDefault === wasDefault ? undefined : data.isDefault };
+};
+
+// 기본 배송지가 없을 때 새로 추가한 배송지는 서버가 기본으로 정한다
+export const willBecomeDefault = (addresses: Address[]) =>
+  !addresses.some((item) => item.isDefault);
 
 // 결제창 구매자 실명 (엑심베이 필수). 회원 정보에 실명이 없어 배송지 받는 사람 이름을 쓴다
 // 기본 배송지 → 첫 배송지 → 없으면 닉네임
