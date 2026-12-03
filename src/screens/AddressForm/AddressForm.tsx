@@ -14,7 +14,7 @@ import {
 import { SafeAreaView } from "react-native-safe-area-context";
 import useAddresses from "@/features/address/hooks/useAddresses";
 import useSaveAddress from "@/features/address/hooks/useSaveAddress";
-import type { Address } from "@/features/address/lib/address";
+import { type Address, willBecomeDefault } from "@/features/address/lib/address";
 import { type AddressFormValues, addressSchema } from "@/features/address/schema";
 import useMyProfileQuery from "@/features/mypage/hooks/useMyProfileQuery";
 import { getApiErrorMessage } from "@/shared/api/apiError";
@@ -44,14 +44,14 @@ const toCountry = (code?: string) => COUNTRIES.find((item) => item === code);
 
 interface AddressFormBodyProps {
   editing?: Address;
-  isFirst: boolean;
+  autoDefault: boolean;
   myCountry?: string;
 }
 
-function AddressFormBody({ editing, isFirst, myCountry }: AddressFormBodyProps) {
+function AddressFormBody({ editing, autoDefault, myCountry }: AddressFormBodyProps) {
   const t = useT();
   const showToast = useToastStore((state) => state.show);
-  const { save, isSaving } = useSaveAddress(editing?.id);
+  const { save, isSaving } = useSaveAddress(editing?.id, editing?.isDefault);
   const {
     control,
     handleSubmit,
@@ -72,7 +72,7 @@ function AddressFormBody({ editing, isFirst, myCountry }: AddressFormBodyProps) 
           country: toCountry(myCountry) ?? "JP",
           address: "",
           detail: "",
-          makeDefault: isFirst,
+          makeDefault: autoDefault,
         },
     mode: "onTouched",
   });
@@ -87,9 +87,8 @@ function AddressFormBody({ editing, isFirst, myCountry }: AddressFormBodyProps) 
     }
   });
   const canSubmit = isValid && !isSaving;
-  // 서버는 첫 배송지를 늘 기본으로 두고, 기본 배송지를 해제하는 수정은 받지 않는다
-  // (다른 배송지를 기본으로 지정해야 바뀐다)
-  const defaultLocked = isFirst || editing?.isDefault === true;
+  // 기본 배송지가 없을 때 추가하면 서버가 기본으로 정하므로 체크를 고정한다. 수정은 지정·해제 모두 된다
+  const defaultLocked = !editing && autoDefault;
 
   const renderText = (name: TextKey, label: string, placeholder: string) => (
     <Controller
@@ -216,7 +215,7 @@ export default function AddressForm() {
   return (
     <AddressFormBody
       editing={addresses.find((item) => item.id === addressId)}
-      isFirst={addresses.length === 0}
+      autoDefault={willBecomeDefault(addresses)}
       myCountry={profile?.countryCode}
     />
   );
