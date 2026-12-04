@@ -614,5 +614,6 @@
   "예상 발송일 바꾸기 ›": "Change expected ship date ›",
   "예상 발송일을 {{date}}로 정했어요": "Expected ship date set to {{date}}",
   "예상 발송일을 바꾸지 못했어요": "Couldn't change the expected ship date",
-  "예상 발송일보다 늦게 연장할 수 없어요 · 발송일을 먼저 바꿔 주세요": "You can't extend past the expected ship date · Change the ship date first"
+  "예상 발송일보다 늦게 연장할 수 없어요 · 발송일을 먼저 바꿔 주세요": "You can't extend past the expected ship date · Change the ship date first",
+  "실패 이유 보기": "See why it failed"
 }

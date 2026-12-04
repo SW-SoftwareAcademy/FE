@@ -49,6 +49,10 @@ const openEntry = ({ id, status }: GuideListEntry) => {
   } else router.push({ pathname: "/artist/plan/new", params: { planId: id } });
 };
 
+// 실패 카드는 카드를 누르면 실패 안내(이유 · 공동제작 열기)를, 버튼은 입력 고치기를 연다
+const openFailure = ({ id }: GuideListEntry) =>
+  router.push({ pathname: "/artist/plan/[planId]/analyzing", params: { planId: id } });
+
 const entryDetail = (entry: GuideListEntry) => {
   if (entry.status === "draft" || entry.status === "failed") {
     return tr("필수 {{total}}칸 중 {{filled}}칸 입력", {
@@ -69,24 +73,33 @@ function GuideRow({ entry }: { entry: GuideListEntry }) {
   const t = useT();
   const goods = entry.goodsType ? GOODS_TYPE_LABEL[entry.goodsType] : "굿즈 미정";
   const tone = STATUS_TONE[entry.status];
+  const failed = entry.status === "failed";
 
   return (
     <View className="flex-row items-center py-4">
-      <View className="h-[72px] w-[72px] items-center justify-center rounded-[10px] bg-tint">
-        <BookOpen size={26} color={colors.sub} />
-      </View>
-      <View className="ml-4 flex-1">
-        <View className="flex-row items-center gap-1.5">
-          <StudioStatusPill label={STATUS_LABEL[entry.status]} bg={tone.bg} color={tone.text} />
-          <Text className="text-[13px] text-sub">{entry.updatedAt}</Text>
+      <Pressable
+        onPress={failed ? () => openFailure(entry) : undefined}
+        disabled={!failed}
+        accessibilityRole={failed ? "button" : undefined}
+        accessibilityLabel={failed ? `${entry.title} ${t("실패 이유 보기")}` : undefined}
+        className="flex-1 flex-row items-center"
+      >
+        <View className="h-[72px] w-[72px] items-center justify-center rounded-[10px] bg-tint">
+          <BookOpen size={26} color={colors.sub} />
         </View>
-        <Text className="mt-1 font-bold text-[15px]" numberOfLines={1}>
-          {entry.title || "이름 없는 기획"} · {goods}
-        </Text>
-        <Text className="mt-0.5 font-bold text-[13px]" numberOfLines={1}>
-          {entryDetail(entry)}
-        </Text>
-      </View>
+        <View className="ml-4 flex-1">
+          <View className="flex-row items-center gap-1.5">
+            <StudioStatusPill label={STATUS_LABEL[entry.status]} bg={tone.bg} color={tone.text} />
+            <Text className="text-[13px] text-sub">{entry.updatedAt}</Text>
+          </View>
+          <Text className="mt-1 font-bold text-[15px]" numberOfLines={1}>
+            {entry.title || "이름 없는 기획"} · {goods}
+          </Text>
+          <Text className="mt-0.5 font-bold text-[13px]" numberOfLines={1}>
+            {entryDetail(entry)}
+          </Text>
+        </View>
+      </Pressable>
       <Pressable
         onPress={() => openEntry(entry)}
         className="ml-3 h-[34px] items-center justify-center rounded-full bg-[#EFE9DC] px-3"
