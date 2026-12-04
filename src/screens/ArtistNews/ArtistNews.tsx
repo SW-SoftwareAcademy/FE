@@ -24,15 +24,17 @@ function NewsSectionHeader({
   onPress,
 }: {
   title: string;
-  actionLabel: string;
+  actionLabel?: string;
   onPress?: () => void;
 }) {
   return (
     <View className="flex-row items-center justify-between px-5">
       <Text className="font-bold text-[17px]">{title}</Text>
-      <Pressable onPress={onPress} hitSlop={8}>
-        <Text className="font-medium text-[13px] text-muted">{actionLabel}</Text>
-      </Pressable>
+      {actionLabel && (
+        <Pressable onPress={onPress} hitSlop={8}>
+          <Text className="font-medium text-[13px] text-muted">{actionLabel}</Text>
+        </Pressable>
+      )}
     </View>
   );
 }
@@ -52,6 +54,13 @@ function EmptyFollowing() {
         {artists.map((artist) => (
           <SuggestedArtistRow key={artist.id} artist={artist} />
         ))}
+      </View>
+      {/* 팔로우 전엔 소식이 없어서 자리만 두고 안내 */}
+      <View className="mt-9">
+        <NewsSectionHeader title="작가 소식" />
+        <Text className="mt-2.5 px-5 text-[13px] text-sub">
+          작가를 팔로우하면 작가 소식을 볼 수 있어요
+        </Text>
       </View>
     </View>
   );
@@ -77,11 +86,7 @@ export default function ArtistNews() {
       scrollEventThrottle={200}
     >
       {/* 맨 위 배너 (Figma 작가소식 메인화면) · 팔로우 전후 모두 */}
-      <NewsBanner
-        message={
-          data?.followingCount === 0 ? "더 많은 작가를 팔로우하고 소식을 받아보세요" : undefined
-        }
-      />
+      <NewsBanner />
       {isPending ? (
         <NewsFeedSkeleton />
       ) : !data ? (
