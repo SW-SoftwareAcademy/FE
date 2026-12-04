@@ -4,6 +4,7 @@ import { useEffect } from "react";
 import { Pressable, useWindowDimensions, View } from "react-native";
 import Animated, { useAnimatedStyle, useSharedValue, withTiming } from "react-native-reanimated";
 import Svg, { Path, type SvgProps } from "react-native-svg";
+import NavArtistActiveIcon from "@/assets/icons/common/nav-user-artist-active.svg";
 import NavArtistIcon from "@/assets/icons/common/nav-user-artist.svg";
 import NavCoproductionIcon from "@/assets/icons/common/nav-user-coproduction.svg";
 import NavMypageIcon from "@/assets/icons/common/nav-user-mypage.svg";
@@ -27,12 +28,36 @@ const INDICATOR_SIZE = 58;
 
 export type TabItems = Record<
   string,
-  { label: string; Icon: FC<SvgProps>; width: number; height: number }
+  {
+    label: string;
+    Icon: FC<SvgProps>;
+    width: number;
+    height: number;
+    // 활성(빨간 원 안) 아이콘이 따로 있으면 (예: 조각보는 Figma 색 그대로)
+    ActiveIcon?: FC<SvgProps>;
+    // 활성 아이콘 크기 (없으면 26x26)
+    activeWidth?: number;
+    activeHeight?: number;
+  }
 >;
 
 const USER_TAB_ITEMS: TabItems = {
-  "(main)": { label: "조각보", Icon: NavArtistIcon, width: 26, height: 26 },
-  coproduction: { label: "나루터", Icon: NavCoproductionIcon, width: 37, height: 24 },
+  // Figma '조각보' · '나루터' (와이어프레임 로우 1424:63744 · 1424:63750)
+  "(main)": {
+    label: "조각보",
+    Icon: NavArtistIcon,
+    ActiveIcon: NavArtistActiveIcon,
+    width: 26,
+    height: 26,
+  },
+  coproduction: {
+    label: "나루터",
+    Icon: NavCoproductionIcon,
+    width: 38,
+    height: 18,
+    activeWidth: 34,
+    activeHeight: 16,
+  },
   ticket: { label: "내 뱃표", Icon: NavTicketIcon, width: 24, height: 26 },
   mypage: { label: "마이페이지", Icon: NavMypageIcon, width: 24, height: 26 },
 };
@@ -150,7 +175,19 @@ export default function TabBar({
         ]}
         pointerEvents="none"
       >
-        {ActiveTab && <ActiveTab.Icon width={26} height={26} color="#FFFFFF" />}
+        {ActiveTab &&
+          (ActiveTab.ActiveIcon ? (
+            <ActiveTab.ActiveIcon
+              width={ActiveTab.activeWidth ?? 26}
+              height={ActiveTab.activeHeight ?? 26}
+            />
+          ) : (
+            <ActiveTab.Icon
+              width={ActiveTab.activeWidth ?? 26}
+              height={ActiveTab.activeHeight ?? 26}
+              color="#FFFFFF"
+            />
+          ))}
       </Animated.View>
     </View>
   );
