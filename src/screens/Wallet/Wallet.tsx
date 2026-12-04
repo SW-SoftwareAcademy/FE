@@ -1,7 +1,7 @@
 import { router, useLocalSearchParams } from "expo-router";
 import { Wallet as WalletIcon } from "lucide-react-native";
 import { useState } from "react";
-import { Pressable, ScrollView, View } from "react-native";
+import { ActivityIndicator, Pressable, ScrollView, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { usdcToWon } from "@/features/coproduction/lib/boardingEstimate";
 import WalletCreateSheet from "@/features/paymentMethod/components/WalletCreateSheet";
@@ -18,6 +18,7 @@ import { useT } from "@/shared/i18n";
 import { formatWon } from "@/shared/lib/currency";
 import { useToastStore } from "@/shared/stores/toastStore";
 import { colors } from "@/shared/theme/colors";
+import { useAutoConnectWallet } from "@/features/web3/hooks/useCircleWallet";
 
 type TxFilter = "all" | WalletTxKind;
 
@@ -73,6 +74,8 @@ export default function Wallet() {
   const { mockEmpty } = useLocalSearchParams<{ mockEmpty?: string }>();
   const t = useT();
   const view = useWalletView();
+  // 이미 만든 지갑은 PIN 없이 자동 연결 (확인하는 동안 '지갑 없음'을 보이지 않는다)
+  const { checking } = useAutoConnectWallet();
   const [filter, setFilter] = useState<TxFilter>("all");
   const [chargeKey, setChargeKey] = useState(0);
   const [chargeOpen, setChargeOpen] = useState(false);
@@ -86,7 +89,12 @@ export default function Wallet() {
   return (
     <SafeAreaView edges={["top", "bottom"]} className="flex-1 bg-paper">
       <BackHeader title="내 지갑" />
-      {!view.hasWallet ? (
+      {checking && !view.hasWallet ? (
+        <View className="flex-1 items-center justify-center pb-20">
+          <ActivityIndicator color={colors.navy} />
+          <Text className="mt-3 text-[13px] text-sub">지갑을 확인하고 있어요</Text>
+        </View>
+      ) : !view.hasWallet ? (
         <NoWallet />
       ) : (
         <ScrollView

@@ -32,6 +32,8 @@ import { resolveFileUrl } from "@/shared/api/fileUrl";
 import { TAB_BAR_HEIGHT } from "@/shared/constants/layout";
 import { useSessionStore } from "@/shared/stores/sessionStore";
 import { useToastStore } from "@/shared/stores/toastStore";
+import { useAutoConnectWallet } from "@/features/web3/hooks/useCircleWallet";
+import useWalletView from "@/features/wallet/hooks/useWalletView";
 
 const APP_VERSION = Constants.expoConfig?.version ?? "1.0.0";
 
@@ -66,9 +68,20 @@ function MyPageBody({ profile }: { profile: MyProfile }) {
   const t = useT();
   const [logoutVisible, setLogoutVisible] = useState(false);
   const [walletOpen, setWalletOpen] = useState(false);
-  const wallet = usePaymentMethodStore((state) =>
+  const mockWallet = usePaymentMethodStore((state) =>
     state.methods.find((method) => method.kind === "usdc"),
   );
+  // 실제 지갑: 있는 지갑은 자동 연결하고 실제 잔액을 보여 준다
+  const { checking } = useAutoConnectWallet();
+  const liveWallet = useWalletView();
+  const hasWallet = liveWallet.live ? liveWallet.hasWallet : Boolean(mockWallet);
+  const walletBalance = liveWallet.live
+    ? liveWallet.hasWallet && !liveWallet.loading
+      ? liveWallet.balance
+      : undefined
+    : mockWallet?.balance;
+  const walletLoading =
+    liveWallet.live && (checking || (liveWallet.hasWallet && liveWallet.loading));
   const { language, currency, followingCount: followCount } = profile;
   const { tickets } = useMyTickets();
   const paymentDue = tickets.filter((ticket) => ticket.status === "paymentDue");
@@ -149,8 +162,11 @@ function MyPageBody({ profile }: { profile: MyProfile }) {
           ]}
         />
         <WalletCard
-          balance={wallet?.balance}
-          onPress={wallet ? () => router.push("/wallet") : () => setWalletOpen(true)}
+          balance={walletBalance}
+          loading={walletLoading}
+          onPress={
+            hasWallet || walletLoading ? () => router.push("/wallet") : () => setWalletOpen(true)
+          }
         />
         {!artist.approved && (
           <ArtistApplyBanner
