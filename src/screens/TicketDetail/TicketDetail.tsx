@@ -342,7 +342,10 @@ function TicketBody({ ticket }: { ticket: Ticket }) {
   const refund = paymentQuery.data?.refund;
   const checkoutState = paymentQuery.data?.checkoutState;
   const checkoutNotice = checkoutState ? CHECKOUT_NOTICE[checkoutState] : undefined;
-  const canPay = paymentQuery.data?.canPay !== false && item.closed !== "removed";
+  // 서버 canPay 는 카드 결제 전용이라 USDC 뱃표는 늘 false 로 온다. USDC 는 안전결제가 켜져 있으면 연다
+  const usdcDue = paymentQuery.data?.method?.type === "USDC";
+  const canPay =
+    (usdcDue ? isWeb3Enabled : paymentQuery.data?.canPay !== false) && item.closed !== "removed";
   const amount = ticket.paymentAmount ?? 0;
   const ended = END_MESSAGE[status]?.(ticket, {
     refunded: paymentQuery.data?.paymentStatus === "REFUNDED",
