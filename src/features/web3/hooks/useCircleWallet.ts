@@ -1,8 +1,11 @@
 // Circle 지갑 훅: 지갑 로그인(PIN 방식) · 지갑 만들기 · 내 지갑 · 잔액 · 거래 내역
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useEffect } from "react";
+import { toApiError } from "@/shared/api/apiError";
+import { useSessionStore } from "@/shared/stores/sessionStore";
 import { STALE_TIME } from "@/shared/api/queryClient";
 import { isWeb3Enabled } from "@/shared/lib/env";
-import { walletApi } from "@/features/web3/api/walletApi";
+import { type CircleWalletInfo, walletApi } from "@/features/web3/api/walletApi";
 import { circleSdk } from "@/features/web3/lib/circleSdk";
 import { useCircleSessionStore } from "@/features/web3/store/circleSessionStore";
 
@@ -68,4 +71,38 @@ export const useConnectCircleWallet = () => {
       void queryClient.invalidateQueries({ queryKey: web3Keys.all });
     },
   });
+};
+
+// 이미 만든 지갑은 PIN 없이 다시 연결한다 (지갑 로그인 정보는 메모리에만 있어 앱을 다시 켜거나 계정을 바꾸면 비어 있다).
+// 지갑이 없으면(404) 연결 정보를 비워 '지갑 만들기'를 보여 준다. 로그인한 회원마다 한 번만 시도한다
+const autoConnect = async (memberId: number, onWallet: (wallet: CircleWalletInfo) => void) => {
+  const store = useCircleSessionStore;
+  if (store.getState().autoConnectMemberId === memberId) return;
+  store.setState({ autoConnectMemberId: memberId, checking: true });
+  try {
+    store.getState().setSession(await walletApi.session());
+    onWallet(await walletApi.me());
+  } catch (error) {
+    // 지갑 없음이든 일시 오류든 연결은 비워 둔다. 일시 오류면 다음에 다시 시도한다
+    store.getState().clear();
+    if (toApiError(error).status !== 404) store.setState({ autoConnectMemberId: undefined });
+  } finally {
+    store.setState({ checking: false });
+  }
+};
+
+export const useAutoConnectWallet = () => {
+  const queryClient = useQueryClient();
+  const memberId = useSessionStore((state) =>
+    state.isLoggedIn ? state.user?.memberId : undefined,
+  );
+  const connected = useCircleSessionStore((state) => Boolean(state.userToken));
+  const checking = useCircleSessionStore((state) => state.checking);
+
+  useEffect(() => {
+    if (!isWeb3Enabled || memberId === undefined || connected) return;
+    void autoConnect(memberId, (wallet) => queryClient.setQueryData(web3Keys.wallet(), wallet));
+  }, [memberId, connected, queryClient]);
+
+  return { checking };
 };

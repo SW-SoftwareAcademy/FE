@@ -9,11 +9,28 @@ const SUB_TEXT = "#C8CDE3";
 
 interface WalletCardProps {
   balance?: number;
+  // 지갑 연결 · 잔액 확인 중
+  loading?: boolean;
   onPress: () => void;
 }
 
-export default function WalletCard({ balance, onPress }: WalletCardProps) {
+export default function WalletCard({ balance, loading = false, onPress }: WalletCardProps) {
   const t = useT();
+  if (loading && balance === undefined) {
+    return (
+      <Pressable
+        onPress={onPress}
+        className="flex-row items-center rounded-[14px] bg-navy px-4 py-4 active:bg-navy-pressed"
+      >
+        <View className="flex-1">
+          <Text className="font-medium text-[12px]" style={{ color: SUB_TEXT }}>
+            내 지갑 · USDC
+          </Text>
+          <Text className="mt-1.5 font-bold text-[17px] text-white">지갑을 확인하고 있어요</Text>
+        </View>
+      </Pressable>
+    );
+  }
   if (balance === undefined) {
     return (
       <Pressable

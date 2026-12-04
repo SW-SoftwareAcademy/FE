@@ -5,6 +5,9 @@ import { create } from "zustand";
 interface CircleSessionState {
   userToken: string | null;
   encryptionKey: string | null;
+  // 있는 지갑 자동 연결: 시도한 회원 · 확인 중 여부 (로그인한 회원마다 한 번)
+  autoConnectMemberId?: number;
+  checking: boolean;
   setSession: (session: { userToken: string; encryptionKey: string }) => void;
   clear: () => void;
 }
@@ -12,6 +15,7 @@ interface CircleSessionState {
 export const useCircleSessionStore = create<CircleSessionState>()((set) => ({
   userToken: null,
   encryptionKey: null,
+  checking: false,
   setSession: ({ userToken, encryptionKey }) => set({ userToken, encryptionKey }),
   clear: () => set({ userToken: null, encryptionKey: null }),
 }));

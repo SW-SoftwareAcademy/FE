@@ -6,6 +6,11 @@ import {
 } from "@/features/coproduction/api/paymentMethodMock";
 import type { PaymentMethod, PaymentMethodId } from "@/features/coproduction/types";
 import { tr } from "@/shared/i18n";
+import { isWeb3Enabled } from "@/shared/lib/env";
+
+// 실제 지갑(Circle)을 쓰면 임시 USDC 지갑(42.50)은 빼고, 연결되면 syncWallet 으로 넣는다
+const initialMethods = () =>
+  isWeb3Enabled ? PAYMENT_METHODS.filter(({ kind }) => kind !== "usdc") : PAYMENT_METHODS;
 
 export interface NewCard {
   last4: string;
@@ -24,11 +29,14 @@ interface PaymentMethodState {
   adjustWallet: (delta: number) => void;
   // 실제 지갑(Circle) 주소 · 잔액을 결제 수단에 반영 (잔액은 표시용 숫자)
   syncWallet: (wallet: { address: string; balance: number }) => void;
+  // 로그아웃 때 처음 상태로
+  reset: () => void;
 }
 
 export const usePaymentMethodStore = create<PaymentMethodState>()((set, get) => ({
-  methods: PAYMENT_METHODS,
+  methods: initialMethods(),
   defaultCardId: CARD_ID,
+  reset: () => set({ methods: initialMethods(), defaultCardId: CARD_ID }),
   addCard: ({ last4, brand, expiryLabel }) => {
     const card: PaymentMethod = {
       id: `card-${last4}-${get().methods.length}`,

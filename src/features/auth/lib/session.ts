@@ -9,6 +9,8 @@ import {
 import { queryClient } from "@/shared/api/queryClient";
 import { tokenStorage } from "@/shared/lib/storage";
 import { type SessionUser, useSessionStore } from "@/shared/stores/sessionStore";
+import { usePaymentMethodStore } from "@/features/coproduction/store/paymentMethodStore";
+import { useCircleSessionStore } from "@/features/web3/store/circleSessionStore";
 
 export type AuthProvider = SessionUser["provider"];
 
@@ -57,6 +59,10 @@ export const saveSession = (session: SessionResponse, provider: AuthProvider) =>
 // 이 기기의 세션 정리 (토큰·캐시·세션 상태)
 export const clearSession = () => {
   queryClient.clear();
+  // 지갑 연결 · 결제 수단도 비워 다음 계정에 앞 계정 정보가 보이지 않게 한다
+  useCircleSessionStore.getState().clear();
+  useCircleSessionStore.setState({ autoConnectMemberId: undefined, checking: false });
+  usePaymentMethodStore.getState().reset();
   useSessionStore.getState().setLoggedIn(false);
 };
 
