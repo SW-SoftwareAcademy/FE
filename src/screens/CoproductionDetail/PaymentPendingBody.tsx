@@ -8,7 +8,6 @@ import PaySheet from "@/features/coproduction/components/PaySheet";
 import PaymentBoatCard from "@/features/coproduction/components/PaymentBoatCard";
 import PaymentHeader from "@/features/coproduction/components/PaymentHeader";
 import PaymentItemSummary from "@/features/coproduction/components/PaymentItemSummary";
-import { CARD_ID } from "@/features/coproduction/api/paymentMethodMock";
 import { estimateBoarding } from "@/features/coproduction/lib/boardingEstimate";
 import {
   findPaymentMethod,
@@ -27,6 +26,7 @@ import { useToastStore } from "@/shared/stores/toastStore";
 import { colors } from "@/shared/theme/colors";
 import useMyCountry from "@/shared/hooks/useMyCountry";
 import { useT } from "@/shared/i18n";
+import useSyncWalletMethod from "@/features/wallet/hooks/useSyncWalletMethod";
 
 const PASSENGER = require("@/assets/images/made/detail/boat/passenger-1.webp");
 
@@ -53,6 +53,8 @@ export default function PaymentPendingBody({
   const shareProject = useShareProject(item.id);
   const [sheet, setSheet] = useState<"pay" | "cancel" | null>(null);
   const [sheetKey, setSheetKey] = useState(0);
+  // 이미 만든 실제 지갑을 결제 수단에 넣는다
+  useSyncWalletMethod();
   const { methods, defaultCardId, keepOnly } = usePaymentMethodStore();
   const cancel = useCancelTicket();
   const participationId = toServerId(item.participationId);
@@ -190,7 +192,7 @@ export default function PaymentPendingBody({
         amount={amount}
         methods={methods}
         defaultMethodId={defaultCardId}
-        failedMethodId={cardFailed ? CARD_ID : undefined}
+        failedMethodId={cardFailed ? defaultCardId : undefined}
         onClose={closeSheet}
         onPay={(paymentMethodId) => {
           closeSheet();

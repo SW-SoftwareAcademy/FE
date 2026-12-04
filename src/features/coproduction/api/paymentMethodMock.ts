@@ -26,6 +26,9 @@ export const PAYMENT_METHODS: PaymentMethod[] = [
   MOCK_WALLET,
 ];
 
+// 실제 서버: 저장된 카드가 없고 결제할 때 카드 정보를 입력한다 (단건 결제)
+export const LIVE_CARD: PaymentMethod = { id: "card-any", kind: "card", label: "카드 결제" };
+
 export const NEW_WALLET: PaymentMethod = {
   ...MOCK_WALLET,
   balance: 0,

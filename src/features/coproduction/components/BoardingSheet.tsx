@@ -20,6 +20,7 @@ import { colors } from "@/shared/theme/colors";
 import useMyCountry from "@/shared/hooks/useMyCountry";
 import { useT } from "@/shared/i18n";
 import useApproxWon from "@/shared/hooks/useApproxWon";
+import useSyncWalletMethod from "@/features/wallet/hooks/useSyncWalletMethod";
 
 export interface BoardingInput {
   quantity: number;
@@ -154,6 +155,8 @@ export default function BoardingSheet({
   const title = isWaitlist ? "대기 탑승하기" : "탑승하기";
   const [quantity, setQuantity] = useState(0);
   const [view, setView] = useState<"form" | "payment">("form");
+  // 이미 만든 실제 지갑을 결제 수단에 넣는다
+  useSyncWalletMethod();
   const { methods, defaultCardId } = usePaymentMethodStore();
   const [chosenId, setChosenId] = useState<PaymentMethodId>();
   const notificationEnabled = useNotificationStore((state) => state.enabled);

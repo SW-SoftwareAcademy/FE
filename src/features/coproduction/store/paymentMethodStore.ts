@@ -1,6 +1,7 @@
 import { create } from "zustand";
 import {
   CARD_ID,
+  LIVE_CARD,
   NEW_WALLET,
   PAYMENT_METHODS,
 } from "@/features/coproduction/api/paymentMethodMock";
@@ -8,9 +9,10 @@ import type { PaymentMethod, PaymentMethodId } from "@/features/coproduction/typ
 import { tr } from "@/shared/i18n";
 import { isWeb3Enabled } from "@/shared/lib/env";
 
-// 실제 지갑(Circle)을 쓰면 임시 USDC 지갑(42.50)은 빼고, 연결되면 syncWallet 으로 넣는다
-const initialMethods = () =>
-  isWeb3Enabled ? PAYMENT_METHODS.filter(({ kind }) => kind !== "usdc") : PAYMENT_METHODS;
+// 실제 서버면 임시 카드 · 임시 USDC 지갑(42.50) 대신 '카드 결제' 한 줄로 시작하고,
+// 지갑이 연결되면 syncWallet 으로 실제 지갑을 넣는다
+const initialMethods = () => (isWeb3Enabled ? [LIVE_CARD] : PAYMENT_METHODS);
+const initialDefaultCard = isWeb3Enabled ? LIVE_CARD.id : CARD_ID;
 
 export interface NewCard {
   last4: string;
@@ -35,8 +37,8 @@ interface PaymentMethodState {
 
 export const usePaymentMethodStore = create<PaymentMethodState>()((set, get) => ({
   methods: initialMethods(),
-  defaultCardId: CARD_ID,
-  reset: () => set({ methods: initialMethods(), defaultCardId: CARD_ID }),
+  defaultCardId: initialDefaultCard,
+  reset: () => set({ methods: initialMethods(), defaultCardId: initialDefaultCard }),
   addCard: ({ last4, brand, expiryLabel }) => {
     const card: PaymentMethod = {
       id: `card-${last4}-${get().methods.length}`,

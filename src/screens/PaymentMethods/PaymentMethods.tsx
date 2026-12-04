@@ -13,6 +13,7 @@ import Text from "@/shared/components/ui/Text";
 import { useT } from "@/shared/i18n";
 import { useToastStore } from "@/shared/stores/toastStore";
 import { colors } from "@/shared/theme/colors";
+import useSyncWalletMethod from "@/features/wallet/hooks/useSyncWalletMethod";
 
 function MethodRow({
   title,
@@ -25,7 +26,7 @@ function MethodRow({
   caption: string;
   highlighted?: boolean;
   badge?: string;
-  onPress: () => void;
+  onPress?: () => void;
 }) {
   return (
     <Pressable
@@ -58,6 +59,8 @@ function AddLink({ label, onPress }: { label: string; onPress: () => void }) {
 }
 
 export default function PaymentMethods() {
+  // 이미 만든 실제 지갑을 결제 수단에 넣는다
+  useSyncWalletMethod();
   const { methods, defaultCardId, setDefaultCard, removeCard } = usePaymentMethodStore();
   const [selectedCard, setSelectedCard] = useState<PaymentMethod | null>(null);
   const [confirmDelete, setConfirmDelete] = useState(false);
@@ -84,13 +87,18 @@ export default function PaymentMethods() {
             <MethodRow
               key={card.id}
               title={card.label}
-              caption={t("{{brand}} · 만료 {{date}}", {
-                brand: card.brand && t(card.brand),
-                date: card.expiryLabel,
-              })}
+              caption={
+                card.expiryLabel
+                  ? t("{{brand}} · 만료 {{date}}", {
+                      brand: card.brand && t(card.brand),
+                      date: card.expiryLabel,
+                    })
+                  : t("결제할 때 카드 정보를 입력해요")
+              }
               highlighted={card.id === defaultCardId}
               badge={card.id === defaultCardId ? "기본" : undefined}
-              onPress={() => setSelectedCard(card)}
+              // '카드 결제'(저장 카드 아님)는 지우거나 바꿀 게 없다
+              onPress={card.expiryLabel ? () => setSelectedCard(card) : undefined}
             />
           ))}
           <AddLink label="카드 등록" onPress={() => router.push("/payment-methods/card")} />
