@@ -51,4 +51,6 @@ export interface TicketDetails {
   displayAmounts?: DisplayAmounts;
   /** 이 공동제작에 연결된 작가의 최신 공개 게시물. 없으면 null */
   latestProjectUpdate?: TicketDetailsProjectUpdate;
+  /** 이 공동제작의 탑승 인원. 뱃표 상태와 상관없이 채우며 share.participantCount 와 같습니다 */
+  participantCount?: number;
 }

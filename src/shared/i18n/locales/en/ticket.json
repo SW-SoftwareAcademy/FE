@@ -395,5 +395,9 @@
   "이미지를 저장하지 못했어요": "Couldn't save the image",
   "탑승권 링크를 복사했어요": "Boarding pass link copied",
   "뱃표 정보를 복사했어요": "Ticket info copied",
-  "탑승권 보기": "View pass"
+  "탑승권 보기": "View pass",
+  "지갑을 먼저 등록해 주세요": "Please register a wallet first",
+  "작가가 아직 지갑을 만들지 않아 안전결제를 열 수 없어요": "The artist hasn't created a wallet yet, so secure payment isn't available",
+  "예상 발송일이 없어 안전결제를 열 수 없어요": "Secure payment isn't available because there's no expected ship date",
+  "발송 기한이 지나 안전결제를 열 수 없어요": "Secure payment isn't available because the shipping deadline has passed"
 }

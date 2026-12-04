@@ -5,6 +5,7 @@ import {
   parseInsufficientBalance,
 } from "@/features/web3/lib/paymentBalance";
 import { toApiError } from "@/shared/api/apiError";
+import { unavailableReasonMessage } from "@/features/web3/lib/unavailableReason";
 
 export const isCanceled = (error: unknown) =>
   error instanceof CircleSdkError && error.kind === "canceled";
@@ -25,5 +26,9 @@ export const web3ErrorMessage = (error: unknown, fallback = "처리하지 못했
   // 잔액 부족은 필요 금액 · 지금 잔액 · 테스트 USDC 받는 곳까지 알려 준다
   const insufficient = parseInsufficientBalance(apiError);
   if (insufficient) return insufficientBalanceMessage(insufficient);
+  if (apiError.code === "WEB3_409_01") {
+    const reason = unavailableReasonMessage(apiError.data);
+    if (reason) return reason;
+  }
   return SERVER_MESSAGE[apiError.code] ?? (apiError.message || fallback);
 };
