@@ -6,8 +6,11 @@
  * OpenAPI spec version: v1
  */
 import type { GetTermsGroup } from "./getTermsGroup";
+import type { GetTermsLang } from "./getTermsLang";
 
 export type GetTermsParams = {
   /** 비워 두면 가입 약관을 조회합니다. ARTIST는 작가 약관입니다. */
   group?: GetTermsGroup;
+  /** 약관 언어. 가입 화면처럼 비로그인이면 보내야 해당 언어로 보입니다. */
+  lang?: GetTermsLang;
 };

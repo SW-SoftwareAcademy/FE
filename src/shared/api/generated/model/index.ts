@@ -193,6 +193,7 @@ export * from "./getReceivedProposalsParams";
 export * from "./getSurveyLang";
 export * from "./getSurveyParams";
 export * from "./getTermsGroup";
+export * from "./getTermsLang";
 export * from "./getTermsParams";
 export * from "./goodsAnalysisCounts";
 export * from "./goodsAnalysisDetail";

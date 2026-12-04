@@ -41,7 +41,7 @@ const withQueryKey = <T extends object, K>(query: T, queryKey: K): T & { queryKe
 };
 
 /**
- * 게시된 약관을 조회합니다. 게시 전에는 빈 목록을 반환합니다.
+ * 게시된 약관을 조회합니다. 게시 전에는 빈 목록을 반환합니다. 언어는 lang, 회원 저장 언어, ko 순서입니다. 그 언어의 등록 문구가 없으면 fil은 영어, 그 밖에는 한국어 원문을 줍니다.
  * @summary 약관 조회
  */
 export const getTerms = (
@@ -84,7 +84,7 @@ export type GetTermsQueryResult = NonNullable<Awaited<ReturnType<typeof getTerms
 export type GetTermsQueryError = ErrorType<unknown>;
 
 /**
- * 게시된 약관을 조회합니다. 게시 전에는 빈 목록을 반환합니다.
+ * 게시된 약관을 조회합니다. 게시 전에는 빈 목록을 반환합니다. 언어는 lang, 회원 저장 언어, ko 순서입니다. 그 언어의 등록 문구가 없으면 fil은 영어, 그 밖에는 한국어 원문을 줍니다.
  * @summary 약관 조회
  */
 export function useGetTerms<
@@ -107,7 +107,7 @@ export function useGetTerms<
   queryClient?: QueryClient,
 ): DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 /**
- * 게시된 약관을 조회합니다. 게시 전에는 빈 목록을 반환합니다.
+ * 게시된 약관을 조회합니다. 게시 전에는 빈 목록을 반환합니다. 언어는 lang, 회원 저장 언어, ko 순서입니다. 그 언어의 등록 문구가 없으면 fil은 영어, 그 밖에는 한국어 원문을 줍니다.
  * @summary 약관 조회
  */
 export function useGetTerms<
@@ -130,7 +130,7 @@ export function useGetTerms<
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 /**
- * 게시된 약관을 조회합니다. 게시 전에는 빈 목록을 반환합니다.
+ * 게시된 약관을 조회합니다. 게시 전에는 빈 목록을 반환합니다. 언어는 lang, 회원 저장 언어, ko 순서입니다. 그 언어의 등록 문구가 없으면 fil은 영어, 그 밖에는 한국어 원문을 줍니다.
  * @summary 약관 조회
  */
 export function useGetTerms<
@@ -145,7 +145,7 @@ export function useGetTerms<
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 /**
- * 게시된 약관을 조회합니다. 게시 전에는 빈 목록을 반환합니다.
+ * 게시된 약관을 조회합니다. 게시 전에는 빈 목록을 반환합니다. 언어는 lang, 회원 저장 언어, ko 순서입니다. 그 언어의 등록 문구가 없으면 fil은 영어, 그 밖에는 한국어 원문을 줍니다.
  * @summary 약관 조회
  */
 export function useGetTerms<

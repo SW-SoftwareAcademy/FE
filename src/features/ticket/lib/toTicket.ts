@@ -201,12 +201,13 @@ export const toTicketDetail = (source: TicketDetails): Ticket | null => {
       ...toTicketItem(source.project, source),
       remainingLabel: toRemainingLabel(progress?.paymentDeadline),
       paidPeople: progress?.paidCount,
-      totalPeople: progress?.participantCount,
+      // 공유 카드용 share 는 상태와 상관없이 온다 (12/04). 없으면 결제 진행 인원
+      totalPeople: source.share?.participantCount ?? progress?.participantCount,
     },
     meta: {
       boardedAt: toDotDate(source.boardedAt),
       deadlineLabel: toDeadlineLabel(progress?.paymentDeadline),
-      departedAt,
+      departedAt: toDotDate(source.share?.departedAt) ?? departedAt,
       steps,
       currentStep,
       carrier: delivery?.carrier ?? undefined,
