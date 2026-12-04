@@ -386,5 +386,7 @@
   "{{nickname}} 작가님 또 오셨네요": "Good to see you again, {{nickname}}",
   "또 오셨네요": "Good to see you again",
   "오늘은 어떤 배를 띄워 볼까요?": "What ship will you launch today?",
-  "지갑을 확인하고 있어요": "Checking your wallet"
+  "지갑을 확인하고 있어요": "Checking your wallet",
+  "결제할 때 카드 정보를 입력해요": "Enter your card details when you pay",
+  "카드 결제": "Card payment"
 }
