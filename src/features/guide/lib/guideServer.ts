@@ -397,6 +397,8 @@ export const guideFailureCopy = (failure?: GuideFailure) => {
       title: "한국 문화·콘텐츠와 연결된 기획을 알려 주세요",
       body: "지금 기획에는 적용할 수 있는 공공데이터가 부족해요",
       retry: false,
+      // 비책 없이 바로 공동제작을 열 수 있게 안내 아래 버튼을 둔다
+      openShip: true,
     };
   }
   if (failure.reason === "INSUFFICIENT_DETAILS") {

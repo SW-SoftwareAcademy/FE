@@ -14,6 +14,7 @@ import type { GuideAnalysis } from "@/features/guide/types";
 import { getApiErrorMessage } from "@/shared/api/apiError";
 import BackHeader from "@/shared/components/layout/BackHeader";
 import Button from "@/shared/components/ui/Button";
+import CenterButton from "@/shared/components/ui/CenterButton";
 import QueryErrorView from "@/shared/components/ui/QueryErrorView";
 import Text from "@/shared/components/ui/Text";
 import { COUNTRY_LABEL } from "@/shared/constants/country";
@@ -48,6 +49,13 @@ function FailedView({ analysis }: { analysis: GuideAnalysis }) {
         <RefreshCw size={28} color={colors.sub} />
         <Text className="mt-4 text-center font-medium text-[17px]">{copy.title}</Text>
         <Text className="mt-1.5 text-center text-[14px] leading-[21px] text-sub">{copy.body}</Text>
+        {copy.openShip && (
+          <CenterButton
+            label="공동제작 열기"
+            className="mt-5"
+            onPress={() => router.push("/artist/ship/new")}
+          />
+        )}
       </View>
       <View className="flex-row gap-2.5 px-5 pb-3">
         <Button

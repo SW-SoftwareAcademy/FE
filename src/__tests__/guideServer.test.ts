@@ -219,7 +219,11 @@ describe("조각비책 실패 안내", () => {
         reason: "OUT_OF_SCOPE",
         message: "",
       }),
-    ).toMatchObject({ retry: false, body: "지금 기획에는 적용할 수 있는 공공데이터가 부족해요" });
+    ).toMatchObject({
+      retry: false,
+      openShip: true,
+      body: "지금 기획에는 적용할 수 있는 공공데이터가 부족해요",
+    });
     expect(
       guideFailureCopy({
         kind: "input",
