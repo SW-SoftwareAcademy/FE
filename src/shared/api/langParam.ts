@@ -34,6 +34,8 @@ const LANG_PATHS = [
   "/artists/me/inquiries",
   `/artists/me/inquiries/${ID}`,
   "/artists/me/dashboard",
+  // 약관: 비로그인(가입 화면)도 앱 언어로 (12/04)
+  "/terms",
 ].map((path) => new RegExp(`^/api/v1${path}/?$`));
 
 // 주소(쿼리 · 도메인 제외)가 목록에 있는 GET 요청인지
