@@ -100,7 +100,10 @@ export default function ArtistNews() {
         <EmptyFollowing />
       ) : (
         <View className="pt-[27px]">
-          <FollowingStories stories={data.stories} />
+          <NewsSectionHeader title="팔로우한 작가" />
+          <View className="mt-2.5">
+            <FollowingStories stories={data.stories} />
+          </View>
           {data.openItems.length > 0 && (
             <View className="mt-8">
               <NewsSectionHeader
