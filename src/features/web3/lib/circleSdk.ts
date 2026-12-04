@@ -57,6 +57,9 @@ const ensureInit = () => {
   return initPromise;
 };
 
+// Base Sepolia 블록 2초 · Circle 확정 반영을 넉넉히
+const BETWEEN_CHALLENGES_MS = 6000;
+
 export const circleSdk = {
   async deviceId() {
     await ensureInit();
@@ -88,16 +91,21 @@ export const circleSdk = {
   },
 
   // 서버가 만든 챌린지(지갑 만들기 · 결제 승인 등)를 사용자가 승인
+  // SDK 는 챌린지를 여러 개 넘겨도 첫 번째만 실행한다 (approve · deposit 중 deposit 이 PENDING 으로 남음).
+  // 하나씩 실행하고, 다음 호출이 앞 거래(approve)를 보고 가스를 계산하도록 사이에 잠깐 기다린다
   async execute(session: { userToken: string; encryptionKey: string }, challengeIds: string[]) {
     await ensureInit();
-    return new Promise<void>((resolve, reject) => {
-      WalletSdk.execute(
-        session.userToken,
-        session.encryptionKey,
-        challengeIds,
-        () => resolve(),
-        (error) => reject(toCircleError(error)),
-      );
-    });
+    for (const [index, challengeId] of challengeIds.entries()) {
+      if (index > 0) await new Promise((resolve) => setTimeout(resolve, BETWEEN_CHALLENGES_MS));
+      await new Promise<void>((resolve, reject) => {
+        WalletSdk.execute(
+          session.userToken,
+          session.encryptionKey,
+          [challengeId],
+          () => resolve(),
+          (error) => reject(toCircleError(error)),
+        );
+      });
+    }
   },
 };
