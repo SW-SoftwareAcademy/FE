@@ -4,7 +4,6 @@ import { useEffect } from "react";
 import { Pressable, useWindowDimensions, View } from "react-native";
 import Animated, { useAnimatedStyle, useSharedValue, withTiming } from "react-native-reanimated";
 import Svg, { Path, type SvgProps } from "react-native-svg";
-import NavArtistActiveIcon from "@/assets/icons/common/nav-user-artist-active.svg";
 import NavArtistIcon from "@/assets/icons/common/nav-user-artist.svg";
 import NavCoproductionIcon from "@/assets/icons/common/nav-user-coproduction.svg";
 import NavMypageIcon from "@/assets/icons/common/nav-user-mypage.svg";
@@ -33,8 +32,6 @@ export type TabItems = Record<
     Icon: FC<SvgProps>;
     width: number;
     height: number;
-    // 활성(빨간 원 안) 아이콘이 따로 있으면 (예: 조각보는 Figma 색 그대로)
-    ActiveIcon?: FC<SvgProps>;
     // 활성 아이콘 크기 (없으면 26x26)
     activeWidth?: number;
     activeHeight?: number;
@@ -43,13 +40,7 @@ export type TabItems = Record<
 
 const USER_TAB_ITEMS: TabItems = {
   // Figma '조각보' · '나루터' (와이어프레임 로우 1424:63744 · 1424:63750)
-  "(main)": {
-    label: "조각보",
-    Icon: NavArtistIcon,
-    ActiveIcon: NavArtistActiveIcon,
-    width: 26,
-    height: 26,
-  },
+  "(main)": { label: "조각보", Icon: NavArtistIcon, width: 26, height: 26 },
   coproduction: {
     label: "나루터",
     Icon: NavCoproductionIcon,
@@ -175,19 +166,13 @@ export default function TabBar({
         ]}
         pointerEvents="none"
       >
-        {ActiveTab &&
-          (ActiveTab.ActiveIcon ? (
-            <ActiveTab.ActiveIcon
-              width={ActiveTab.activeWidth ?? 26}
-              height={ActiveTab.activeHeight ?? 26}
-            />
-          ) : (
-            <ActiveTab.Icon
-              width={ActiveTab.activeWidth ?? 26}
-              height={ActiveTab.activeHeight ?? 26}
-              color="#FFFFFF"
-            />
-          ))}
+        {ActiveTab && (
+          <ActiveTab.Icon
+            width={ActiveTab.activeWidth ?? 26}
+            height={ActiveTab.activeHeight ?? 26}
+            color="#FFFFFF"
+          />
+        )}
       </Animated.View>
     </View>
   );
