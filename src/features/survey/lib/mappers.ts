@@ -69,7 +69,16 @@ export const toSurvey = (detail: SurveyDetail): Survey => {
     baseQuantity: detail.requestedQuantity ?? 0,
     myQuantity: detail.myResponse?.quantity ?? 0,
     // 구간이 없으면 지금 예상 단가 하나로 보여 준다
-    tiers: tiers.length > 0 ? tiers : [{ minQuantity: 1, price: detail.estimatedUnitPrice ?? 0 }],
+    tiers:
+      tiers.length > 0
+        ? tiers
+        : [
+            {
+              minQuantity: 1,
+              price: detail.estimatedUnitPrice ?? 0,
+              priceText: formatPriceDisplay(detail.displayEstimatedUnitPrice),
+            },
+          ],
     countryResponses: (detail.countryResponses ?? []).map((country) => ({
       label: labelOf(country.countryCode),
       quantity: country.quantity ?? 0,

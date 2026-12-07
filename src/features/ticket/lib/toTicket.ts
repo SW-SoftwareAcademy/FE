@@ -17,8 +17,10 @@ import type {
   TicketStepKey,
 } from "@/features/ticket/types";
 import { resolveFileUrl } from "@/shared/api/fileUrl";
+import { formatPriceDisplay } from "@/shared/lib/priceDisplay";
 import { translated } from "@/shared/lib/translation";
 import type {
+  DisplayAmounts,
   TicketListItem as Item,
   TicketListItemDisplayState as ItemDisplayState,
   TicketListItemStatus as ItemStatus,
@@ -125,7 +127,7 @@ const toTicketItem = (
   };
 };
 
-const toAmounts = (amounts?: Amounts): TicketAmounts | undefined =>
+const toAmounts = (amounts?: Amounts, display?: DisplayAmounts): TicketAmounts | undefined =>
   amounts?.totalAmount === undefined
     ? undefined
     : {
@@ -136,6 +138,13 @@ const toAmounts = (amounts?: Amounts): TicketAmounts | undefined =>
         tax: amounts.dutiesAndTaxes ?? 0,
         total: amounts.totalAmount,
         totalUsd: amounts.totalAmountUsd ?? undefined,
+        texts: {
+          goods: formatPriceDisplay(display?.itemAmount),
+          bundleFee: formatPriceDisplay(display?.bundleShippingFee),
+          domesticFee: formatPriceDisplay(display?.domesticShippingFee),
+          tax: formatPriceDisplay(display?.dutiesAndTaxes),
+          total: formatPriceDisplay(display?.totalAmount),
+        },
       };
 
 // 내 뱃표 목록 항목
@@ -169,6 +178,8 @@ export const toTicket = (source: Item): Ticket | null => {
     },
     paymentAmount: source.paymentAmount,
     refundAmount: source.refundAmount,
+    paymentAmountText: formatPriceDisplay(source.displayPaymentAmount),
+    refundAmountText: formatPriceDisplay(source.displayRefundAmount),
   };
 };
 
@@ -190,7 +201,7 @@ export const toTicketDetail = (source: TicketDetails): Ticket | null => {
     if (key === "launched") departedAt = toDotDate(date);
     if (current) currentStep = key;
   });
-  const amounts = toAmounts(source.amounts);
+  const amounts = toAmounts(source.amounts, source.displayAmounts);
   const method = source.payment?.method;
 
   return {
@@ -219,6 +230,8 @@ export const toTicketDetail = (source: TicketDetails): Ticket | null => {
     },
     paymentAmount: amounts?.total,
     refundAmount: source.closure?.refundAmount,
+    paymentAmountText: amounts?.texts?.total,
+    refundAmountText: formatPriceDisplay(source.closure?.displayRefundAmount),
     amounts,
     payment: source.payment?.paymentId
       ? {

@@ -26,7 +26,7 @@ const formatMonthDay = (t: Translate, date?: string) => {
 };
 
 const getInfo = (ticket: Ticket, t: Translate) => {
-  const { status, item, meta, paymentAmount } = ticket;
+  const { status, item, meta, paymentAmount, paymentAmountText } = ticket;
   const country = t(ticketCountryLabel(ticket));
   const quantity = item.myQuantity ?? 0;
   const base = t("{{country}} · {{n}}개", { country, n: quantity });
@@ -34,7 +34,7 @@ const getInfo = (ticket: Ticket, t: Translate) => {
   if (status === "paymentDue") {
     const amount =
       paymentAmount !== undefined
-        ? t(" · 결제 금액 {{amount}}", { amount: formatWon(paymentAmount) })
+        ? t(" · 결제 금액 {{amount}}", { amount: paymentAmountText ?? formatWon(paymentAmount) })
         : "";
     return `${base}${amount}`;
   }
@@ -149,7 +149,9 @@ export default function TicketCard({ ticket, onPress }: TicketCardProps) {
         {refund !== undefined && (
           <View className="mt-2 self-end rounded-md bg-[#E4EEE6] px-2 py-1">
             <Text className="font-medium text-[12px] text-[#4F7A5A]">
-              {t("{{won}} 환불", { won: withApprox(formatWon(refund), approx(refund)) })}
+              {t("{{won}} 환불", {
+                won: ticket.refundAmountText ?? withApprox(formatWon(refund), approx(refund)),
+              })}
             </Text>
           </View>
         )}

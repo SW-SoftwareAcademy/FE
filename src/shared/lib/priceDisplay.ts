@@ -12,8 +12,26 @@ export const formatPriceDisplay = (price?: PriceDisplay | null) => {
   if (price.currency === "KRW") return formatWon(price.amount);
   if (price.currency === "JPY")
     return `${SYMBOL.JPY}${Math.round(price.amount).toLocaleString("en-US")}`;
-  return `${SYMBOL[price.currency] ?? `${price.currency} `}${price.amount.toFixed(2)}`;
+  const value = price.amount.toLocaleString("en-US", {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  });
+  return `${SYMBOL[price.currency] ?? `${price.currency} `}${value}`;
 };
+
+// 서버 표시 금액 × 수량 문구 (내 몫 배송비)
+export const formatPriceTimes = (price: PriceDisplay | null | undefined, n: number) =>
+  typeof price?.amount === "number"
+    ? formatPriceDisplay({ ...price, amount: price.amount * n })
+    : undefined;
+
+// 목표까지 남은 금액 문구 (서버 표시 금액끼리 뺀다). 통화가 다르거나 값이 없으면 undefined
+export const formatPriceLeft = (goal?: PriceDisplay | null, funded?: PriceDisplay | null) =>
+  typeof goal?.amount === "number" &&
+  typeof funded?.amount === "number" &&
+  goal.currency === funded.currency
+    ? formatPriceDisplay({ ...goal, amount: Math.max(0, goal.amount - funded.amount) })
+    : undefined;
 
 // 원화 금액 옆에 붙이는 참고 금액. 원화로 보는 사용자면 따로 붙이지 않는다
 export const approxDisplay = (price?: PriceDisplay | null) => {

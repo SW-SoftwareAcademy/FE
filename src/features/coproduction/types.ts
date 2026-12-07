@@ -33,6 +33,9 @@ export interface ShippingCountry {
   peopleCount: number;
   quantity: number;
   perUnitFee: number;
+  // 서버가 표시 통화로 환산한 개당 배송비 · 내 몫 문구. 없으면 원화로 보여 준다
+  perUnitFeeText?: string;
+  myShareText?: string;
   feeTiers: ShippingFeeTier[];
   domesticFee: number;
   note?: string;
@@ -85,6 +88,10 @@ export interface CoproductionSummary {
   goalQuantity: number;
   fundedAmount?: number;
   goalAmount?: number;
+  // 서버가 표시 통화로 환산한 모은 금액 · 목표 금액 · 남은 금액 문구. 없으면 원화로 보여 준다
+  fundedText?: string;
+  goalText?: string;
+  leftText?: string;
   // 달성률(%). 100 을 넘을 수 있다
   achievementRate?: number;
   daysLeft: number;

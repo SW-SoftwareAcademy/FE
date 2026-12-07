@@ -15,6 +15,7 @@ import Skeleton from "@/shared/components/ui/Skeleton";
 import Text from "@/shared/components/ui/Text";
 import { COUNTRY_LABEL, type CountryCode, MY_COUNTRY } from "@/shared/constants/country";
 import { useT } from "@/shared/i18n";
+import { formatPriceDisplay } from "@/shared/lib/priceDisplay";
 
 interface ResultContent {
   title: string;
@@ -126,6 +127,7 @@ function ResultBody({
           })}
           dateLabel={content.dateLabel}
           estimatedTotal={content.estimatedTotal}
+          estimatedTotalText={formatPriceDisplay(result.displayEstimatedAmount)}
         />
       </View>
       <View className="mt-4 flex-row items-center rounded-xl bg-card px-3 py-3">

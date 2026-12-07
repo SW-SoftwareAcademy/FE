@@ -5,7 +5,9 @@ import {
   toNaruterItem,
 } from "@/features/coproduction/lib/mappers";
 import { amountProgress } from "@/features/coproduction/lib/status";
+import { toArtistBoats } from "@/features/artistProfile/api/artistProfileMapper";
 import { toArtistRanking } from "@/features/ranking/lib/mappers";
+import { toTicket, toTicketDetail } from "@/features/ticket/lib/toTicket";
 import { toSurvey } from "@/features/survey/lib/mappers";
 import type {
   RankingResponsesArtists as Artists,
@@ -370,5 +372,128 @@ describe("표시 통화 가격 (displayPrice)", () => {
       ],
     } as SurveyDetail);
     expect(survey.tiers.map((tier) => tier.priceText)).toEqual(["¥780", "¥670"]);
+  });
+});
+
+describe("표시 통화 금액 (모은 금액 · 목표 · 배송비 · 뱃표 · 작가 프로필)", () => {
+  it("목록 카드의 모은 금액 · 목표 금액을 서버 환산값으로 쓴다", () => {
+    const result = toNaruterItem({
+      projectId: 9004,
+      status: "RECRUITING",
+      unitPrice: 11000,
+      fundedAmount: 330000,
+      goalAmount: 1100000,
+      displayFundedAmount: { currency: "USD", amount: 225 },
+      displayGoalAmount: { currency: "USD", amount: 750 },
+      type: "PROJECT",
+    });
+    if (result.kind !== "coproduction") throw new Error("공동제작이어야 해요");
+    expect(result.data.fundedAmount).toBe(330000);
+    expect(result.data.fundedText).toBe("$225.00");
+    expect(result.data.goalText).toBe("$750.00");
+  });
+
+  it("상세는 모은 · 목표 · 남은 금액과 나라별 개당 배송비 · 내 몫을 환산값으로 쓴다", () => {
+    const detail = toCoproductionDetail({
+      projectId: 9005,
+      status: "RECRUITING",
+      unitPrice: 11000,
+      recruitment: {
+        fundedAmount: 330000,
+        goalAmount: 1100000,
+        displayFundedAmount: { currency: "JPY", amount: 36000 },
+        displayGoalAmount: { currency: "JPY", amount: 120000 },
+      },
+      myParticipation: { type: "BOARDING", quantity: 2 },
+      shipping: {
+        countries: [
+          {
+            countryCode: "JP",
+            feePerUnit: 3000,
+            isMyCountry: true,
+            displayFeePerUnit: { currency: "JPY", amount: 330 },
+          },
+          { countryCode: "US", feePerUnit: 2500, isMyCountry: false },
+        ],
+      },
+    } as ProjectDetailResponse);
+    expect(detail.fundedText).toBe("¥36,000");
+    expect(detail.goalText).toBe("¥120,000");
+    expect(detail.leftText).toBe("¥84,000");
+    expect(detail.shippingCountries[0].perUnitFeeText).toBe("¥330");
+    expect(detail.shippingCountries[0].myShareText).toBe("¥660");
+    // 환산값이 없는 나라는 원화로 둔다
+    expect(detail.shippingCountries[1].perUnitFeeText).toBeUndefined();
+    expect(detail.shippingSummary).toContain("¥330");
+    expect(detail.shippingDescription).toContain("¥120,000");
+    expect(detail.shippingDescription).not.toContain("원");
+  });
+
+  it("환산값이 없으면 금액 문구를 비워 원화로 보여 준다", () => {
+    const detail = toCoproductionDetail({
+      projectId: 9006,
+      recruitment: { fundedAmount: 1000, goalAmount: 2000 },
+    } as ProjectDetailResponse);
+    expect(detail.fundedText).toBeUndefined();
+    expect(detail.goalText).toBeUndefined();
+    expect(detail.leftText).toBeUndefined();
+  });
+
+  it("뱃표 목록 · 상세의 결제 · 환불 금액을 환산값으로 쓴다", () => {
+    const listed = toTicket({
+      participationId: 1,
+      status: "PAYMENT_PENDING",
+      paymentAmount: 30550,
+      refundAmount: 0,
+      displayPaymentAmount: { currency: "PHP", amount: 1215.5 },
+    });
+    expect(listed?.paymentAmount).toBe(30550);
+    expect(listed?.paymentAmountText).toBe("₱1,215.50");
+    expect(listed?.refundAmountText).toBeUndefined();
+
+    const detail = toTicketDetail({
+      participationId: 2,
+      status: "RECRUIT_FAILED",
+      amounts: { itemAmount: 22000, totalAmount: 30550 },
+      displayAmounts: {
+        itemAmount: { currency: "USD", amount: 15 },
+        totalAmount: { currency: "USD", amount: 20.83 },
+      },
+      closure: { refundAmount: 30550, displayRefundAmount: { currency: "USD", amount: 20.83 } },
+    });
+    expect(detail?.amounts?.texts?.goods).toBe("$15.00");
+    expect(detail?.amounts?.texts?.tax).toBeUndefined();
+    expect(detail?.paymentAmountText).toBe("$20.83");
+    expect(detail?.refundAmountText).toBe("$20.83");
+  });
+
+  it("작가 프로필 배 카드 · 수요조사 구간도 환산값을 쓴다", () => {
+    const { ships, surveys } = toArtistBoats(
+      [
+        {
+          type: "PROJECT",
+          projectId: 11,
+          status: "RECRUITING",
+          unitPrice: 11000,
+          goalAmount: 1100000,
+          fundedAmount: 330000,
+          displayUnitPrice: { currency: "USD", amount: 7.5 },
+          displayGoalAmount: { currency: "USD", amount: 750 },
+          displayFundedAmount: { currency: "USD", amount: 225 },
+        },
+        {
+          type: "SURVEY",
+          surveyId: 12,
+          priceTiers: [{ minQuantity: 1, unitPrice: 7000 }],
+          displayPriceTiers: [{ minQuantity: 1, unitPrice: { currency: "USD", amount: 4.8 } }],
+        },
+      ],
+      "3",
+      "조각",
+    );
+    expect(ships[0].priceText).toBe("$7.50");
+    expect(ships[0].goalText).toBe("$750.00");
+    expect(ships[0].fundedText).toBe("$225.00");
+    expect(surveys[0].tiers[0].priceText).toBe("$4.80");
   });
 });

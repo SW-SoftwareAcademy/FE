@@ -126,8 +126,8 @@ function FailedBody({ item }: { item: CoproductionDetail }) {
               })
             : hasAmount
               ? t("마감까지 목표 금액이 모이지 않았어요 ({{funded}}/{{goal}})", {
-                  funded: formatWon(amount.funded),
-                  goal: formatWon(amount.goal),
+                  funded: item.fundedText ?? formatWon(amount.funded),
+                  goal: item.goalText ?? formatWon(amount.goal),
                 })
               : t("마감까지 목표 수량이 모이지 않았어요 ({{current}}/{{goal}}개)", {
                   current: item.currentQuantity,
