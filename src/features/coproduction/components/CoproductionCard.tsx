@@ -116,7 +116,7 @@ export default function CoproductionCard({ item }: { item: CoproductionSummary }
       <Text className="font-medium text-[14px]" numberOfLines={1}>
         {item.title}
       </Text>
-      <Text className="font-bold text-[14px]">{formatWon(item.price)}</Text>
+      <Text className="font-bold text-[14px]">{item.priceText ?? formatWon(item.price)}</Text>
       <CardProgress item={item} />
     </Pressable>
   );

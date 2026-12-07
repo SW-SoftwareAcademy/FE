@@ -15,14 +15,13 @@ import {
   useSubmitSurveyResponse,
 } from "@/features/survey/hooks/useSurveyResponseMutation";
 import useSurveyTotals from "@/features/survey/hooks/useSurveyTotals";
-import { getCurrentPrice } from "@/features/survey/lib/tier";
+import { getCurrentPriceText, tierPriceText } from "@/features/survey/lib/tier";
 import type { Survey } from "@/features/survey/types";
 import { getApiErrorMessage } from "@/shared/api/apiError";
 import BackHeader from "@/shared/components/layout/BackHeader";
 import Skeleton from "@/shared/components/ui/Skeleton";
 import Text from "@/shared/components/ui/Text";
 import { TranslationNote, useTranslationToggle } from "@/shared/components/ui/TranslatedText";
-import { formatWon } from "@/shared/lib/currency";
 import { shareMessage } from "@/shared/lib/share";
 import { useToastStore } from "@/shared/stores/toastStore";
 import { colors } from "@/shared/theme/colors";
@@ -64,7 +63,7 @@ function Summary({
 }) {
   const t = useT();
   const lastTier = survey.tiers[survey.tiers.length - 1];
-  const price = getCurrentPrice(survey.tiers, totalQuantity);
+  const price = getCurrentPriceText(survey.tiers, totalQuantity);
 
   if (survey.status === "open") {
     return (
@@ -73,7 +72,7 @@ function Summary({
           {t("{{people}}명이 {{n}}개를 원해요", { people: respondentCount, n: totalQuantity })}
         </Text>
         <Text className="mt-1 font-medium text-[15px] text-navy">
-          {t("지금 예상 단가 {{price}}", { price: formatWon(price) })}
+          {t("지금 예상 단가 {{price}}", { price })}
         </Text>
         <View className="mt-3">
           <SurveyTierBar tiers={survey.tiers} quantity={totalQuantity} />
@@ -81,7 +80,7 @@ function Summary({
         <Text className="mt-3 text-[12px] leading-[18px] text-sub">
           {t("{{n}}개가 모이면 {{price}}까지 내려가요\n확정 단가는 공동제작이 열릴 때 정해져요", {
             n: lastTier.minQuantity,
-            price: formatWon(lastTier.price),
+            price: tierPriceText(lastTier),
           })}
         </Text>
       </>
@@ -97,7 +96,7 @@ function Summary({
         <Text className="mt-1 font-medium text-[15px] text-navy">
           {t("목표 {{goal}}개 · 단가 {{price}}로 열렸어요", {
             goal: survey.openedGoal,
-            price: formatWon(price),
+            price,
           })}
         </Text>
         <View className="mt-3">
@@ -106,7 +105,7 @@ function Summary({
         <Text className="mt-3 text-[12px] leading-[18px] text-sub">
           {t("{{n}}개가 모이면 {{price}}까지 내려가요", {
             n: lastTier.minQuantity,
-            price: formatWon(lastTier.price),
+            price: tierPriceText(lastTier),
           })}
         </Text>
       </>

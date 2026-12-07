@@ -20,6 +20,7 @@ import type {
 import { toSurveyFromListItem } from "@/features/survey/lib/mappers";
 import type {
   ProjectDetailResponseArtistSummary as ArtistSummary,
+  ProjectDetailResponseDisplayPriceTier as DisplayPriceTier,
   ProjectPriceTier as PriceTier,
   ProjectDetailResponse,
   ProjectInquiryItem,
@@ -29,6 +30,7 @@ import type {
 import { resolveFileUrl } from "@/shared/api/fileUrl";
 import { COUNTRY_LABEL, type CountryCode } from "@/shared/constants/country";
 import { formatWon } from "@/shared/lib/currency";
+import { formatPriceDisplay } from "@/shared/lib/priceDisplay";
 import { toIsoDate } from "@/shared/lib/deadline";
 import { tr } from "@/shared/i18n";
 import { originalOf, translated } from "@/shared/lib/translation";
@@ -92,6 +94,7 @@ export const toCoproductionSummary = (item: ProjectListItem): CoproductionSummar
     image: toImage(item.thumbnailUrl),
     imageFit: "cover",
     price: item.unitPrice ?? 0,
+    priceText: formatPriceDisplay(item.displayPrice),
     currentQuantity: item.currentQuantity ?? 0,
     goalQuantity,
     fundedAmount: item.fundedAmount ?? undefined,
@@ -116,7 +119,10 @@ export const toNaruterItem = (item: ProjectListItem): NaruterItem =>
 // 공동제작 단가 구간 시작 수량 (fromQuantity)
 const tierMin = (tier: PriceTier) => tier.fromQuantity ?? 0;
 
-const toTiers = (tiers: PriceTier[] = []): CoproductionTier[] => {
+const toTiers = (
+  tiers: PriceTier[] = [],
+  displayTiers: DisplayPriceTier[] = [],
+): CoproductionTier[] => {
   const sorted = [...tiers].sort((a, b) => tierMin(a) - tierMin(b));
   // 단가 구간이 하나뿐이면 구간 막대를 보여 주지 않는다
   if (sorted.length < 2) return [];
@@ -127,6 +133,9 @@ const toTiers = (tiers: PriceTier[] = []): CoproductionTier[] => {
         ? tr("{{n}}개까지", { n: tierMin(sorted[1]) - 1 })
         : tr("{{n}}개부터", { n: tierMin(tier) }),
     price: tier.unitPrice ?? 0,
+    priceText: formatPriceDisplay(
+      displayTiers.find((display) => display.fromQuantity === tier.fromQuantity)?.unitPrice,
+    ),
     minQuantity: index === 0 ? 0 : tierMin(tier),
   }));
 };
@@ -206,6 +215,7 @@ export const toCoproductionDetail = (detail: ProjectDetailResponse): Coproductio
     image: images[0] ?? "",
     imageFit: "cover",
     price: detail.unitPrice ?? 0,
+    priceText: formatPriceDisplay(detail.displayPrice),
     currentQuantity: recruitment.currentQuantity ?? failure?.currentQuantity ?? 0,
     goalQuantity: recruitment.goalQuantity ?? failure?.goalQuantity ?? 0,
     fundedAmount: recruitment.fundedAmount ?? undefined,
@@ -223,7 +233,7 @@ export const toCoproductionDetail = (detail: ProjectDetailResponse): Coproductio
     images: images.length > 0 ? images : [""],
     participantCount: recruitment.participantCount ?? 0,
     maxPerPerson: detail.maxQuantityPerPerson ?? 1,
-    tiers: toTiers(detail.priceTiers),
+    tiers: toTiers(detail.priceTiers, detail.displayPriceTiers),
     arrivalCountries: countries.map((country) => country.code).filter(isCountryCode),
     shippableToMe: detail.shipping?.shippableToMyCountry,
     shippingSummary: shippingSummaryOf(countries),

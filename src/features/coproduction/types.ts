@@ -17,6 +17,8 @@ export type CoproductionSort = "deadline" | "popular";
 export interface CoproductionTier {
   label: string;
   price: number;
+  // 서버가 회원 표시 통화로 환산한 문구 ("$7.50"). 없으면 원화로 보여 준다
+  priceText?: string;
   minQuantity: number;
 }
 
@@ -76,6 +78,8 @@ export interface CoproductionSummary {
   image: ImageAsset;
   imageFit: "cover" | "contain";
   price: number;
+  // 서버가 회원 표시 통화로 환산한 단가 문구 (displayPrice). 없으면 원화로 보여 준다
+  priceText?: string;
   currentQuantity: number;
   // 목표 판정은 금액 기준이고 goalQuantity 는 예상치다
   goalQuantity: number;

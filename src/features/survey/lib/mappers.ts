@@ -4,6 +4,7 @@ import type { ProjectListItem, SurveyDetail } from "@/shared/api/generated/model
 import { resolveFileUrl } from "@/shared/api/fileUrl";
 import { COUNTRY_LABEL, type CountryCode } from "@/shared/constants/country";
 import { tr } from "@/shared/i18n";
+import { formatPriceDisplay } from "@/shared/lib/priceDisplay";
 import { originalOf, translated } from "@/shared/lib/translation";
 
 const STATUS_MAP: Record<NonNullable<SurveyDetail["status"]>, SurveyStatus> = {
@@ -38,7 +39,14 @@ const toSpecs = (
 
 export const toSurvey = (detail: SurveyDetail): Survey => {
   const tiers: SurveyTier[] = (detail.priceTiers ?? [])
-    .map((tier) => ({ minQuantity: tier.minQuantity ?? 0, price: tier.unitPrice ?? 0 }))
+    .map((tier) => ({
+      minQuantity: tier.minQuantity ?? 0,
+      price: tier.unitPrice ?? 0,
+      priceText: formatPriceDisplay(
+        detail.displayPriceTiers?.find((display) => display.minQuantity === tier.minQuantity)
+          ?.unitPrice,
+      ),
+    }))
     .sort((a, b) => a.minQuantity - b.minQuantity);
   const image = resolveFileUrl(detail.imageUrls?.[0]) ?? "";
   const myCountry =
@@ -102,7 +110,13 @@ export const toSurveyFromListItem = (item: ProjectListItem): Survey => {
     baseRespondentCount: item.participantCount ?? 0,
     baseQuantity: item.currentQuantity ?? 0,
     myQuantity: 0,
-    tiers: [{ minQuantity: 1, price: item.unitPrice ?? 0 }],
+    tiers: [
+      {
+        minQuantity: 1,
+        price: item.unitPrice ?? 0,
+        priceText: formatPriceDisplay(item.displayPrice),
+      },
+    ],
     countryResponses: [],
     specs: [],
     myCountryLabel: "",
