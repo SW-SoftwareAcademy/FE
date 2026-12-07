@@ -8,7 +8,6 @@ import type { GoodsType } from "@/features/artist/types";
 import { onlyDigits, withComma } from "@/features/artistSurvey/lib/surveyForm";
 import useArtistSurvey from "@/features/artistSurvey/hooks/useArtistSurvey";
 import type { ArtistSurvey } from "@/features/artistSurvey/types";
-import useApproxWon from "@/shared/hooks/useApproxWon";
 import { toRegisterPlan } from "@/features/guide/lib/toRegisterPlan";
 import { fetchGuideAnalysis, useGuideAnalysis } from "@/features/guide/hooks/useGuideApi";
 import type { GuideAnalysis, GuideListEntry } from "@/features/guide/types";
@@ -47,6 +46,7 @@ import BackHeader, { goBack } from "@/shared/components/layout/BackHeader";
 import Button from "@/shared/components/ui/Button";
 import Chip from "@/shared/components/ui/Chip";
 import ConfirmDialog from "@/shared/components/ui/ConfirmDialog";
+import CountryApprox from "@/shared/components/ui/CountryApprox";
 import DatePickerSheet, {
   formatDateKey,
   fromDateKey,
@@ -100,7 +100,6 @@ export default function ArtistShipNew() {
 
 function ShipNewForm({ survey, plan }: { survey?: ArtistSurvey; plan?: GuideAnalysis }) {
   const t = useT();
-  const approx = useApproxWon("USD");
   const registerShip = useRegisterShip();
   const showToast = useToastStore((state) => state.show);
   const setPreviewDraft = useShipPreviewStore((state) => state.setDraft);
@@ -191,10 +190,8 @@ function ShipNewForm({ survey, plan }: { survey?: ArtistSurvey; plan?: GuideAnal
     }
   };
 
-  const priceUsd = Number(draft.price) ? (approx(Number(draft.price)) ?? "USD 자동") : "USD 자동";
-  const targetUsd = Number(draft.targetAmount)
-    ? (approx(Number(draft.targetAmount)) ?? "USD 자동")
-    : "USD 자동";
+  // 원화 아래 나라별 참고 금액 (아직 나라를 안 골랐으면 세 나라 모두)
+  const approxCountries = draft.countries.length > 0 ? draft.countries : ARRIVAL_COUNTRIES;
 
   return (
     <SafeAreaView edges={["top", "bottom"]} className="flex-1 bg-paper">
@@ -277,11 +274,11 @@ function ShipNewForm({ survey, plan }: { survey?: ArtistSurvey; plan?: GuideAnal
             onChangeText={(value) => update({ price: onlyDigits(value) })}
             placeholder="원화로 입력"
             prefix="₩"
-            suffix={priceUsd}
             numeric
             error={Boolean(errors.price)}
             accessibilityLabel={t("단가")}
           />
+          <CountryApprox won={Number(draft.price)} countries={approxCountries} className="mt-1.5" />
         </FormSection>
 
         <FormSection
@@ -296,10 +293,14 @@ function ShipNewForm({ survey, plan }: { survey?: ArtistSurvey; plan?: GuideAnal
             onChangeText={(value) => update({ targetAmount: onlyDigits(value) })}
             placeholder="예: ₩360,000"
             prefix="₩"
-            suffix={targetUsd}
             numeric
             error={Boolean(errors.targetAmount)}
             accessibilityLabel={t("목표 금액")}
+          />
+          <CountryApprox
+            won={Number(draft.targetAmount)}
+            countries={approxCountries}
+            className="mt-1.5"
           />
         </FormSection>
 

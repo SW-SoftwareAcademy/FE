@@ -36,6 +36,7 @@ import { getApiErrorMessage, toApiError } from "@/shared/api/apiError";
 import BackHeader from "@/shared/components/layout/BackHeader";
 import Button from "@/shared/components/ui/Button";
 import ConfirmDialog from "@/shared/components/ui/ConfirmDialog";
+import CountryApprox from "@/shared/components/ui/CountryApprox";
 import DatePickerSheet, {
   formatDateKey,
   fromDateKey,
@@ -238,6 +239,9 @@ export default function ArtistShipManage() {
       })
     : `₩${price.toLocaleString("ko-KR")} · ${maxLabel}`;
 
+  // 이 배가 가는 나라 팬에게 보이는 통화로 참고 금액
+  const shipCountries = ship.countries.map((country) => country.code);
+
   const left = ship.deadline ? daysLeft(ship.deadline) : 0;
   const recruitStats: StatItem[] = [
     { label: t("모인 금액 · {{n}}%", { n: percent }), value: formatWon(amount) },
@@ -299,6 +303,7 @@ export default function ArtistShipManage() {
   const renderRecruiting = () => (
     <>
       <StatBox items={recruitStats} />
+      <CountryApprox won={amount} countries={shipCountries} label="모인 금액" className="mt-2" />
       {ship.tiers.length > 0 && (
         <View className="mt-4">
           <SurveyTierBar tiers={ship.tiers} quantity={ship.totalQuantity} />
@@ -541,7 +546,9 @@ export default function ArtistShipManage() {
     <SafeAreaView edges={["top", "bottom"]} className="flex-1 bg-paper">
       <BackHeader title="배 관리" />
       <ScrollView contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: 24 }}>
-        <ShipSummary image={ship.image} status={ship.status} title={ship.title} sub={summarySub} />
+        <ShipSummary image={ship.image} status={ship.status} title={ship.title} sub={summarySub}>
+          <CountryApprox won={isProduction ? ship.price : price} countries={shipCountries} />
+        </ShipSummary>
         {ship.status === "paying"
           ? renderPaying()
           : isProduction
