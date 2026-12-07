@@ -30,7 +30,7 @@ import type {
 import { resolveFileUrl } from "@/shared/api/fileUrl";
 import { COUNTRY_LABEL, type CountryCode } from "@/shared/constants/country";
 import { formatWon } from "@/shared/lib/currency";
-import { formatPriceDisplay } from "@/shared/lib/priceDisplay";
+import { formatPriceDisplay, formatPriceLeft, formatPriceTimes } from "@/shared/lib/priceDisplay";
 import { toIsoDate } from "@/shared/lib/deadline";
 import { tr } from "@/shared/i18n";
 import { originalOf, translated } from "@/shared/lib/translation";
@@ -99,6 +99,8 @@ export const toCoproductionSummary = (item: ProjectListItem): CoproductionSummar
     goalQuantity,
     fundedAmount: item.fundedAmount ?? undefined,
     goalAmount: item.goalAmount ?? undefined,
+    fundedText: formatPriceDisplay(item.displayFundedAmount),
+    goalText: formatPriceDisplay(item.displayGoalAmount),
     achievementRate: item.achievementRate ?? undefined,
     daysLeft: daysLeftUntil(deadline),
     remainingLabel: remainingLabel(deadline),
@@ -140,12 +142,19 @@ const toTiers = (
   }));
 };
 
-const toShippingCountry = (country: ServerShippingCountry): ShippingCountry => ({
+const toShippingCountry = (
+  country: ServerShippingCountry,
+  myQuantity: number,
+): ShippingCountry => ({
   code: (country.countryCode ?? "ALL") as CountryCode,
   label: countryLabel(country.countryCode),
   peopleCount: country.participantCount ?? 0,
   quantity: country.quantity ?? 0,
   perUnitFee: country.feePerUnit ?? 0,
+  perUnitFeeText: formatPriceDisplay(country.displayFeePerUnit),
+  myShareText: country.isMyCountry
+    ? formatPriceTimes(country.displayFeePerUnit, myQuantity)
+    : undefined,
   // 상세에는 현재 개당 배송비만 있어 구간을 하나로 둔다
   feeTiers: [{ minQuantity: 0, fee: country.feePerUnit ?? 0 }],
   domesticFee: 0,
@@ -157,13 +166,18 @@ const shippingSummaryOf = (countries: ShippingCountry[]) => {
   if (mine) {
     return tr("{{country}} 배 · 개당 {{fee}}", {
       country: tr(mine.label),
-      fee: formatWon(mine.perUnitFee),
+      fee: mine.perUnitFeeText ?? formatWon(mine.perUnitFee),
     });
   }
   if (countries.length === 0) return "";
-  const lowest = Math.min(...countries.map((country) => country.perUnitFee));
+  const lowest = countries.reduce((min, country) =>
+    country.perUnitFee < min.perUnitFee ? country : min,
+  );
 
-  return tr("{{n}}개 나라 · 개당 {{fee}}부터", { n: countries.length, fee: formatWon(lowest) });
+  return tr("{{n}}개 나라 · 개당 {{fee}}부터", {
+    n: countries.length,
+    fee: lowest.perUnitFeeText ?? formatWon(lowest.perUnitFee),
+  });
 };
 
 const paidStatuses = new Set(["DEPARTURE_PENDING", "PRODUCTION", "SHIPPED"]);
@@ -176,7 +190,9 @@ export const toCoproductionDetail = (detail: ProjectDetailResponse): Coproductio
   const participation = detail.myParticipation;
   const isWaiting = participation?.type === "WAITING";
   const deadline = status === "paying" ? progress?.paymentDeadline : recruitment.deadline;
-  const countries = (detail.shipping?.countries ?? []).map(toShippingCountry);
+  const countries = (detail.shipping?.countries ?? []).map((country) =>
+    toShippingCountry(country, participation?.quantity ?? 0),
+  );
   const images = (detail.imageUrls ?? []).map(toImage).filter(Boolean);
   const translation = detail.translation;
   // 사양 문구는 번역이 있으면 번역문만 보여 준다 (원문 보기 없음)
@@ -200,7 +216,10 @@ export const toCoproductionDetail = (detail: ProjectDetailResponse): Coproductio
   const failure = detail.failure;
   const goalLabel =
     recruitment.goalAmount !== undefined
-      ? tr("목표 금액 {{amount}}", { amount: formatWon(recruitment.goalAmount) })
+      ? tr("목표 금액 {{amount}}", {
+          amount:
+            formatPriceDisplay(recruitment.displayGoalAmount) ?? formatWon(recruitment.goalAmount),
+        })
       : tr("{{n}}개", { n: recruitment.goalQuantity ?? 0 });
 
   return {
@@ -220,6 +239,9 @@ export const toCoproductionDetail = (detail: ProjectDetailResponse): Coproductio
     goalQuantity: recruitment.goalQuantity ?? failure?.goalQuantity ?? 0,
     fundedAmount: recruitment.fundedAmount ?? undefined,
     goalAmount: recruitment.goalAmount ?? undefined,
+    fundedText: formatPriceDisplay(recruitment.displayFundedAmount),
+    goalText: formatPriceDisplay(recruitment.displayGoalAmount),
+    leftText: formatPriceLeft(recruitment.displayGoalAmount, recruitment.displayFundedAmount),
     achievementRate: recruitment.achievementRate ?? undefined,
     daysLeft: daysLeftUntil(deadline),
     remainingLabel: remainingLabel(deadline),

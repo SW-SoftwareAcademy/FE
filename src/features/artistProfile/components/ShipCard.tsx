@@ -50,12 +50,15 @@ export default function ShipCard({ ship }: { ship: ArtistShip }) {
       </Pressable>
       <Text className="mt-3 font-bold text-[17px]">{ship.title}</Text>
       <Text className="mt-1 text-[14px]">
-        {t("{{price}} · 목표 금액의 {{rate}}%가 모였어요", { price: formatWon(ship.price), rate })}
+        {t("{{price}} · 목표 금액의 {{rate}}%가 모였어요", {
+          price: ship.priceText ?? formatWon(ship.price),
+          rate,
+        })}
       </Text>
       <Text className="mt-1 font-medium text-[14px]">
         {t("{{funded}} / {{goal}} · {{country}} 배 {{count}}척", {
-          funded: formatWon(funded),
-          goal: formatWon(goal),
+          funded: ship.fundedText ?? formatWon(funded),
+          goal: ship.goalText ?? formatWon(goal),
           country: ship.countryLabel,
           count: ship.shipCount,
         })}

@@ -176,6 +176,10 @@ export default function BoardingSheet({
   if (!estimate) return null;
 
   const amounts = quote ?? estimate;
+  // 개당 묶음 배송비: 서버 견적 → 상세의 나라별 값 → 원화 순으로 표시 통화 문구를 쓴다
+  const perUnitFeeText = quote
+    ? (quote.perUnitFeeText ?? formatWon(quote.perUnitFee ?? estimate.perUnitFee))
+    : (estimate.country.perUnitFeeText ?? formatWon(estimate.perUnitFee));
   const waitingCount = item.waitingCount ?? 0;
   const myWaitNumber = quote?.expectedWaitingNumber ?? waitingCount + 1;
   const tierHint = isWaitlist
@@ -189,11 +193,11 @@ export default function BoardingSheet({
         ? t("{{country}} 배가 {{n}}개 구간이라 개당 {{fee}}이에요", {
             country: t(estimate.country.label),
             n: estimate.currentTier.minQuantity,
-            fee: formatWon(estimate.perUnitFee),
+            fee: perUnitFeeText,
           })
         : t("{{country}} 배는 개당 묶음 배송비가 {{fee}}이에요", {
             country: t(estimate.country.label),
-            fee: formatWon(estimate.perUnitFee),
+            fee: perUnitFeeText,
           });
   const amount = (value: number) => (hasQuantity ? formatWon(value) : "—");
 
@@ -249,7 +253,7 @@ export default function BoardingSheet({
               caption={t("{{country}} 배 {{n}}개 · 개당 {{fee}}", {
                 country: t(estimate.country.label),
                 n: quote?.boatQuantity ?? estimate.boatQuantity,
-                fee: formatWon(quote?.perUnitFee ?? estimate.perUnitFee),
+                fee: perUnitFeeText,
               })}
               value={amount(amounts.bundleFee)}
             />

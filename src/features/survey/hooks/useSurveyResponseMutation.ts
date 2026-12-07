@@ -10,7 +10,10 @@ import {
 import { invalidateApi, queryClient } from "@/shared/api/queryClient";
 import { useToastStore } from "@/shared/stores/toastStore";
 
-type Totals = Pick<SurveyDetail, "respondentCount" | "requestedQuantity" | "estimatedUnitPrice">;
+type Totals = Pick<
+  SurveyDetail,
+  "respondentCount" | "requestedQuantity" | "estimatedUnitPrice" | "displayEstimatedUnitPrice"
+>;
 
 // 응답 결과의 합계를 바로 반영하고, 나라별 응답은 다시 불러온다
 const applyTotals = (surveyId: number, totals: Totals, myResponse: SurveyDetail["myResponse"]) => {
@@ -21,6 +24,7 @@ const applyTotals = (surveyId: number, totals: Totals, myResponse: SurveyDetail[
           respondentCount: totals.respondentCount,
           requestedQuantity: totals.requestedQuantity,
           estimatedUnitPrice: totals.estimatedUnitPrice,
+          displayEstimatedUnitPrice: totals.displayEstimatedUnitPrice,
           myResponse,
         }
       : old,

@@ -37,7 +37,7 @@ const getHeroText = (item: CoproductionDetail, t: Translate) => {
         left > 0
           ? t("{{gathered}} · {{left}} 더 모이면 결제가 시작돼요", {
               gathered,
-              left: formatWon(left),
+              left: item.leftText ?? formatWon(left),
             })
           : t("{{gathered}} · 마감 때 결제가 시작돼요", { gathered }),
     };

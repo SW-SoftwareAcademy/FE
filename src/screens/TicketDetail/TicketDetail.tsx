@@ -74,7 +74,7 @@ const END_MESSAGE: Partial<
           "이번 배는 출항하지 못했어요",
           ticket.refundAmount
             ? context.t("결제한 금액 {{amount}}은 자동으로 돌려드려요.", {
-                amount: formatWon(ticket.refundAmount),
+                amount: ticket.refundAmountText ?? formatWon(ticket.refundAmount),
               })
             : "결제 전이라 낼 돈도, 돌려받을 돈도 없어요.",
         ],
@@ -265,11 +265,15 @@ function PaymentBreakdown({ ticket }: { ticket: Ticket }) {
   const tier = estimate.tierQuantity
     ? t(" ({{country}} 배 {{n}}개 구간)", { country: COUNTRY, n: estimate.tierQuantity })
     : "";
+  const texts = estimate.texts ?? {};
   const rows = [
-    ["상품 금액", estimate.goods],
-    [`${t("묶음 배송비")}${tier}`, estimate.bundleFee],
-    [t("{{country}} 국내 배송 (우리 집까지)", { country: COUNTRY }), estimate.domesticFee],
-    ["관세·세금", estimate.tax],
+    ["상품 금액", texts.goods ?? formatWon(estimate.goods)],
+    [`${t("묶음 배송비")}${tier}`, texts.bundleFee ?? formatWon(estimate.bundleFee)],
+    [
+      t("{{country}} 국내 배송 (우리 집까지)", { country: COUNTRY }),
+      texts.domesticFee ?? formatWon(estimate.domesticFee),
+    ],
+    ["관세·세금", texts.tax ?? formatWon(estimate.tax)],
   ] as const;
 
   return (
@@ -279,7 +283,7 @@ function PaymentBreakdown({ ticket }: { ticket: Ticket }) {
         {rows.map(([label, value]) => (
           <View key={label} className="flex-row justify-between">
             <Text className="text-[13px] text-sub">{label}</Text>
-            <Text className="font-medium text-[13px]">{formatWon(value)}</Text>
+            <Text className="font-medium text-[13px]">{value}</Text>
           </View>
         ))}
       </View>
@@ -287,7 +291,8 @@ function PaymentBreakdown({ ticket }: { ticket: Ticket }) {
       <View className="flex-row justify-between">
         <Text className="text-[14px]">합계</Text>
         <Text className="font-bold text-[14px]">
-          {withApprox(formatWon(estimate.total), approx(estimate.total, estimate.totalUsd))}
+          {texts.total ??
+            withApprox(formatWon(estimate.total), approx(estimate.total, estimate.totalUsd))}
         </Text>
       </View>
     </View>

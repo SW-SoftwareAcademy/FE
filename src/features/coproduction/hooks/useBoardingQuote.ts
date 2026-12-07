@@ -3,7 +3,7 @@ import { toProjectId } from "@/features/coproduction/hooks/useCoproductionQuery"
 import { useGetProjectQuote } from "@/shared/api/generated/boarding/boarding";
 import type { BoardingQuote } from "@/shared/api/generated/model";
 import { STALE_TIME } from "@/shared/api/queryClient";
-import { approxDisplay } from "@/shared/lib/priceDisplay";
+import { approxDisplay, formatPriceDisplay } from "@/shared/lib/priceDisplay";
 
 export interface QuoteAmounts {
   goods: number;
@@ -19,6 +19,8 @@ export interface QuoteAmounts {
   // 내 나라 배에 지금 실린 수량과 적용한 개당 묶음 배송비
   boatQuantity?: number;
   perUnitFee?: number;
+  // 서버가 표시 통화로 환산한 개당 묶음 배송비 문구 (없으면 원화)
+  perUnitFeeText?: string;
 }
 
 export const toQuoteAmounts = (quote: BoardingQuote): QuoteAmounts => {
@@ -40,6 +42,7 @@ export const toQuoteAmounts = (quote: BoardingQuote): QuoteAmounts => {
     expectedWaitingNumber: quote.expectedWaitingNumber,
     boatQuantity: shipping?.countryQuantity,
     perUnitFee: shipping?.feePerUnit,
+    perUnitFeeText: formatPriceDisplay(shipping?.displayFeePerUnit),
   };
 };
 

@@ -40,7 +40,7 @@ function CardProgress({ item }: { item: CoproductionSummary }) {
         <View className="flex-row items-end gap-1.5">
           <Text className="font-bold text-[15px] text-coral">{rate}%</Text>
           <Text className="mb-px flex-1 text-[12px] text-sub" numberOfLines={1}>
-            {t("{{amount}}원", { amount: funded.toLocaleString("ko-KR") })}
+            {item.fundedText ?? t("{{amount}}원", { amount: funded.toLocaleString("ko-KR") })}
           </Text>
           <Text className={`mb-px font-bold text-[12px] ${urgent ? "text-coral" : "text-ink"}`}>
             {t("{{n}}일 남음", { n: item.daysLeft })}

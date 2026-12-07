@@ -32,6 +32,7 @@ import {
   toIsoDate,
 } from "@/shared/lib/deadline";
 import { tr } from "@/shared/i18n";
+import { formatPriceDisplay } from "@/shared/lib/priceDisplay";
 import { originalOf, translated } from "@/shared/lib/translation";
 
 const toImage = (url?: string | null) => resolveFileUrl(url) ?? "";
@@ -144,6 +145,9 @@ const toArtistShip = (boat: ArtistProjectBoat): ArtistShip | undefined => {
     currentQuantity,
     goalAmount: boat.goalAmount ?? undefined,
     fundedAmount: boat.fundedAmount ?? undefined,
+    priceText: formatPriceDisplay(boat.displayUnitPrice),
+    goalText: formatPriceDisplay(boat.displayGoalAmount),
+    fundedText: formatPriceDisplay(boat.displayFundedAmount),
     achievementRate: boat.achievementRate ?? undefined,
     countryLabel: countryLabel(codes),
     shipCount: codes.length,
@@ -168,6 +172,10 @@ const toArtistSurvey = (boat: ArtistSurveyBoat, artistId: string, artistName: st
   const tiers = (boat.priceTiers ?? []).map((tier) => ({
     minQuantity: tier.minQuantity ?? 0,
     price: tier.unitPrice ?? 0,
+    priceText: formatPriceDisplay(
+      boat.displayPriceTiers?.find((display) => display.minQuantity === tier.minQuantity)
+        ?.unitPrice,
+    ),
   }));
 
   return {
@@ -184,7 +192,16 @@ const toArtistSurvey = (boat: ArtistSurveyBoat, artistId: string, artistName: st
     baseRespondentCount: boat.respondentCount ?? 0,
     baseQuantity: boat.requestedQuantity ?? 0,
     // 구간이 없으면 예상 단가 하나로 (카드의 현재 단가 계산에 최소 한 구간이 필요)
-    tiers: tiers.length > 0 ? tiers : [{ minQuantity: 1, price: boat.estimatedUnitPrice ?? 0 }],
+    tiers:
+      tiers.length > 0
+        ? tiers
+        : [
+            {
+              minQuantity: 1,
+              price: boat.estimatedUnitPrice ?? 0,
+              priceText: formatPriceDisplay(boat.displayEstimatedUnitPrice),
+            },
+          ],
     // 아래는 수요조사 상세에서만 쓰는 값이라 프로필 응답에는 없다
     countryResponses: [],
     specs: [],

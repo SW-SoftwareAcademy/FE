@@ -30,6 +30,10 @@ export interface ArtistShip {
   // 서버 금액(원)·달성률. 없으면 단가×수량으로 계산
   goalAmount?: number;
   fundedAmount?: number;
+  // 서버가 표시 통화로 환산한 단가 · 목표 · 모은 금액 문구. 없으면 원화로 보여 준다
+  priceText?: string;
+  goalText?: string;
+  fundedText?: string;
   achievementRate?: number;
   countryLabel: string;
   shipCount: number;

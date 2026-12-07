@@ -32,11 +32,13 @@ export function ShippingDetail({ item }: { item: CoproductionDetail }) {
                 </Text>
               </View>
               <Text className="mt-1 text-[13px] text-sub">
-                {t("개당 {{fee}}", { fee: formatWon(country.perUnitFee) })}
+                {t("개당 {{fee}}", {
+                  fee: country.perUnitFeeText ?? formatWon(country.perUnitFee),
+                })}
                 {mine && myQuantity > 0
                   ? t(" · 내 몫({{n}}개) {{amount}}", {
                       n: myQuantity,
-                      amount: formatWon(country.perUnitFee * myQuantity),
+                      amount: country.myShareText ?? formatWon(country.perUnitFee * myQuantity),
                     })
                   : country.note
                     ? ` · ${country.note}`
@@ -61,11 +63,13 @@ export function PaymentDetail({ item }: { item: CoproductionDetail }) {
     <View>
       <View className="flex-row justify-between py-2">
         <Text className="text-[14px] text-sub">모집 금액</Text>
-        <Text className="font-bold text-[14px] text-coral">{formatWon(raised)}</Text>
+        <Text className="font-bold text-[14px] text-coral">
+          {item.fundedText ?? formatWon(raised)}
+        </Text>
       </View>
       <View className="flex-row justify-between py-2">
         <Text className="text-[14px] text-sub">목표 금액</Text>
-        <Text className="font-medium text-[14px]">{formatWon(goal)}</Text>
+        <Text className="font-medium text-[14px]">{item.goalText ?? formatWon(goal)}</Text>
       </View>
       <View className="mt-3 h-1.5 overflow-hidden rounded-full bg-line">
         <View

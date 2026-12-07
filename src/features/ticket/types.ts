@@ -73,6 +73,8 @@ export interface TicketAmounts {
   tax: number;
   total: number;
   totalUsd?: number;
+  // 서버가 표시 통화로 환산한 문구 (displayAmounts). 없는 항목은 원화로 보여 준다
+  texts?: Partial<Record<"goods" | "bundleFee" | "domesticFee" | "tax" | "total", string>>;
 }
 
 export interface TicketPaymentInfo {
@@ -102,6 +104,9 @@ export interface Ticket {
   meta: TicketMeta;
   paymentAmount?: number;
   refundAmount?: number;
+  // 서버가 표시 통화로 환산한 결제 · 환불 금액 문구. 없으면 원화로 보여 준다
+  paymentAmountText?: string;
+  refundAmountText?: string;
   amounts?: TicketAmounts;
   payment?: TicketPaymentInfo;
 }

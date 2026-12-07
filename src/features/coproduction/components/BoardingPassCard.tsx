@@ -9,6 +9,8 @@ interface BoardingPassCardProps {
   caption: string;
   dateLabel: string;
   estimatedTotal: number;
+  // 서버가 표시 통화로 환산한 예상 금액 문구. 없으면 원화로 보여 준다
+  estimatedTotalText?: string;
 }
 
 export default function BoardingPassCard({
@@ -17,6 +19,7 @@ export default function BoardingPassCard({
   caption,
   dateLabel,
   estimatedTotal,
+  estimatedTotalText,
 }: BoardingPassCardProps) {
   const t = useT();
   return (
@@ -32,7 +35,7 @@ export default function BoardingPassCard({
         <View className="mt-3 flex-row items-center justify-between">
           <Text className="text-[12px]">{dateLabel}</Text>
           <Text className="font-bold text-[13px]">
-            {t("예상 {{amount}}", { amount: formatWon(estimatedTotal) })}
+            {t("예상 {{amount}}", { amount: estimatedTotalText ?? formatWon(estimatedTotal) })}
           </Text>
         </View>
       </View>
