@@ -18,12 +18,15 @@ export function ShipSummary({
   statusLabel,
   title,
   sub,
+  children,
 }: {
   image: ImageAsset;
   status: StudioShipStatus;
   statusLabel?: string;
   title: string;
   sub: string;
+  // sub 아래 덧붙이는 줄 (나라별 참고 금액 등)
+  children?: ReactNode;
 }) {
   return (
     <View className="mt-3 flex-row items-center gap-3">
@@ -45,6 +48,7 @@ export function ShipSummary({
         <Text className="text-[13px] text-sub" numberOfLines={1}>
           {sub}
         </Text>
+        {children}
       </View>
     </View>
   );

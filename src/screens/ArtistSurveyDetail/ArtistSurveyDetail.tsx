@@ -22,6 +22,7 @@ import { getApiErrorMessage } from "@/shared/api/apiError";
 import BackHeader, { goBack } from "@/shared/components/layout/BackHeader";
 import Button from "@/shared/components/ui/Button";
 import ConfirmDialog from "@/shared/components/ui/ConfirmDialog";
+import CountryApprox from "@/shared/components/ui/CountryApprox";
 import Skeleton from "@/shared/components/ui/Skeleton";
 import Text from "@/shared/components/ui/Text";
 import { formatWon } from "@/shared/lib/currency";
@@ -151,6 +152,14 @@ export default function ArtistSurveyDetail() {
             {countryHint}
           </Text>
         </View>
+        {/* 열 수 있는 나라 팬에게 보이는 통화로 */}
+        {status === "closed" && summary && (
+          <CountryApprox
+            won={suggested ?? 0}
+            countries={summary.countryCodes}
+            className="mt-1 text-right"
+          />
+        )}
         {survey.responses.length === 0 ? (
           <Text className="mt-4 text-[14px] text-sub">아직 응답이 없어요</Text>
         ) : (

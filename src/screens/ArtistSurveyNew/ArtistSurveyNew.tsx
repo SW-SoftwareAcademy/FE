@@ -6,7 +6,7 @@ import { Pressable, ScrollView, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { GOODS_TYPE_LABEL } from "@/features/artist/constants";
 import type { GoodsType } from "@/features/artist/types";
-import { SURVEY_PHOTO_MAX } from "@/features/artistSurvey/constants";
+import { SHIPPING_COUNTRIES, SURVEY_PHOTO_MAX } from "@/features/artistSurvey/constants";
 import {
   emptySurveyDraft,
   isSurveyDraftDirty,
@@ -17,7 +17,6 @@ import {
   withComma,
 } from "@/features/artistSurvey/lib/surveyForm";
 import { useOpenSurvey } from "@/features/artistSurvey/hooks/useArtistSurvey";
-import useApproxWon from "@/shared/hooks/useApproxWon";
 import { useReceivedProposal } from "@/features/studio/hooks/useReceivedProposals";
 import type { ReceivedProposal } from "@/features/studio/types";
 import { getApiErrorMessage } from "@/shared/api/apiError";
@@ -25,6 +24,7 @@ import BackHeader, { goBack } from "@/shared/components/layout/BackHeader";
 import Button from "@/shared/components/ui/Button";
 import Chip from "@/shared/components/ui/Chip";
 import { FormInput, FormSection } from "@/shared/components/ui/FormSection";
+import CountryApprox from "@/shared/components/ui/CountryApprox";
 import ConfirmDialog from "@/shared/components/ui/ConfirmDialog";
 import DatePickerSheet, {
   formatDateKey,
@@ -47,7 +47,6 @@ export default function ArtistSurveyNew() {
 
 function SurveyNewForm({ proposal }: { proposal: ReceivedProposal | undefined }) {
   const t = useT();
-  const approx = useApproxWon("USD");
   const openSurvey = useOpenSurvey();
   const showToast = useToastStore((state) => state.show);
 
@@ -169,6 +168,17 @@ function SurveyNewForm({ proposal }: { proposal: ReceivedProposal | undefined })
                 />
               </View>
             ))}
+            {/* 구간별 단가를 나라별 통화로 (수요조사는 나라를 고르지 않아 세 나라 모두) */}
+            <View className="gap-0.5">
+              {draft.tiers.map((tier, index) => (
+                <CountryApprox
+                  key={index}
+                  won={Number(tier.price)}
+                  countries={SHIPPING_COUNTRIES}
+                  label={t("{{n}}개부터", { n: Number(tier.quantity) || 0 })}
+                />
+              ))}
+            </View>
           </View>
         </FormSection>
 
@@ -181,9 +191,13 @@ function SurveyNewForm({ proposal }: { proposal: ReceivedProposal | undefined })
             onChangeText={(value) => update({ targetAmount: onlyDigits(value) })}
             placeholder="목표 금액"
             prefix="₩"
-            suffix={draft.targetAmount ? approx(Number(draft.targetAmount)) : undefined}
             numeric
             accessibilityLabel={t("목표 금액")}
+          />
+          <CountryApprox
+            won={Number(draft.targetAmount)}
+            countries={SHIPPING_COUNTRIES}
+            className="mt-1.5"
           />
         </FormSection>
 

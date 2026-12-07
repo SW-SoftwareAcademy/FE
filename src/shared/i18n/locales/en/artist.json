@@ -75,7 +75,6 @@
   "비책에서 가져옴": "From playbook",
   "조각비책을 불러오지 못했어요": "Couldn't load Playbook",
   "공동제작을 등록하지 못했어요": "Couldn't register the co-production",
-  "USD 자동": "USD auto",
   "공동제작 등록": "Register co-production",
   "조각비책 결과로 채웠어요": "Filled in from your Playbook result",
   "수요조사 결과로 채웠어요": "Filled in from your demand survey result",
@@ -615,5 +614,6 @@
   "예상 발송일을 {{date}}로 정했어요": "Expected ship date set to {{date}}",
   "예상 발송일을 바꾸지 못했어요": "Couldn't change the expected ship date",
   "예상 발송일보다 늦게 연장할 수 없어요 · 발송일을 먼저 바꿔 주세요": "You can't extend past the expected ship date · Change the ship date first",
-  "실패 이유 보기": "See why it failed"
+  "실패 이유 보기": "See why it failed",
+  "모인 금액": "Raised"
 }
