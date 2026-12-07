@@ -5,6 +5,8 @@ export type SurveyStatus = "open" | "opened" | "cancelled";
 export interface SurveyTier {
   minQuantity: number;
   price: number;
+  // 서버가 회원 표시 통화로 환산한 문구. 없으면 원화로 보여 준다
+  priceText?: string;
 }
 
 export interface SurveyCountryResponse {

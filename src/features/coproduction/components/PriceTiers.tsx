@@ -40,7 +40,7 @@ export default function PriceTiers({ tiers, quantity }: PriceTiersProps) {
                 {tier.label}
               </Text>
               <Text className={`text-[13px] ${active ? "font-bold text-navy" : "text-sub"}`}>
-                {formatWon(tier.price)}
+                {tier.priceText ?? formatWon(tier.price)}
               </Text>
             </View>
           );

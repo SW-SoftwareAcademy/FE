@@ -4,10 +4,9 @@ import { Pressable, View } from "react-native";
 import SurveyStatusLabel from "@/features/survey/components/SurveyStatusLabel";
 import SurveyTierBar from "@/features/survey/components/SurveyTierBar";
 import useSurveyTotals from "@/features/survey/hooks/useSurveyTotals";
-import { getCurrentPrice } from "@/features/survey/lib/tier";
+import { getCurrentPriceText } from "@/features/survey/lib/tier";
 import type { Survey } from "@/features/survey/types";
 import Text from "@/shared/components/ui/Text";
-import { formatWon } from "@/shared/lib/currency";
 import { useT } from "@/shared/i18n";
 
 export default function SurveyCard({ survey }: { survey: Survey }) {
@@ -35,7 +34,7 @@ export default function SurveyCard({ survey }: { survey: Survey }) {
         </Text>
         <Text className="font-medium text-[13px] text-navy">
           {t("지금 예상 단가 {{price}}", {
-            price: formatWon(getCurrentPrice(survey.tiers, totalQuantity)),
+            price: getCurrentPriceText(survey.tiers, totalQuantity),
           })}
         </Text>
       </View>

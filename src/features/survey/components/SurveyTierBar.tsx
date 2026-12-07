@@ -1,8 +1,7 @@
 import { View } from "react-native";
-import { getCurrentTierIndex, getTierFill } from "@/features/survey/lib/tier";
+import { getCurrentTierIndex, getTierFill, tierPriceText } from "@/features/survey/lib/tier";
 import type { SurveyTier } from "@/features/survey/types";
 import Text from "@/shared/components/ui/Text";
-import { formatWon } from "@/shared/lib/currency";
 import { colors } from "@/shared/theme/colors";
 import { useT } from "@/shared/i18n";
 
@@ -35,7 +34,7 @@ export default function SurveyTierBar({ tiers, quantity, muted = false }: Survey
               {t("{{n}}개부터", { n: tier.minQuantity })}
             </Text>
             <Text className={`text-[13px] ${active ? "font-bold text-navy" : "text-sub"}`}>
-              {formatWon(tier.price)}
+              {tierPriceText(tier)}
             </Text>
           </View>
         );

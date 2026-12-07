@@ -336,3 +336,39 @@ describe("작가 랭킹", () => {
     });
   });
 });
+
+describe("표시 통화 가격 (displayPrice)", () => {
+  it("목록 카드는 서버가 환산한 표시 통화 가격을 쓴다", () => {
+    const result = toNaruterItem({
+      projectId: 9002,
+      status: "RECRUITING",
+      unitPrice: 11000,
+      displayPrice: { currency: "USD", amount: 7.5 },
+      type: "PROJECT",
+    });
+    if (result.kind !== "coproduction") throw new Error("공동제작이어야 해요");
+    expect(result.data.price).toBe(11000);
+    expect(result.data.priceText).toBe("$7.50");
+  });
+
+  it("환산값이 없으면 원화로 둔다 (priceText 없음)", () => {
+    const result = toNaruterItem({ projectId: 9003, unitPrice: 11000, type: "PROJECT" });
+    if (result.kind !== "coproduction") throw new Error("공동제작이어야 해요");
+    expect(result.data.priceText).toBeUndefined();
+  });
+
+  it("수요조사 단가 구간도 같은 수량 구간의 환산값을 붙인다", () => {
+    const survey = toSurvey({
+      surveyId: 1,
+      priceTiers: [
+        { minQuantity: 1, unitPrice: 7000 },
+        { minQuantity: 30, unitPrice: 6000 },
+      ],
+      displayPriceTiers: [
+        { minQuantity: 1, unitPrice: { currency: "JPY", amount: 780 } },
+        { minQuantity: 30, unitPrice: { currency: "JPY", amount: 670 } },
+      ],
+    } as SurveyDetail);
+    expect(survey.tiers.map((tier) => tier.priceText)).toEqual(["¥780", "¥670"]);
+  });
+});

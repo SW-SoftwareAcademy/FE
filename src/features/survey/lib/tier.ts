@@ -1,3 +1,4 @@
+import { formatWon } from "@/shared/lib/currency";
 import type { Survey, SurveyTier } from "@/features/survey/types";
 import { tr } from "@/shared/i18n";
 
@@ -21,3 +22,9 @@ export const getCurrentTierIndex = (tiers: SurveyTier[], quantity: number) =>
 
 export const getCurrentPrice = (tiers: SurveyTier[], quantity: number) =>
   tiers[Math.max(0, getCurrentTierIndex(tiers, quantity))].price;
+
+// 구간 가격 문구: 서버 표시 통화 값이 있으면 그것, 없으면 원화
+export const tierPriceText = (tier: SurveyTier) => tier.priceText ?? formatWon(tier.price);
+
+export const getCurrentPriceText = (tiers: SurveyTier[], quantity: number) =>
+  tierPriceText(tiers[Math.max(0, getCurrentTierIndex(tiers, quantity))]);

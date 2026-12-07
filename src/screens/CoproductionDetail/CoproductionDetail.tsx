@@ -343,7 +343,7 @@ export function DetailBody({
           </View>
           <Text className="mt-4 font-bold text-[22px]">{item.title}</Text>
           <Text className="mt-1 font-bold text-[18px]">
-            {t("{{price}}원", { price: item.price.toLocaleString("ko-KR") })}
+            {item.priceText ?? t("{{price}}원", { price: item.price.toLocaleString("ko-KR") })}
           </Text>
           {item.tiers.length > 0 && (
             <View className="mt-5">
