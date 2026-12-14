@@ -44,7 +44,7 @@ export default function SearchInput({
         style={[NO_FONT_PADDING, { fontFamily: fonts.regular, paddingVertical: 0 }]}
       />
       {value.length > 0 && (
-        <Pressable onPress={() => onChangeText("")} hitSlop={8} accessibilityLabel="검색어 지우기">
+        <Pressable onPress={() => onChangeText("")} hitSlop={8} accessibilityLabel={t("검색어 지우기")}>
           <CircleX size={18} color={colors.card} fill={colors.line} />
         </Pressable>
       )}

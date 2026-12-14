@@ -2,8 +2,8 @@ import { daysLeftUntil, formatMonthDay } from "@/features/coproduction/lib/deadl
 import type { Survey, SurveySpec, SurveyStatus, SurveyTier } from "@/features/survey/types";
 import type { ProjectListItem, SurveyDetail } from "@/shared/api/generated/model";
 import { resolveFileUrl } from "@/shared/api/fileUrl";
-import { COUNTRY_LABEL, type CountryCode } from "@/shared/constants/country";
 import { tr } from "@/shared/i18n";
+import { countryName } from "@/shared/lib/countryName";
 import { formatPriceDisplay } from "@/shared/lib/priceDisplay";
 import { originalOf, translated } from "@/shared/lib/translation";
 
@@ -13,9 +13,6 @@ const STATUS_MAP: Record<NonNullable<SurveyDetail["status"]>, SurveyStatus> = {
   CANCELLED: "cancelled",
 };
 
-const labelOf = (code?: string) =>
-  code && code in COUNTRY_LABEL ? COUNTRY_LABEL[code as CountryCode] : (code ?? "");
-
 // 사양 · 배송 문구는 번역이 있으면 번역문만 보여 준다 (원문 보기 없음)
 const toSpecs = (
   spec: SurveyDetail["spec"],
@@ -24,7 +21,7 @@ const toSpecs = (
   if (!spec) return [];
   const description = translated(translation, "specDescription", spec.description);
   const shipNote = translated(translation, "shipNote", spec.shipNote);
-  const countries = (spec.shipCountryCodes ?? []).map((code) => tr(labelOf(code))).join(" · ");
+  const countries = (spec.shipCountryCodes ?? []).map((code) => countryName(code)).join(" · ");
   const shipping = [countries, shipNote].filter(Boolean).join("\n");
 
   return [
@@ -80,14 +77,14 @@ export const toSurvey = (detail: SurveyDetail): Survey => {
             },
           ],
     countryResponses: (detail.countryResponses ?? []).map((country) => ({
-      label: labelOf(country.countryCode),
+      label: countryName(country.countryCode),
       quantity: country.quantity ?? 0,
       isMine: country.isMyCountry ?? false,
     })),
     specs: toSpecs(detail.spec, detail.translation),
     maxPerPerson: detail.spec?.maxQuantityPerPerson || undefined,
     myCountryLabel: myCountry
-      ? tr("{{country}} · 현재 내 위치", { country: tr(labelOf(myCountry)) })
+      ? tr("{{country}} · 현재 내 위치", { country: countryName(myCountry) })
       : tr("현재 내 위치"),
     proposerName: detail.sourceProposal?.proposerNickname,
     openedGoal: detail.result?.goalQuantity,

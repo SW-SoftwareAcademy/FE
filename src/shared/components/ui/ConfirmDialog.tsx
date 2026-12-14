@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import { Modal, Pressable, StyleSheet, View } from "react-native";
 import Text from "@/shared/components/ui/Text";
 import { colors } from "@/shared/theme/colors";
+import { useT } from "@/shared/i18n";
 
 interface ConfirmDialogProps {
   visible: boolean;
@@ -32,10 +33,11 @@ export default function ConfirmDialog({
   onConfirm,
   onDismiss = onCancel,
 }: ConfirmDialogProps) {
+  const t = useT();
   return (
     <Modal visible={visible} transparent animationType="fade" onRequestClose={onDismiss}>
       <View style={styles.backdrop}>
-        <Pressable style={StyleSheet.absoluteFill} onPress={onDismiss} accessibilityLabel="닫기" />
+        <Pressable style={StyleSheet.absoluteFill} onPress={onDismiss} accessibilityLabel={t("닫기")} />
         <View style={styles.card}>
           {icon && <View className="mb-3 items-center">{icon}</View>}
           <Text className="text-center font-bold text-[18px]">{title}</Text>

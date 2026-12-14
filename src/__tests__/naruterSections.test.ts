@@ -1,7 +1,7 @@
 import {
   latestBanners,
   popularPicks,
-  sortOngoingShips,
+  sortShips,
   toSearchKeyword,
 } from "@/features/coproduction/lib/naruterSections";
 import type { CoproductionSummary, NaruterItem } from "@/features/coproduction/types";
@@ -74,12 +74,12 @@ describe("전체 배 정렬", () => {
   ];
   const ids = (list: NaruterItem[]) => list.map((item) => `${item.kind[0]}${item.data.id}`);
 
-  it("마감 임박순은 마감 끝난 배를 빼고 서버 순서 그대로", () => {
-    expect(ids(sortOngoingShips(items, "deadline"))).toEqual(["c2", "s7", "c3"]);
+  it("마감 임박순은 서버 순서 그대로 (상태별로 다시 묶거나 거르지 않는다)", () => {
+    expect(ids(sortShips(items, "deadline"))).toEqual(["c1", "c2", "s7", "c3", "c4", "s8"]);
   });
 
   it("인기순은 달성률(수요조사는 첫 구간 대비 수량) 높은 순", () => {
-    expect(ids(sortOngoingShips(items, "popular"))).toEqual(["s7", "c3", "c2"]);
+    expect(ids(sortShips(items.slice(1, 4), "popular"))).toEqual(["s7", "c3", "c2"]);
   });
 });
 

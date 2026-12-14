@@ -32,6 +32,8 @@ export type RejectReason = "schedule" | "similar" | "artwork" | "etc";
 export interface ReceivedProposal {
   id: string;
   fanNickname: string;
+  // 제안한 팬의 나라 코드 (화면에서 서버 국가 이름으로 바꾼다)
+  countryCode?: string;
   countryLabel: string;
   receivedAt: string;
   goodsType: GoodsType;

@@ -15,12 +15,6 @@ export const latestBanners = (items: NaruterItem[], limit = 5): NaruterItem[] =>
     .filter((item) => (item.kind === "survey" ? isOpenSurvey(item) : isOpenCoproduction(item.data)))
     .slice(0, limit);
 
-// '전체 배' 화면: 마감이 끝난 배는 빼고 (모집 중 · 결제 진행 중 공동제작, 진행 중 수요조사만)
-const isOngoing = (item: NaruterItem) =>
-  item.kind === "survey"
-    ? item.data.status === "open" && !item.data.closed
-    : !item.data.closed && (item.data.status === "recruiting" || item.data.status === "paying");
-
 // 인기 점수: 공동제작은 목표 금액 달성률, 수요조사는 첫 단가 구간 수량 대비 모인 수량 (둘 다 %)
 const popularity = (item: NaruterItem) => {
   if (item.kind === "coproduction") return amountProgress(item.data).rate;
@@ -30,7 +24,8 @@ const popularity = (item: NaruterItem) => {
 
 export type ShipSort = "deadline" | "popular";
 
-// 마감 임박순은 서버 순서(마감 가까운 순) 그대로, 인기순은 점수 높은 순 (같으면 마감 가까운 쪽 먼저)
+// 마감 임박순은 서버 순서(sort=DEADLINE: 지금 단계 마감 가까운 순, 마감 없거나 지난 배는 뒤) 그대로.
+// 인기순은 점수 높은 순 (같으면 마감 가까운 쪽 먼저)
 export const sortShips = (items: NaruterItem[], sort: ShipSort): NaruterItem[] =>
   sort === "deadline"
     ? items
@@ -38,10 +33,6 @@ export const sortShips = (items: NaruterItem[], sort: ShipSort): NaruterItem[] =
         .map((item, index) => ({ item, index, score: popularity(item) }))
         .sort((a, b) => b.score - a.score || a.index - b.index)
         .map(({ item }) => item);
-
-// '전체 배' 화면 목록: 마감 끝난 배를 뺀 뒤 정렬
-export const sortOngoingShips = (items: NaruterItem[], sort: ShipSort) =>
-  sortShips(items.filter(isOngoing), sort);
 
 // 인기 줄: 모집 중인 배 중 목표 금액에 많이 다가간 순서
 export const popularPicks = (items: NaruterItem[], limit = 8): CoproductionSummary[] =>

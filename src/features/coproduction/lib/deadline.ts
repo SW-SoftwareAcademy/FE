@@ -1,5 +1,6 @@
 import { parseServerDate } from "@/shared/api/serverDate";
 import { tr } from "@/shared/i18n";
+import { daysUntil } from "@/shared/lib/deadline";
 
 const HOUR = 60 * 60 * 1000;
 const DAY = 24 * HOUR;
@@ -8,13 +9,9 @@ const DAY = 24 * HOUR;
 const toDeadline = (value?: string | null) =>
   value && value.length <= 10 ? parseServerDate(`${value}T23:59:59`) : parseServerDate(value);
 
-// 마감까지 남은 날 (D-day, 지났으면 0)
-export const daysLeftUntil = (value?: string | null, now: Date = new Date()) => {
-  const deadline = toDeadline(value);
-  if (!deadline) return 0;
-
-  return Math.max(0, Math.ceil((deadline.getTime() - now.getTime()) / DAY));
-};
+// 마감까지 남은 날 (D-day, 지났으면 0). 모든 화면이 같은 KST 달력 날짜 계산(daysUntil)을 쓴다
+export const daysLeftUntil = (value?: string | null, now: Date = new Date()) =>
+  Math.max(0, daysUntil(value, now) ?? 0);
 
 // "2일 14시간" · "5시간" · "" (지났으면 빈 값)
 export const remainingLabel = (value?: string | null, now: Date = new Date()) => {

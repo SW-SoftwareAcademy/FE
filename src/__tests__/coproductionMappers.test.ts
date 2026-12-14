@@ -23,13 +23,15 @@ const NOW = new Date("2026-11-26T00:00:00+09:00");
 
 describe("deadline", () => {
   it("시간대 없는 KST 마감을 남은 날·시간으로 바꾼다", () => {
-    expect(daysLeftUntil("2026-11-30T23:59:59", NOW)).toBe(5);
+    // D-day 는 KST 달력 날짜 차이 (11/26 → 11/30 = D-4)
+    expect(daysLeftUntil("2026-11-30T23:59:59", NOW)).toBe(4);
     expect(remainingLabel("2026-11-27T14:00:00", NOW)).toBe("1일 14시간");
     expect(remainingLabel("2026-11-25T10:00:00", NOW)).toBe("");
   });
 
-  it("날짜만 오는 마감은 그날 끝까지로 본다", () => {
-    expect(daysLeftUntil("2026-12-02", NOW)).toBe(7);
+  it("날짜만 오는 마감도 같은 달력 날짜 계산", () => {
+    expect(daysLeftUntil("2026-12-02", NOW)).toBe(6);
+    expect(daysLeftUntil("2026-11-25", NOW)).toBe(0);
   });
 });
 

@@ -6,6 +6,7 @@ import Text from "@/shared/components/ui/Text";
 import { useToastStore } from "@/shared/stores/toastStore";
 import { colors } from "@/shared/theme/colors";
 import type { ImageAsset } from "@/shared/types/image";
+import { useT } from "@/shared/i18n";
 
 interface PhotoPickerProps<T extends ImageAsset> {
   max: number;
@@ -21,6 +22,7 @@ export default function PhotoPicker<T extends ImageAsset>({
   onChange,
   readOnly = false,
 }: PhotoPickerProps<T>) {
+  const t = useT();
   const remaining = max - value.length;
 
   const pick = async () => {
@@ -55,7 +57,7 @@ export default function PhotoPicker<T extends ImageAsset>({
           onPress={pick}
           disabled={remaining <= 0}
           className="h-[76px] w-[76px] items-center justify-center rounded-[10px] border border-dashed border-line bg-card"
-          accessibilityLabel="사진 추가"
+          accessibilityLabel={t("사진 추가")}
         >
           <Camera size={22} color={remaining > 0 ? colors.sub : colors.line} />
           <Text className="mt-1 text-[12px] text-sub">
@@ -80,7 +82,7 @@ export default function PhotoPicker<T extends ImageAsset>({
               onPress={() => onChange(value.filter((_, i) => i !== index))}
               hitSlop={6}
               className="absolute right-1 top-1 h-5 w-5 items-center justify-center rounded-full bg-[rgba(34,32,28,0.7)]"
-              accessibilityLabel="사진 삭제"
+              accessibilityLabel={t("사진 삭제")}
             >
               <X size={12} color="#FFFFFF" />
             </Pressable>

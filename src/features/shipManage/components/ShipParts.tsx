@@ -158,6 +158,7 @@ export function ProductionStep({
   state: StepState;
   onPress?: () => void;
 }) {
+  const t = useT();
   const content: ReactNode = (
     <>
       <View className="mt-1 h-4 w-4 items-center justify-center">
@@ -187,7 +188,7 @@ export function ProductionStep({
       onPress={onPress}
       className="flex-row items-center py-3.5"
       accessibilityRole="button"
-      accessibilityLabel={title}
+      accessibilityLabel={t(title)}
     >
       {content}
     </Pressable>

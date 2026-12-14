@@ -32,6 +32,7 @@ import DatePickerSheet, {
 } from "@/shared/components/ui/DatePickerSheet";
 import PhotoPicker from "@/shared/components/ui/PhotoPicker";
 import Text from "@/shared/components/ui/Text";
+import useCountryName from "@/shared/hooks/useCountryName";
 import { useToastStore } from "@/shared/stores/toastStore";
 import { colors } from "@/shared/theme/colors";
 import { useT } from "@/shared/i18n";
@@ -47,6 +48,7 @@ export default function ArtistSurveyNew() {
 
 function SurveyNewForm({ proposal }: { proposal: ReceivedProposal | undefined }) {
   const t = useT();
+  const countryNameOf = useCountryName();
   const openSurvey = useOpenSurvey();
   const showToast = useToastStore((state) => state.show);
 
@@ -103,7 +105,7 @@ function SurveyNewForm({ proposal }: { proposal: ReceivedProposal | undefined })
               {t("{{goods}} · 희망 {{price}} · {{country}}", {
                 goods: t(GOODS_TYPE_LABEL[proposal.goodsType]),
                 price: proposal.priceLabel,
-                country: t(proposal.countryLabel),
+                country: countryNameOf(proposal.countryCode) || proposal.countryLabel,
               })}
             </Text>
           </View>

@@ -11,6 +11,7 @@ import NavTicketIcon from "@/assets/icons/common/nav-user-ticket.svg";
 import Text from "@/shared/components/ui/Text";
 import { TAB_BAR_HEIGHT } from "@/shared/constants/layout";
 import { colors } from "@/shared/theme/colors";
+import { useT } from "@/shared/i18n";
 
 const NOTCH_HALF = 62;
 
@@ -65,6 +66,7 @@ export default function TabBar({
   items: TAB_ITEMS = USER_TAB_ITEMS,
   badges = {},
 }: TabBarProps) {
+  const t = useT();
   const { width } = useWindowDimensions();
   const tabWidth = width / state.routes.length;
   const center = tabWidth * state.index + tabWidth / 2;
@@ -117,7 +119,7 @@ export default function TabBar({
               className="flex-1 items-center"
               accessibilityRole="tab"
               accessibilityState={{ selected: focused }}
-              accessibilityLabel={item.label}
+              accessibilityLabel={t(item.label)}
               onPress={() => {
                 const event = emitter.emit({
                   type: "tabPress",

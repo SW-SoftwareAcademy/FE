@@ -4,7 +4,7 @@ import type { MyProfile } from "@/features/mypage/types";
 import { CURRENCIES, LANGUAGES } from "@/features/settings/constants";
 import type { MemberMeResponse } from "@/shared/api/generated/model";
 import { parseServerDate } from "@/shared/api/serverDate";
-import { COUNTRY_LABEL, type CountryCode } from "@/shared/constants/country";
+import { countryName } from "@/shared/lib/countryName";
 import { tr } from "@/shared/i18n";
 
 // REVOKED(승인 취소)는 세션(toSessionUser)과 같이 반려로 보고 다시 신청하게 한다
@@ -22,11 +22,8 @@ export const toLanguage = (value?: string) =>
 export const toCurrency = (value?: string) =>
   CURRENCIES.find(({ code }) => code === value)?.code ?? "KRW";
 
-// 회원 나라에는 배송 국가 외에 한국(KR)도 올 수 있다 (지원 국가 목록에 추가됨, 배송은 안 됨)
-const MEMBER_ONLY_LABEL: Record<string, string> = { KR: "한국" };
-
-export const countryLabel = (code?: string) =>
-  code ? (COUNTRY_LABEL[code as CountryCode] ?? MEMBER_ONLY_LABEL[code] ?? code) : "";
+// 회원 나라에는 배송 국가 외에 한국(KR)도 올 수 있다 (공통 나라 이름 변환을 쓴다)
+export const countryLabel = (code?: string) => countryName(code);
 
 const joinedLabel = (value?: string) => {
   const date = parseServerDate(value);

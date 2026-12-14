@@ -5,7 +5,7 @@ import type { ArtistTodo } from "@/shared/api/generated/model/artistTodo";
 import type { ArtistTodoPaymentReminder } from "@/shared/api/generated/model/artistTodoPaymentReminder";
 import type { ArtistTodoShipment } from "@/shared/api/generated/model/artistTodoShipment";
 import { STALE_TIME } from "@/shared/api/queryClient";
-import { COUNTRY_LABEL, type CountryCode } from "@/shared/constants/country";
+import { countryName } from "@/shared/lib/countryName";
 import { translated } from "@/shared/lib/translation";
 
 // todos 는 type 별 합집합 (PAYMENT_REMINDER · SHIPMENT · PROPOSAL)
@@ -17,7 +17,7 @@ export const toArtistHomeData = (dashboard: Dashboard): ArtistHomeData => {
   const todos = dashboard.todos ?? [];
   const paying = todos.find(isPaymentReminder);
   const shipping = todos.find(isShipment);
-  const country = shipping?.countryCode as CountryCode | undefined;
+  const country = shipping?.countryCode ?? undefined;
 
   return {
     hasShips: (dashboard.projectCount ?? 0) > 0,
@@ -34,7 +34,7 @@ export const toArtistHomeData = (dashboard: Dashboard): ArtistHomeData => {
     shipping: shipping && {
       id: String(shipping.projectId),
       title: translated(shipping.translation, "title", shipping.title) ?? "",
-      countryLabel: country ? (COUNTRY_LABEL[country] ?? country) : "",
+      countryLabel: countryName(country),
     },
   };
 };

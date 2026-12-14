@@ -18,7 +18,7 @@ import Skeleton from "@/shared/components/ui/Skeleton";
 import Text from "@/shared/components/ui/Text";
 import TranslatedText from "@/shared/components/ui/TranslatedText";
 import { TAB_BAR_HEIGHT } from "@/shared/constants/layout";
-import { formatRelativeTime } from "@/shared/lib/format";
+import useRelativeTime from "@/shared/hooks/useRelativeTime";
 import { shareMessage } from "@/shared/lib/share";
 import { colors } from "@/shared/theme/colors";
 import { useT } from "@/shared/i18n";
@@ -32,6 +32,7 @@ export default function ArtistPostDetail() {
   }>();
   const isServerPost = toServerId(postId) !== undefined;
   const t = useT();
+  const relativeTime = useRelativeTime();
   const detail = usePostDetailQuery(postId);
   // 작가 모드 내 작가 페이지의 목 게시물(숫자 id 가 아님)은 서버 연동 전까지 목으로 보여 준다
   const { data: mockPost } = useArtistPostQuery(isServerPost ? "" : postId);
@@ -88,7 +89,7 @@ export default function ArtistPostDetail() {
               <View>
                 <Text className="font-bold text-[15px]">{artist.name}</Text>
                 <Text className="text-[12px] text-sub">
-                  {post ? formatRelativeTime(post.createdAt) : ""}
+                  {post ? relativeTime(post.createdAt) : ""}
                 </Text>
               </View>
             </Pressable>

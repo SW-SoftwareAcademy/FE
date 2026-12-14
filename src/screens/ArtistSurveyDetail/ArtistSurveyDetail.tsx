@@ -4,7 +4,6 @@ import { ChevronRight } from "lucide-react-native";
 import { useState } from "react";
 import { Pressable, ScrollView, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { SURVEY_COUNTRY_LABEL } from "@/features/artistSurvey/constants";
 import {
   COUNTRY_NOTE_LABEL,
   countryNote,
@@ -25,6 +24,7 @@ import ConfirmDialog from "@/shared/components/ui/ConfirmDialog";
 import CountryApprox from "@/shared/components/ui/CountryApprox";
 import Skeleton from "@/shared/components/ui/Skeleton";
 import Text from "@/shared/components/ui/Text";
+import useCountryName from "@/shared/hooks/useCountryName";
 import { formatWon } from "@/shared/lib/currency";
 import { useToastStore } from "@/shared/stores/toastStore";
 import { colors } from "@/shared/theme/colors";
@@ -53,6 +53,7 @@ export default function ArtistSurveyDetail() {
   const t = useT();
   const { surveyId } = useLocalSearchParams<{ surveyId: string }>();
   const { data: survey, isPending, error } = useArtistSurvey(surveyId);
+  const countryNameOf = useCountryName();
   const cancelMutation = useCancelArtistSurvey();
   const showToast = useToastStore((state) => state.show);
   const [cancelOpen, setCancelOpen] = useState(false);
@@ -169,7 +170,7 @@ export default function ArtistSurveyDetail() {
               <View key={item.country} className="py-3">
                 <View className="flex-row items-center justify-between">
                   <Text className="font-medium text-[15px]">
-                    {SURVEY_COUNTRY_LABEL[item.country] ?? item.country}
+                    {countryNameOf(item.country)}
                   </Text>
                   <Text className="font-medium text-[15px]">
                     {t("{{people}}명 · {{n}}개", { people: item.people, n: item.quantity })}

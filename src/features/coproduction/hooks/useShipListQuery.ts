@@ -6,8 +6,8 @@ import type { GetProjectsStatus } from "@/shared/api/generated/model";
 import { flattenPages, pageInfiniteOptions } from "@/shared/api/pagination";
 import { STALE_TIME } from "@/shared/api/queryClient";
 
-// 상태별 배 목록 (마감 임박순). keyword 가 있으면 서버가 제목 · 작가명으로 거른다.
-// 인기순 정렬 · 마감 거르기는 앱에서 하므로 loadAll 이면 남은 페이지를 끝까지 불러 둔다 (목록이 작다)
+// 상태별 배 목록 (서버 status 필터 · sort=DEADLINE 순서 그대로). keyword 가 있으면 서버가 제목 · 작가명으로 거른다.
+// 인기순 정렬은 앱에서 하므로 loadAll 이면 남은 페이지를 끝까지 불러 둔다 (목록이 작다)
 export default function useShipListQuery(
   status: GetProjectsStatus,
   {

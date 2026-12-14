@@ -9,7 +9,7 @@ import type { NewsPost } from "@/features/news/types";
 import Avatar from "@/shared/components/ui/Avatar";
 import Text from "@/shared/components/ui/Text";
 import TranslatedText from "@/shared/components/ui/TranslatedText";
-import { formatRelativeTime } from "@/shared/lib/format";
+import useRelativeTime from "@/shared/hooks/useRelativeTime";
 import { colors } from "@/shared/theme/colors";
 import { useT } from "@/shared/i18n";
 
@@ -67,6 +67,7 @@ function PostImages({
 
 export default function NewsPostItem({ post }: { post: NewsPost }) {
   const t = useT();
+  const relativeTime = useRelativeTime();
   const like = usePostLike(post.id, { liked: post.liked ?? false, likeCount: post.likeCount });
 
   return (
@@ -80,7 +81,7 @@ export default function NewsPostItem({ post }: { post: NewsPost }) {
         <Avatar source={post.artistAvatar} size={32} />
         <View>
           <Text className="font-bold text-[14px]">{post.artistName}</Text>
-          <Text className="text-[12px] text-sub">{formatRelativeTime(post.createdAt)}</Text>
+          <Text className="text-[12px] text-sub">{relativeTime(post.createdAt)}</Text>
         </View>
       </Pressable>
       <TranslatedText

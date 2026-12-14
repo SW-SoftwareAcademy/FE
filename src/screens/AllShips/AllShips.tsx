@@ -7,7 +7,6 @@ import { SORT_LABEL } from "@/features/coproduction/constants";
 import useShipListQuery from "@/features/coproduction/hooks/useShipListQuery";
 import {
   KEYWORD_MAX_LENGTH,
-  sortOngoingShips,
   sortShips,
   toSearchKeyword,
 } from "@/features/coproduction/lib/naruterSections";
@@ -23,7 +22,7 @@ import useDebouncedValue from "@/shared/hooks/useDebouncedValue";
 
 const emptyMagpieBoat = require("@/assets/images/made/list/empty-magpie-boat.webp");
 
-// 상태 칩 (원래 나루터 칩 그대로: 전체 · 수요조사 중 · 결제 진행 중 · 모집 마감)
+// 상태 칩 (원래 나루터 칩 그대로: 전체 · 수요조사 중 · 결제 진행 중 · 모집 마감). 칩 = 서버 status 필터
 const STATUS_CHIPS: { key: GetProjectsStatus; label: string }[] = [
   { key: "ALL", label: "전체" },
   { key: "SURVEY", label: "수요조사 중" },
@@ -43,11 +42,8 @@ export default function AllShips() {
     keyword: serverKeyword,
   });
 
-  // 전체는 마감이 끝난 배를 빼고, 상태 칩은 서버가 거른 그대로 정렬만
-  const ships = useMemo(() => {
-    const items = data ?? [];
-    return status === "ALL" ? sortOngoingShips(items, sort) : sortShips(items, sort);
-  }, [data, sort, status]);
+  // 칩은 서버가 거른 목록 그대로 (앱에서 다시 거르지 않는다). 마감 임박순은 서버 순서 그대로
+  const ships = useMemo(() => sortShips(data ?? [], sort), [data, sort]);
 
   return (
     <SafeAreaView edges={["top", "bottom"]} className="flex-1 bg-paper">
