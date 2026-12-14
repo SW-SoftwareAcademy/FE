@@ -11,12 +11,15 @@ interface PhotoPickerProps<T extends ImageAsset> {
   max: number;
   value: T[];
   onChange: (value: T[]) => void;
+  // 저장된 사진을 보여주기만 할 때 (추가·삭제 버튼 숨김)
+  readOnly?: boolean;
 }
 
 export default function PhotoPicker<T extends ImageAsset>({
   max,
   value,
   onChange,
+  readOnly = false,
 }: PhotoPickerProps<T>) {
   const remaining = max - value.length;
 
@@ -47,17 +50,19 @@ export default function PhotoPicker<T extends ImageAsset>({
       showsHorizontalScrollIndicator={false}
       contentContainerClassName="gap-2 pt-1"
     >
-      <Pressable
-        onPress={pick}
-        disabled={remaining <= 0}
-        className="h-[76px] w-[76px] items-center justify-center rounded-[10px] border border-dashed border-line bg-card"
-        accessibilityLabel="사진 추가"
-      >
-        <Camera size={22} color={remaining > 0 ? colors.sub : colors.line} />
-        <Text className="mt-1 text-[12px] text-sub">
-          {value.length}/{max}
-        </Text>
-      </Pressable>
+      {!readOnly && (
+        <Pressable
+          onPress={pick}
+          disabled={remaining <= 0}
+          className="h-[76px] w-[76px] items-center justify-center rounded-[10px] border border-dashed border-line bg-card"
+          accessibilityLabel="사진 추가"
+        >
+          <Camera size={22} color={remaining > 0 ? colors.sub : colors.line} />
+          <Text className="mt-1 text-[12px] text-sub">
+            {value.length}/{max}
+          </Text>
+        </Pressable>
+      )}
       {value.map((photo, index) => (
         <View key={`${index}-${String(photo)}`}>
           <Image
@@ -70,14 +75,16 @@ export default function PhotoPicker<T extends ImageAsset>({
               <Text className="text-[11px] text-white">대표</Text>
             </View>
           )}
-          <Pressable
-            onPress={() => onChange(value.filter((_, i) => i !== index))}
-            hitSlop={6}
-            className="absolute right-1 top-1 h-5 w-5 items-center justify-center rounded-full bg-[rgba(34,32,28,0.7)]"
-            accessibilityLabel="사진 삭제"
-          >
-            <X size={12} color="#FFFFFF" />
-          </Pressable>
+          {!readOnly && (
+            <Pressable
+              onPress={() => onChange(value.filter((_, i) => i !== index))}
+              hitSlop={6}
+              className="absolute right-1 top-1 h-5 w-5 items-center justify-center rounded-full bg-[rgba(34,32,28,0.7)]"
+              accessibilityLabel="사진 삭제"
+            >
+              <X size={12} color="#FFFFFF" />
+            </Pressable>
+          )}
         </View>
       ))}
     </ScrollView>

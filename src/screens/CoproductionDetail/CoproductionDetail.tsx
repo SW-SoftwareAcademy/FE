@@ -388,7 +388,6 @@ export function DetailBody({
               reviewSummary={item.reviewSummary}
               reviews={item.reviews}
               artistName={item.artistName}
-              artistId={item.artistId}
             />
           ) : (
             <ProjectReviews

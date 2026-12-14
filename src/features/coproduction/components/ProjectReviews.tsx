@@ -53,7 +53,6 @@ export default function ProjectReviews({ projectId, artistId, artistName }: Proj
     helpful.mutate({ reviewId, helpful: !review.helpful });
   };
 
-  // 앱에만 저장된 내 후기는 어느 공동제작 것인지 몰라 artistId 를 넘기지 않는다
   return (
     <ReviewsTab
       title="이 공동제작 후기"

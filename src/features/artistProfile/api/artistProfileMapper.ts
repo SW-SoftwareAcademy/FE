@@ -255,4 +255,5 @@ export const toArtistReview = (review: ArtistReviewDto): ArtistReview => ({
   createdAt: formatDotDate(review.createdAt),
   helpfulCount: review.helpfulCount ?? 0,
   helpful: review.helpful,
+  photos: review.imageUrls?.length ? review.imageUrls : undefined,
 });

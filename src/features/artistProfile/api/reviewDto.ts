@@ -35,6 +35,8 @@ export interface ArtistReviewDto {
   createdAt?: string;
   helpfulCount?: number;
   helpful?: boolean;
+  // 후기 사진 (서버 REVIEW_IMAGE 주소)
+  imageUrls?: string[];
   // 작성 글 번역 (content)
   translation?: TranslationBlock;
 }
