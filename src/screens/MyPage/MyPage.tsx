@@ -21,7 +21,8 @@ import type { MyProfile } from "@/features/mypage/types";
 import { useUnreadNotificationCount } from "@/features/notification/store/notificationListStore";
 import WalletCreateSheet from "@/features/paymentMethod/components/WalletCreateSheet";
 import { LANGUAGE_LABEL } from "@/features/settings/constants";
-import useMyTickets from "@/features/ticket/hooks/useMyTickets";
+import { useMyTicketList } from "@/features/ticket/hooks/useMyTickets";
+import { toRemainingLabel } from "@/features/ticket/lib/ticketDate";
 import MainHeader from "@/shared/components/layout/MainHeader";
 import ConfirmDialog from "@/shared/components/ui/ConfirmDialog";
 import QueryErrorView from "@/shared/components/ui/QueryErrorView";
@@ -83,16 +84,21 @@ function MyPageBody({ profile }: { profile: MyProfile }) {
   const walletLoading =
     liveWallet.live && (checking || (liveWallet.hasWallet && liveWallet.loading));
   const { language, currency, followingCount: followCount } = profile;
-  const { tickets } = useMyTickets();
-  const paymentDue = tickets.filter((ticket) => ticket.status === "paymentDue");
+  // 결제 대기 배너는 내 뱃표 탭과 같은 기준: 지금 결제할 수 있는 건수 · 가장 가까운 기한 (서버 pendingPayment)
+  const activeTickets = useMyTicketList("active");
+  const pending = activeTickets.pendingPayment;
+  const pendingCount = pending?.count ?? 0;
+  const pendingId = pending?.participationId;
+  const pendingTitle =
+    activeTickets.tickets.find((ticket) => ticket.id === String(pendingId))?.item.title ?? "";
   const country = countryLabel(profile.countryCode);
   const profileImage = resolveFileUrl(profile.profileImageUrl);
   const artist = useArtistIdentity();
   const artistAccount = useSessionStore((state) => state.user?.role === "artist");
 
   const openPaymentDue = () => {
-    if (paymentDue.length === 1) {
-      router.push({ pathname: "/tickets/[ticketId]", params: { ticketId: paymentDue[0].id } });
+    if (pendingCount === 1 && pendingId !== undefined) {
+      router.push({ pathname: "/tickets/[ticketId]", params: { ticketId: String(pendingId) } });
       return;
     }
     router.navigate("/ticket");
@@ -133,11 +139,11 @@ function MyPageBody({ profile }: { profile: MyProfile }) {
       </View>
 
       <View className="gap-3 px-5 pt-4">
-        {paymentDue.length > 0 && (
+        {pendingCount > 0 && pendingId !== undefined && (
           <PaymentTodoCard
-            title={paymentDue[0].item.title}
-            count={paymentDue.length}
-            remainingLabel={paymentDue[0].item.remainingLabel ?? ""}
+            title={pendingTitle}
+            count={pendingCount}
+            remainingLabel={toRemainingLabel(pending?.nearestDeadline) ?? "-"}
             onPress={openPaymentDue}
           />
         )}

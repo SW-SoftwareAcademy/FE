@@ -6,7 +6,6 @@ import type {
 } from "@/shared/api/generated/model";
 import { parseServerDate } from "@/shared/api/serverDate";
 import { tr } from "@/shared/i18n";
-import { formatRelativeTime } from "@/shared/lib/format";
 import { originalOf, translated } from "@/shared/lib/translation";
 
 export type InquiryFilter = "all" | "waiting" | "answered";
@@ -44,7 +43,8 @@ export interface ReceivedInquiry {
   projectTitle: string;
   nickname: string;
   preview: string;
-  timeLabel: string;
+  // 서버 createdAt 원문. '5일 전' 은 화면에서 현재 언어로 만든다 (useRelativeTime)
+  createdAt?: string;
   answered: boolean;
   secret: boolean;
 }
@@ -61,7 +61,6 @@ const inquiryPreview = (item: ProjectInquiryResponsesArtistItem, projectTitle: s
 };
 
 export const toReceivedInquiry = (item: ProjectInquiryResponsesArtistItem): ReceivedInquiry => {
-  const at = parseServerDate(item.createdAt);
   // 작가 문의 목록의 translation.fields.title 은 공동제작 제목
   const projectTitle =
     translated(item.translation, "title", item.projectTitle ?? item.title)?.trim() ?? "";
@@ -70,7 +69,7 @@ export const toReceivedInquiry = (item: ProjectInquiryResponsesArtistItem): Rece
     projectTitle,
     nickname: item.memberNickname ?? "",
     preview: inquiryPreview(item, projectTitle),
-    timeLabel: at ? formatRelativeTime(at.toISOString()) : "",
+    createdAt: item.createdAt,
     answered: item.status === "ANSWERED",
     secret: Boolean(item.secret),
   };

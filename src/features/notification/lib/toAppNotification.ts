@@ -1,6 +1,6 @@
 import type { Href } from "expo-router";
 import { parseServerDate } from "@/shared/api/serverDate";
-import { tr } from "@/shared/i18n";
+import { type AppLanguage, tr } from "@/shared/i18n";
 
 export type NotificationTargetType =
   | "PARTICIPATION"
@@ -25,7 +25,8 @@ export interface AppNotification {
   category: string;
   title: string;
   body: string;
-  timeLabel: string;
+  // 서버 createdAt 원문. 시간 표시는 화면에서 현재 언어로 만든다 (notificationTimeLabel)
+  createdAt?: string;
   read: boolean;
   // 서버 알림 type (같은 대상이라도 type 으로 갈 화면이 갈린다: 작가 문의 ↔ 작가 답변)
   type?: string;
@@ -75,14 +76,21 @@ const isSameDay = (a: Date, b: Date) =>
   a.getMonth() === b.getMonth() &&
   a.getDate() === b.getDate();
 
-const timeLabel = (date: Date | undefined, now: Date) => {
+// 오늘은 몇 분·시간 전, 그 전은 날짜. language 를 주면 그 언어로 (화면은 지금 앱 언어를 넘긴다)
+export const notificationTimeLabel = (
+  createdAt: string | undefined,
+  now: Date = new Date(),
+  language?: AppLanguage,
+) => {
+  const date = parseServerDate(createdAt);
   if (!date) return "";
-  const minutes = Math.floor((now.getTime() - date.getTime()) / 60000);
-  if (minutes < 1) return "방금 전";
-  if (minutes < 60) return tr("{{n}}분 전", { n: minutes });
-  if (isSameDay(date, now)) return tr("{{n}}시간 전", { n: Math.floor(minutes / 60) });
+  const lng = language ? { lng: language } : {};
+  const minutes = Math.max(0, Math.floor((now.getTime() - date.getTime()) / 60000));
+  if (minutes < 1) return tr("방금 전", lng);
+  if (minutes < 60) return tr("{{n}}분 전", { n: minutes, ...lng });
+  if (isSameDay(date, now)) return tr("{{n}}시간 전", { n: Math.floor(minutes / 60), ...lng });
 
-  return tr("{{month}}월 {{day}}일", { month: date.getMonth() + 1, day: date.getDate() });
+  return tr("{{month}}월 {{day}}일", { month: date.getMonth() + 1, day: date.getDate(), ...lng });
 };
 
 const toTarget = (target: ServerNotification["target"]): NotificationTarget | undefined =>
@@ -100,7 +108,7 @@ export const toAppNotification = (raw: unknown, now: Date = new Date()): AppNoti
     category: (item.type && TYPE_LABEL[item.type]) ?? "알림",
     title: item.title ?? "",
     body: item.body ?? "",
-    timeLabel: timeLabel(createdAt, now),
+    createdAt: item.createdAt,
     read: item.isRead ?? false,
     type: item.type,
     target: toTarget(item.target),

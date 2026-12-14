@@ -41,6 +41,12 @@ describe("받은 문의 카드 (#247)", () => {
     const row = toReceivedInquiry({ inquiryId: 2, title: "고래", projectTitle: "고래" });
     expect(row.preview).toBe("");
   });
+
+  it("상대 시간 문자열을 만들지 않고 createdAt 을 넘긴다 (#135, 화면에서 현재 언어로)", () => {
+    const row = toReceivedInquiry({ inquiryId: 3, createdAt: "2026-11-20T20:00:00" });
+    expect(row.createdAt).toBe("2026-11-20T20:00:00");
+    expect(row).not.toHaveProperty("timeLabel");
+  });
 });
 
 describe("판매·정산 공동제작 상태 (#253)", () => {

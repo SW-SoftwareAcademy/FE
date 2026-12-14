@@ -12,13 +12,14 @@ import useNotifications, {
 import {
   type AppNotification,
   notificationHref,
+  notificationTimeLabel,
 } from "@/features/notification/lib/toAppNotification";
 import { getApiErrorMessage } from "@/shared/api/apiError";
 import BackHeader from "@/shared/components/layout/BackHeader";
 import ConfirmDialog from "@/shared/components/ui/ConfirmDialog";
 import QueryErrorView from "@/shared/components/ui/QueryErrorView";
 import Text from "@/shared/components/ui/Text";
-import { useT } from "@/shared/i18n";
+import { useLanguageStore, useT } from "@/shared/i18n";
 import { useSessionStore } from "@/shared/stores/sessionStore";
 import { useToastStore } from "@/shared/stores/toastStore";
 import { colors } from "@/shared/theme/colors";
@@ -40,6 +41,8 @@ function NotificationRow({
   onLongPress: () => void;
 }) {
   const t = useT();
+  // 시간 표시는 지금 앱 언어로 (언어를 바꾸면 다시 그린다)
+  const language = useLanguageStore((state) => state.language);
   const unread = !item.read;
 
   return (
@@ -60,7 +63,9 @@ function NotificationRow({
               {item.category}
             </Text>
           </View>
-          <Text className="text-[12px] text-sub">{item.timeLabel}</Text>
+          <Text className="text-[12px] text-sub">
+            {notificationTimeLabel(item.createdAt, new Date(), language)}
+          </Text>
         </View>
         <Text className={`mt-1 text-[16px] ${unread ? "font-bold" : "font-medium"}`}>
           {item.title}

@@ -45,12 +45,24 @@ export const toSessionUser = (member: MemberInfo, provider: AuthProvider): Sessi
   };
 };
 
+// 계정에 묶인 기기 데이터 (서버 응답 캐시 · 지갑 연결 · 결제 수단)
+const clearAccountData = () => {
+  queryClient.clear();
+  // 지갑 연결 · 결제 수단도 비워 다음 계정에 앞 계정 정보가 보이지 않게 한다
+  useCircleSessionStore.getState().clear();
+  useCircleSessionStore.setState({ autoConnectMemberId: undefined, checking: false });
+  usePaymentMethodStore.getState().reset();
+};
+
 // 로그인·가입 응답의 토큰을 저장하고 세션 사용자를 돌려준다 (화면 이동은 호출한 쪽에서)
 export const saveSession = (session: SessionResponse, provider: AuthProvider) => {
   const { accessToken, refreshToken, member } = session;
   if (!accessToken || !refreshToken || member?.memberId === undefined) {
     throw new ApiError({ status: 500, code: "INVALID_SESSION", message: "" });
   }
+  // 다른 계정(또는 비로그인)으로 쌓인 캐시는 새 계정에 보이지 않게 비운다.
+  // 로그아웃을 거치지 않은 계정 전환 · 비로그인 때 받은 화면 데이터 모두 해당
+  if (useSessionStore.getState().user?.memberId !== member.memberId) clearAccountData();
   tokenStorage.setTokens(accessToken, refreshToken);
 
   return toSessionUser(member, provider);
@@ -58,11 +70,7 @@ export const saveSession = (session: SessionResponse, provider: AuthProvider) =>
 
 // 이 기기의 세션 정리 (토큰·캐시·세션 상태)
 export const clearSession = () => {
-  queryClient.clear();
-  // 지갑 연결 · 결제 수단도 비워 다음 계정에 앞 계정 정보가 보이지 않게 한다
-  useCircleSessionStore.getState().clear();
-  useCircleSessionStore.setState({ autoConnectMemberId: undefined, checking: false });
-  usePaymentMethodStore.getState().reset();
+  clearAccountData();
   useSessionStore.getState().setLoggedIn(false);
 };
 
