@@ -417,7 +417,7 @@ export const useVerifyPasswordResetToken = <TError = ErrorType<unknown>, TContex
   return useMutation(getVerifyPasswordResetTokenMutationOptions(options), queryClient);
 };
 /**
- * 등록한 이메일로 비밀번호 재설정 링크를 보냅니다.
+ * 비밀번호 재설정 요청을 접수합니다. 가입 여부·가입 방식·계정 상태·재발송 제한·메일 발송 결과와 관계없이 같은 성공 응답을 반환합니다. 재발송은 서버에서 60초 간격으로 제한하며, 재설정 가능한 계정에만 링크를 보냅니다.
  * @summary 비밀번호 재설정 메일 요청
  */
 export const requestPasswordReset = (
@@ -483,7 +483,7 @@ export type RequestPasswordResetMutationError = ErrorType<unknown>;
 export type RequestPasswordResetMutationVariables = { data: BodyType<PasswordResetMailRequest> };
 
 /**
- * 등록한 이메일로 비밀번호 재설정 링크를 보냅니다.
+ * 비밀번호 재설정 요청을 접수합니다. 가입 여부·가입 방식·계정 상태·재발송 제한·메일 발송 결과와 관계없이 같은 성공 응답을 반환합니다. 재발송은 서버에서 60초 간격으로 제한하며, 재설정 가능한 계정에만 링크를 보냅니다.
  * @summary 비밀번호 재설정 메일 요청
  */
 export const useRequestPasswordReset = <TError = ErrorType<unknown>, TContext = unknown>(
@@ -593,7 +593,7 @@ export const useLogout = <TError = ErrorType<unknown>, TContext = unknown>(
   return useMutation(getLogoutMutationOptions(options), queryClient);
 };
 /**
- * 이메일과 비밀번호로 로그인합니다.
+ * 이메일과 비밀번호로 로그인합니다. 비밀번호가 올바른 정지 계정은 AUTH403_01과 data.accountStatus=SUSPENDED, reason(없으면null), suspendedUntil(무기한이면null), indefinite를 반환합니다. 토큰은 발급하지 않으며 잘못된 비밀번호에는 정지 정보를 제공하지 않습니다.
  * @summary 이메일 로그인
  */
 export const login = (
@@ -653,7 +653,7 @@ export type LoginMutationError = ErrorType<unknown>;
 export type LoginMutationVariables = { data: BodyType<LoginRequest> };
 
 /**
- * 이메일과 비밀번호로 로그인합니다.
+ * 이메일과 비밀번호로 로그인합니다. 비밀번호가 올바른 정지 계정은 AUTH403_01과 data.accountStatus=SUSPENDED, reason(없으면null), suspendedUntil(무기한이면null), indefinite를 반환합니다. 토큰은 발급하지 않으며 잘못된 비밀번호에는 정지 정보를 제공하지 않습니다.
  * @summary 이메일 로그인
  */
 export const useLogin = <TError = ErrorType<unknown>, TContext = unknown>(

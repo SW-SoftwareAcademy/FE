@@ -221,7 +221,7 @@ export const useUnlikeProject = <TError = ErrorType<unknown>, TContext = unknown
   return useMutation(getUnlikeProjectMutationOptions(options), queryClient);
 };
 /**
- * 공개 수요조사·공동제작을 DEADLINE(모집 마감순, 기본) 또는 LATEST(createdAt 내림차순)로 조회합니다. keyword는 제목·작가명 부분 검색(100자 이하)입니다.
+ * 공개 수요조사·공동제작을 DEADLINE(현재 수요조사·모집·결제 마감 임박순, 기본) 또는 LATEST(createdAt 내림차순)로 조회합니다. 마감이 없거나 지난 대상은 뒤에 최신순으로 둡니다. keyword는 제목·작가명 부분 검색(100자 이하)입니다.
  * size를 생략하면 페이지당 20개를 반환합니다. 무한 스크롤은 page=0부터 조회합니다.
  * 응답의 pageInfo.page + 1이 pageInfo.totalPages보다 작을 때 다음 page를 요청합니다.
  * 명시한 나라를 우선하고, 로그인한 팬이 나라를 생략하면 회원의 현재 위치를 사용합니다.
@@ -290,7 +290,7 @@ export type GetProjectsInfiniteQueryResult = NonNullable<Awaited<ReturnType<type
 export type GetProjectsInfiniteQueryError = ErrorType<unknown>;
 
 /**
- * 공개 수요조사·공동제작을 DEADLINE(모집 마감순, 기본) 또는 LATEST(createdAt 내림차순)로 조회합니다. keyword는 제목·작가명 부분 검색(100자 이하)입니다.
+ * 공개 수요조사·공동제작을 DEADLINE(현재 수요조사·모집·결제 마감 임박순, 기본) 또는 LATEST(createdAt 내림차순)로 조회합니다. 마감이 없거나 지난 대상은 뒤에 최신순으로 둡니다. keyword는 제목·작가명 부분 검색(100자 이하)입니다.
  * size를 생략하면 페이지당 20개를 반환합니다. 무한 스크롤은 page=0부터 조회합니다.
  * 응답의 pageInfo.page + 1이 pageInfo.totalPages보다 작을 때 다음 page를 요청합니다.
  * 명시한 나라를 우선하고, 로그인한 팬이 나라를 생략하면 회원의 현재 위치를 사용합니다.
@@ -327,7 +327,7 @@ export function useGetProjectsInfinite<
   queryClient?: QueryClient,
 ): DefinedUseInfiniteQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 /**
- * 공개 수요조사·공동제작을 DEADLINE(모집 마감순, 기본) 또는 LATEST(createdAt 내림차순)로 조회합니다. keyword는 제목·작가명 부분 검색(100자 이하)입니다.
+ * 공개 수요조사·공동제작을 DEADLINE(현재 수요조사·모집·결제 마감 임박순, 기본) 또는 LATEST(createdAt 내림차순)로 조회합니다. 마감이 없거나 지난 대상은 뒤에 최신순으로 둡니다. keyword는 제목·작가명 부분 검색(100자 이하)입니다.
  * size를 생략하면 페이지당 20개를 반환합니다. 무한 스크롤은 page=0부터 조회합니다.
  * 응답의 pageInfo.page + 1이 pageInfo.totalPages보다 작을 때 다음 page를 요청합니다.
  * 명시한 나라를 우선하고, 로그인한 팬이 나라를 생략하면 회원의 현재 위치를 사용합니다.
@@ -364,7 +364,7 @@ export function useGetProjectsInfinite<
   queryClient?: QueryClient,
 ): UseInfiniteQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 /**
- * 공개 수요조사·공동제작을 DEADLINE(모집 마감순, 기본) 또는 LATEST(createdAt 내림차순)로 조회합니다. keyword는 제목·작가명 부분 검색(100자 이하)입니다.
+ * 공개 수요조사·공동제작을 DEADLINE(현재 수요조사·모집·결제 마감 임박순, 기본) 또는 LATEST(createdAt 내림차순)로 조회합니다. 마감이 없거나 지난 대상은 뒤에 최신순으로 둡니다. keyword는 제목·작가명 부분 검색(100자 이하)입니다.
  * size를 생략하면 페이지당 20개를 반환합니다. 무한 스크롤은 page=0부터 조회합니다.
  * 응답의 pageInfo.page + 1이 pageInfo.totalPages보다 작을 때 다음 page를 요청합니다.
  * 명시한 나라를 우선하고, 로그인한 팬이 나라를 생략하면 회원의 현재 위치를 사용합니다.
@@ -392,7 +392,7 @@ export function useGetProjectsInfinite<
   queryClient?: QueryClient,
 ): UseInfiniteQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 /**
- * 공개 수요조사·공동제작을 DEADLINE(모집 마감순, 기본) 또는 LATEST(createdAt 내림차순)로 조회합니다. keyword는 제목·작가명 부분 검색(100자 이하)입니다.
+ * 공개 수요조사·공동제작을 DEADLINE(현재 수요조사·모집·결제 마감 임박순, 기본) 또는 LATEST(createdAt 내림차순)로 조회합니다. 마감이 없거나 지난 대상은 뒤에 최신순으로 둡니다. keyword는 제목·작가명 부분 검색(100자 이하)입니다.
  * size를 생략하면 페이지당 20개를 반환합니다. 무한 스크롤은 page=0부터 조회합니다.
  * 응답의 pageInfo.page + 1이 pageInfo.totalPages보다 작을 때 다음 page를 요청합니다.
  * 명시한 나라를 우선하고, 로그인한 팬이 나라를 생략하면 회원의 현재 위치를 사용합니다.
@@ -457,7 +457,7 @@ export type GetProjectsQueryResult = NonNullable<Awaited<ReturnType<typeof getPr
 export type GetProjectsQueryError = ErrorType<unknown>;
 
 /**
- * 공개 수요조사·공동제작을 DEADLINE(모집 마감순, 기본) 또는 LATEST(createdAt 내림차순)로 조회합니다. keyword는 제목·작가명 부분 검색(100자 이하)입니다.
+ * 공개 수요조사·공동제작을 DEADLINE(현재 수요조사·모집·결제 마감 임박순, 기본) 또는 LATEST(createdAt 내림차순)로 조회합니다. 마감이 없거나 지난 대상은 뒤에 최신순으로 둡니다. keyword는 제목·작가명 부분 검색(100자 이하)입니다.
  * size를 생략하면 페이지당 20개를 반환합니다. 무한 스크롤은 page=0부터 조회합니다.
  * 응답의 pageInfo.page + 1이 pageInfo.totalPages보다 작을 때 다음 page를 요청합니다.
  * 명시한 나라를 우선하고, 로그인한 팬이 나라를 생략하면 회원의 현재 위치를 사용합니다.
@@ -485,7 +485,7 @@ export function useGetProjects<
   queryClient?: QueryClient,
 ): DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 /**
- * 공개 수요조사·공동제작을 DEADLINE(모집 마감순, 기본) 또는 LATEST(createdAt 내림차순)로 조회합니다. keyword는 제목·작가명 부분 검색(100자 이하)입니다.
+ * 공개 수요조사·공동제작을 DEADLINE(현재 수요조사·모집·결제 마감 임박순, 기본) 또는 LATEST(createdAt 내림차순)로 조회합니다. 마감이 없거나 지난 대상은 뒤에 최신순으로 둡니다. keyword는 제목·작가명 부분 검색(100자 이하)입니다.
  * size를 생략하면 페이지당 20개를 반환합니다. 무한 스크롤은 page=0부터 조회합니다.
  * 응답의 pageInfo.page + 1이 pageInfo.totalPages보다 작을 때 다음 page를 요청합니다.
  * 명시한 나라를 우선하고, 로그인한 팬이 나라를 생략하면 회원의 현재 위치를 사용합니다.
@@ -513,7 +513,7 @@ export function useGetProjects<
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 /**
- * 공개 수요조사·공동제작을 DEADLINE(모집 마감순, 기본) 또는 LATEST(createdAt 내림차순)로 조회합니다. keyword는 제목·작가명 부분 검색(100자 이하)입니다.
+ * 공개 수요조사·공동제작을 DEADLINE(현재 수요조사·모집·결제 마감 임박순, 기본) 또는 LATEST(createdAt 내림차순)로 조회합니다. 마감이 없거나 지난 대상은 뒤에 최신순으로 둡니다. keyword는 제목·작가명 부분 검색(100자 이하)입니다.
  * size를 생략하면 페이지당 20개를 반환합니다. 무한 스크롤은 page=0부터 조회합니다.
  * 응답의 pageInfo.page + 1이 pageInfo.totalPages보다 작을 때 다음 page를 요청합니다.
  * 명시한 나라를 우선하고, 로그인한 팬이 나라를 생략하면 회원의 현재 위치를 사용합니다.
@@ -533,7 +533,7 @@ export function useGetProjects<
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 /**
- * 공개 수요조사·공동제작을 DEADLINE(모집 마감순, 기본) 또는 LATEST(createdAt 내림차순)로 조회합니다. keyword는 제목·작가명 부분 검색(100자 이하)입니다.
+ * 공개 수요조사·공동제작을 DEADLINE(현재 수요조사·모집·결제 마감 임박순, 기본) 또는 LATEST(createdAt 내림차순)로 조회합니다. 마감이 없거나 지난 대상은 뒤에 최신순으로 둡니다. keyword는 제목·작가명 부분 검색(100자 이하)입니다.
  * size를 생략하면 페이지당 20개를 반환합니다. 무한 스크롤은 page=0부터 조회합니다.
  * 응답의 pageInfo.page + 1이 pageInfo.totalPages보다 작을 때 다음 page를 요청합니다.
  * 명시한 나라를 우선하고, 로그인한 팬이 나라를 생략하면 회원의 현재 위치를 사용합니다.

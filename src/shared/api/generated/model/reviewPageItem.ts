@@ -19,5 +19,6 @@ export interface ReviewPageItem {
   createdAt?: string;
   helpfulCount?: number;
   helpful?: boolean;
+  imageUrls?: string[];
   translation?: TranslationBlock;
 }

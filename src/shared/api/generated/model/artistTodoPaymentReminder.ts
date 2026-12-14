@@ -16,9 +16,9 @@ export interface ArtistTodoPaymentReminder {
   projectId?: number;
   title?: string;
   version?: number;
-  /** 결제 대기 인원 */
+  /** 배 관리의 결제 대기 목록과 같은 뱃표 건수. 알림 발송 가능 인원과 다를 수 있습니다 */
   pendingCount?: number;
-  /** 결제 대기 수량 */
+  /** 배 관리의 결제 대기 목록 수량 합계. 발송 가능 여부는 canRemind를 사용합니다 */
   pendingQuantity?: number;
   paidCount?: number;
   totalCount?: number;

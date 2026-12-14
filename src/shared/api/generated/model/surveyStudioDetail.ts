@@ -27,6 +27,7 @@ export interface SurveyStudioDetail {
   countryResponses?: SurveyStudioCountry[];
   /** 전체 수량과 예상 단가를 곱한 참고 금액(원) */
   suggestedProjectAmount?: number;
-  /** 마감 후 결과 확정 전 가능한 동작 */
+  /** 진행 중 CLOSE_EARLY, 마감 후 결과 확정 전 OPEN_PROJECT/CANCEL */
   allowedActions?: SurveyStudioDetailAllowedActionsItem[];
+  earlyClosedAt?: string;
 }

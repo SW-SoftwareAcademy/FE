@@ -5,6 +5,7 @@
  * 한국 문화 기반 굿즈 공동제작 플랫폼 JOGAKBO의 API 문서
  * OpenAPI spec version: v1
  */
+import type { ArtistSettlementRowProjectStatus } from "./artistSettlementRowProjectStatus";
 import type { TranslationBlock } from "./translationBlock";
 
 /**
@@ -35,5 +36,9 @@ export interface ArtistSettlementRow {
   thumbnailUrl?: string;
   /** @nullable */
   paidQuantity?: number | null;
+  /** 공동제작 원본 상태. 정산 status와 별개 */
+  projectStatus?: ArtistSettlementRowProjectStatus;
+  /** 공동제작 진행 표시 상태. 정산 status와 별개 */
+  projectDisplayState?: string;
   translation?: TranslationBlock;
 }

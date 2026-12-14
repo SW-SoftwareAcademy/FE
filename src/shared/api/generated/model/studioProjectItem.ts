@@ -35,5 +35,7 @@ export interface StudioProjectItem {
   requestedQuantity?: number;
   /** 모집 마감 시각. 카드의 마감 D-n 표시에 씁니다. 수요조사는 surveyDeadline을 봅니다 */
   fundingEndAt?: string;
+  /** 모집·결제 미달로 작가의 연장/실패 결정이 필요한지 */
+  decisionRequired?: boolean;
   translation?: TranslationBlock;
 }
