@@ -1,19 +1,27 @@
 import type { ArtistAlertState } from "@/features/artist/types";
-import { delay } from "@/shared/lib/mock";
+import {
+  getArtistWait,
+  unwaitArtist,
+  waitArtist,
+} from "@/shared/api/generated/artist-wait-controller/artist-wait-controller";
+import type { ArtistWaitResponse } from "@/shared/api/generated/model";
 
-// 없는 작가 입점 알림은 서버 API 가 없어 목으로 둔다
-const alertKeywords = new Map<string, number>();
-
-export const getArtistAlert = async (keyword: string): Promise<ArtistAlertState> => ({
-  waitingCount: alertKeywords.get(keyword) ?? 12,
-  alertRequested: alertKeywords.has(keyword),
+// 없는 작가 기다리기 (GET/PUT/DELETE /artist-waits?name=). 이름은 axios params 로 URL 인코딩된다
+export const toArtistAlertState = (response?: ArtistWaitResponse): ArtistAlertState => ({
+  waitingCount: response?.count ?? 0,
+  alertRequested: response?.waiting ?? false,
 });
 
-export const requestArtistAlert = async (keyword: string): Promise<{ waitingCount: number }> => {
-  await delay(300);
+export const getArtistAlert = async (
+  keyword: string,
+  signal?: AbortSignal,
+): Promise<ArtistAlertState> =>
+  toArtistAlertState(await getArtistWait({ name: keyword }, undefined, signal));
 
-  const waitingCount = (alertKeywords.get(keyword) ?? 12) + 1;
-  alertKeywords.set(keyword, waitingCount);
+// 신청(true)·취소(false). 빈 이름은 보내지 않는다
+export const setArtistAlert = async (keyword: string, wait: boolean): Promise<ArtistAlertState> => {
+  const name = keyword.trim();
+  if (!name) throw new Error("빈 작가 이름");
 
-  return { waitingCount };
+  return toArtistAlertState(await (wait ? waitArtist({ name }) : unwaitArtist({ name })));
 };

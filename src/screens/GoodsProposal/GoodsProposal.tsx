@@ -1,6 +1,6 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import { router, useLocalSearchParams } from "expo-router";
-import { Controller, useForm } from "react-hook-form";
+import { Controller, useForm, useWatch } from "react-hook-form";
 import {
   KeyboardAvoidingView,
   Platform,
@@ -14,7 +14,12 @@ import { GOODS_TYPE_LABEL } from "@/features/artist/constants";
 import type { GoodsType } from "@/features/artist/types";
 import useArtistDetailQuery from "@/features/artistProfile/hooks/useArtistDetailQuery";
 import ArtworkPicker from "@/features/proposal/components/ArtworkPicker";
-import { MESSAGE_MAX_LENGTH, PRICE_RANGE_LABEL } from "@/features/proposal/constants";
+import {
+  CUSTOM_ARTWORK_ID,
+  MESSAGE_MAX_LENGTH,
+  PRICE_RANGE_LABEL,
+  REFERENCE_TEXT_MAX_LENGTH,
+} from "@/features/proposal/constants";
 import useProposalArtworksQuery from "@/features/proposal/hooks/useProposalArtworksQuery";
 import useSendProposalMutation from "@/features/proposal/hooks/useSendProposalMutation";
 import { proposalSchema, type ProposalFormValues } from "@/features/proposal/schema";
@@ -72,6 +77,8 @@ export default function GoodsProposal() {
   );
 
   const canSubmit = isValid && !sendProposal.isPending;
+  const artworkId = useWatch({ control, name: "artworkId" });
+  const selectedArtwork = artworks.find((artwork) => artwork.id === artworkId);
 
   return (
     <SafeAreaView edges={["top", "bottom"]} className="flex-1 bg-paper">
@@ -118,6 +125,31 @@ export default function GoodsProposal() {
                 <ArtworkPicker artworks={artworks} value={value} onChange={onChange} />
               )}
             />
+            {/* 고른 게시물의 실제 내용 요약 */}
+            {selectedArtwork?.label ? (
+              <Text className="mt-2 text-[12px] text-sub" numberOfLines={1}>
+                {selectedArtwork.label}
+              </Text>
+            ) : null}
+            {/* 직접 입력: 작품 설명은 referenceText 로 보낸다 */}
+            {artworkId === CUSTOM_ARTWORK_ID && (
+              <Controller
+                control={control}
+                name="referenceText"
+                render={({ field: { value, onChange, onBlur } }) => (
+                  <TextInput
+                    value={value ?? ""}
+                    onChangeText={onChange}
+                    onBlur={onBlur}
+                    maxLength={REFERENCE_TEXT_MAX_LENGTH}
+                    placeholder={t("어떤 작품인지 적어 주세요")}
+                    placeholderTextColor={colors.sub}
+                    className="mt-3 min-h-[50px] rounded-xl border border-line bg-card px-[15px] py-3.5 text-[15px] text-ink"
+                    style={[NO_FONT_PADDING, { fontFamily: fonts.regular }]}
+                  />
+                )}
+              />
+            )}
           </View>
 
           <View className="mt-6">

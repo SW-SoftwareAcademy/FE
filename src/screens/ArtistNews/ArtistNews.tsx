@@ -9,6 +9,7 @@ import NewsFeedSkeleton from "@/features/news/components/NewsFeedSkeleton";
 import NewsPostItem from "@/features/news/components/NewsPostItem";
 import OpenItemRow from "@/features/news/components/OpenItemRow";
 import useNewsFeedQuery from "@/features/news/hooks/useNewsFeedQuery";
+import { newsListTarget } from "@/features/news/lib/newsTarget";
 import type { NewsPost } from "@/features/news/types";
 import { getApiErrorMessage } from "@/shared/api/apiError";
 import CenterButton from "@/shared/components/ui/CenterButton";
@@ -109,6 +110,18 @@ export default function ArtistNews() {
               <NewsSectionHeader
                 title="지금 열려 있어요"
                 actionLabel={t("{{n}}개 모두 보기", { n: data.openItemTotalCount })}
+                // 한 작가 것이면 그 작가의 나룻배 목록, 여러 작가면 팔로잉 작가 목록
+                onPress={() =>
+                  router.push(
+                    data.openItems.length < data.openItemTotalCount
+                      ? { pathname: "/following" }
+                      : newsListTarget(
+                          data.stories,
+                          "ships",
+                          data.openItems.map((item) => item.artistName),
+                        ),
+                  )
+                }
               />
               <View className="mt-2.5 gap-3">
                 {data.openItems.map((item) => (
@@ -118,7 +131,12 @@ export default function ArtistNews() {
             </View>
           )}
           <View className="mt-9">
-            <NewsSectionHeader title="작가 소식" actionLabel="소식 모두 보기" />
+            <NewsSectionHeader
+              title="작가 소식"
+              actionLabel="소식 모두 보기"
+              // 팔로우 작가가 한 명이면 그 작가의 게시물 목록, 여럿이면 팔로잉 작가 목록에서 고른다
+              onPress={() => router.push(newsListTarget(data.stories, "posts"))}
+            />
             {groupPosts(data.posts).map(
               (group) =>
                 group.posts.length > 0 && (

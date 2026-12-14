@@ -5,12 +5,8 @@ import { ActivityIndicator, FlatList, Pressable, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import useMyFollowings, { type FollowingArtist } from "@/features/follow/hooks/useMyFollowings";
 import { getApiErrorMessage } from "@/shared/api/apiError";
-import {
-  useFollowArtist,
-  useUnfollowArtist,
-  useUpdateFollowNotifications,
-} from "@/shared/api/generated/artist/artist";
-import { invalidateApi } from "@/shared/api/queryClient";
+import { changeFollow } from "@/features/follow/lib/changeFollow";
+import { useUpdateFollowNotifications } from "@/shared/api/generated/artist/artist";
 import BackHeader from "@/shared/components/layout/BackHeader";
 import Avatar from "@/shared/components/ui/Avatar";
 import CenterButton from "@/shared/components/ui/CenterButton";
@@ -21,16 +17,21 @@ import { useToastStore } from "@/shared/stores/toastStore";
 import { colors } from "@/shared/theme/colors";
 import { useT } from "@/shared/i18n";
 
-// 팔로잉 수는 내 정보 요약에도 나와서 함께 다시 불러온다
-const refreshFollowings = () => invalidateApi("/api/v1/members/me");
+// 토스트 '되돌리기': 실제로 다시 팔로우한다. 실패하면 changeFollow 가 화면 상태를 되돌린다
+// (취소 뒤 목록에서 줄이 사라져도 처리되도록 컴포넌트 밖에서 부른다)
+const undoUnfollow = (artistId: number) =>
+  changeFollow(artistId, true).catch((error) =>
+    useToastStore
+      .getState()
+      .show(getApiErrorMessage(error, "팔로우를 되돌리지 못했어요. 잠시 후 다시 시도해 주세요")),
+  );
 
 function FollowingRow({ artist }: { artist: FollowingArtist }) {
   const [alertOn, setAlertOn] = useState(artist.alertOn);
   const t = useT();
   const showToast = useToastStore((state) => state.show);
   const updateAlert = useUpdateFollowNotifications();
-  const unfollow = useUnfollowArtist({ mutation: { onSuccess: refreshFollowings } });
-  const follow = useFollowArtist({ mutation: { onSuccess: refreshFollowings } });
+  const [unfollowPending, setUnfollowPending] = useState(false);
   const { artistId, name } = artist;
 
   // 작가별 알림은 새 공동제작·제작 소식을 함께 켜고 끈다 (실패하면 되돌림)
@@ -52,18 +53,20 @@ function FollowingRow({ artist }: { artist: FollowingArtist }) {
     );
   };
 
-  const cancelFollow = () =>
-    unfollow.mutate(
-      { artistId },
-      {
-        onSuccess: () =>
-          showToast(t("{{name}} 작가 팔로우를 취소했어요", { name }), {
-            label: "되돌리기",
-            onPress: () => follow.mutate({ artistId }),
-          }),
-        onError: (error) => showToast(getApiErrorMessage(error, "팔로우를 취소하지 못했어요")),
-      },
-    );
+  // 프로필·탐색·랭킹과 같은 팔로우 상태를 쓰도록 공용 changeFollow 로 보낸다
+  const cancelFollow = () => {
+    if (unfollowPending) return;
+    setUnfollowPending(true);
+    changeFollow(artistId, false)
+      .then(() =>
+        showToast(t("{{name}} 작가 팔로우를 취소했어요", { name }), {
+          label: "되돌리기",
+          onPress: () => void undoUnfollow(artistId),
+        }),
+      )
+      .catch((error) => showToast(getApiErrorMessage(error, "팔로우를 취소하지 못했어요")))
+      .finally(() => setUnfollowPending(false));
+  };
 
   return (
     <Pressable
@@ -103,7 +106,7 @@ function FollowingRow({ artist }: { artist: FollowingArtist }) {
       </Pressable>
       <Pressable
         onPress={cancelFollow}
-        disabled={unfollow.isPending}
+        disabled={unfollowPending}
         className="h-8 items-center justify-center rounded-full border border-navy px-3.5"
       >
         <Text className="font-bold text-[13px] text-navy">팔로잉</Text>

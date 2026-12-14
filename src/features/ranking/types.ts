@@ -12,6 +12,8 @@ export interface RankedArtist {
   bio: string;
   avatar: ImageAsset;
   verified: boolean;
+  // 서버가 알려 준 내 팔로우 여부 (비로그인이면 없음)
+  following?: boolean;
 }
 
 export interface ArtistRankEntry {

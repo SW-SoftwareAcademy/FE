@@ -20,6 +20,8 @@ interface ChannelSheetProps {
   artistName: string;
   channels: ArtistChannels;
   onSelectExternal: (channel: ExternalChannel) => void;
+  // 앱 안 커뮤니티(작가 게시물·댓글)로 이동
+  onSelectInApp: () => void;
 }
 
 type IconComponent = ComponentType<{ size?: number; color?: string }>;
@@ -61,6 +63,7 @@ export default function ChannelSheet({
   artistName,
   channels,
   onSelectExternal,
+  onSelectInApp,
 }: ChannelSheetProps) {
   const t = useT();
   const { discord, openChat } = channels;
@@ -101,6 +104,7 @@ export default function ChannelSheet({
           title="앱 안에서 소통하기"
           description="작가 공지와 팬 댓글 · JOGAKBO 커뮤니티"
           external={false}
+          onPress={onSelectInApp}
         />
       </View>
       <View className="mt-4 flex-row gap-2">

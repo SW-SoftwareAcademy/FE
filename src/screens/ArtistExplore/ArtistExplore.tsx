@@ -14,6 +14,7 @@ import useArtistsQuery from "@/features/artist/hooks/useArtistsQuery";
 import useSuggestedArtistsQuery from "@/features/artist/hooks/useSuggestedArtistsQuery";
 import useUpcomingArtistsQuery from "@/features/artist/hooks/useUpcomingArtistsQuery";
 import { EMPTY_ARTIST_FILTER } from "@/features/artist/types";
+import { requireLogin } from "@/features/auth/store/loginGateStore";
 import ArtistRankRow from "@/features/ranking/components/ArtistRankRow";
 import RankRowSkeleton from "@/features/ranking/components/RankRowSkeleton";
 import useArtistRankingQuery from "@/features/ranking/hooks/useArtistRankingQuery";
@@ -152,7 +153,7 @@ function SearchResult({ keyword }: { keyword: string }) {
         <Button
           label={alertRequested ? "알림 신청했어요" : "들어오면 알림 받기"}
           variant={alertRequested ? "filled" : "outline"}
-          disabled={alertRequested || alert.isPending}
+          disabled={alert.isPending || !alertState}
           icon={
             alertRequested ? (
               <Check size={18} color={colors.card} />
@@ -161,22 +162,31 @@ function SearchResult({ keyword }: { keyword: string }) {
             )
           }
           className="mt-4"
-          onPress={() =>
-            alert.mutate(undefined, {
-              onSuccess: () =>
-                showToast("작가가 들어오면 바로 알려드릴게요", {
-                  label: "알림 설정",
-                  onPress: () => router.push("/mypage"),
-                }),
-            })
-          }
+          onPress={() => {
+            if (!requireLogin("로그인하고 작가를 기다려요")) return;
+            // 신청한 상태에서 누르면 신청을 취소한다
+            alert.mutate(!alertRequested, {
+              onSuccess: (state) =>
+                state.alertRequested
+                  ? showToast("작가가 들어오면 바로 알려드릴게요", {
+                      label: "알림 설정",
+                      onPress: () => router.push("/mypage"),
+                    })
+                  : showToast("알림 신청을 취소했어요"),
+              onError: (error) =>
+                showToast(getApiErrorMessage(error, "알림 신청을 바꾸지 못했어요")),
+            });
+          }}
         />
-        <Text className="mt-3 text-[13px]">
-          <Text className="font-bold text-[13px] text-coral">
-            {t("{{n}}명", { n: alertState?.waitingCount ?? 0 })}
+        {/* 서버 인원을 받기 전에는 숫자를 보여 주지 않는다 */}
+        {alertState && (
+          <Text className="mt-3 text-[13px]">
+            <Text className="font-bold text-[13px] text-coral">
+              {t("{{n}}명", { n: alertState.waitingCount })}
+            </Text>
+            이 이 작가를 기다리는 중
           </Text>
-          이 이 작가를 기다리는 중
-        </Text>
+        )}
       </View>
       <View className="mt-6 h-2 bg-line/60" />
       <Text className="mt-6 px-5 font-bold text-[16px]">이런 작가는 어때요?</Text>
