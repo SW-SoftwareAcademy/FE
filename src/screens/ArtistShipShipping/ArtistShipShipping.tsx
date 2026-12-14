@@ -6,9 +6,13 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { ShipSummary } from "@/features/shipManage/components/ShipParts";
 import useManagedShip, { useShipCountry } from "@/features/shipManage/hooks/useManagedShip";
 import { shipmentStateOf, shipmentTargets } from "@/features/shipManage/lib/shipmentTargets";
+import {
+  isShipmentReady,
+  shipmentErrorMessage,
+  shipmentInputErrors,
+} from "@/features/shipManage/lib/shipmentInput";
 import type { Shipment } from "@/features/shipManage/types";
 import type { ArrivalCountry } from "@/features/shipRegister/types";
-import { getApiErrorMessage } from "@/shared/api/apiError";
 import BackHeader from "@/shared/components/layout/BackHeader";
 import BottomSheet from "@/shared/components/ui/BottomSheet";
 import Button from "@/shared/components/ui/Button";
@@ -25,7 +29,8 @@ const CARRIERS = ["우체국 EMS", "DHL", "FedEx", "UPS", "CJ대한통운 국제
 
 const EMPTY: Shipment = { carrier: "", tracking: "", link: "", shipped: false };
 
-const isFilled = (shipment: Shipment) => Boolean(shipment.carrier && shipment.tracking.trim());
+// 택배사 · 송장 번호가 있고 길이 · 조회 링크 형식이 맞아야 입력 완료
+const isFilled = isShipmentReady;
 
 export default function ArtistShipShipping() {
   const t = useT();
@@ -57,7 +62,7 @@ export default function ArtistShipShipping() {
   const next = pending.find((country) => isFilled(shipmentOf(country.code))) ?? pending[0];
   const confirmCountry = ship.countries.find((country) => country.code === confirmFor);
 
-  // 물류센터 이름과 주소를 함께 복사한다 (네이티브는 공유 시트로 넘긴다)
+  // 물류센터 이름과 주소를 함께 클립보드에 복사한다
   const copyAddress = async (receiver: string, address: string) => {
     const outcome = await copyText(`${receiver}\n${address}`);
     if (outcome === "copied") showToast("주소를 복사했어요");
@@ -88,6 +93,7 @@ export default function ArtistShipShipping() {
         {ship.countries.map((country) => {
           const shipment = shipmentOf(country.code);
           const state = shipmentStateOf(country);
+          const inputErrors = shipment.shipped ? {} : shipmentInputErrors(shipment);
           const label = t(COUNTRY_LABEL[country.code]);
           return (
             <View key={country.code} className="mt-8">
@@ -169,6 +175,7 @@ export default function ArtistShipShipping() {
                       value={shipment.tracking}
                       onChangeText={(tracking) => setDraft(country.code, { tracking })}
                       placeholder="송장 번호"
+                      error={Boolean(inputErrors.tracking)}
                       className="flex-1"
                       accessibilityLabel={t("{{country}} 송장 번호", { country: label })}
                     />
@@ -176,10 +183,16 @@ export default function ArtistShipShipping() {
                   <FormInput
                     value={shipment.link}
                     onChangeText={(link) => setDraft(country.code, { link })}
-                    placeholder="배송 조회 링크 (선택)"
+                    placeholder="배송 조회 링크 (선택 · https://)"
+                    error={Boolean(inputErrors.link)}
                     className="mt-2"
                     accessibilityLabel={t("{{country}} 배송 조회 링크", { country: label })}
                   />
+                  {[inputErrors.tracking, inputErrors.link].filter(Boolean).map((message) => (
+                    <Text key={message} className="mt-1.5 text-[12px] text-terra">
+                      {message}
+                    </Text>
+                  ))}
                 </>
               )}
             </View>
@@ -187,6 +200,9 @@ export default function ArtistShipShipping() {
         })}
         <Text className="mt-6 text-[12px] text-sub">
           입력한 송장은 그 나라 배 탑승자의 뱃표에 배송 조회 링크로 보여요
+        </Text>
+        <Text className="mt-1 text-[12px] text-sub">
+          송장 번호는 택배사에서 받은 번호를 그대로 넣어 주세요 (50자까지)
         </Text>
       </ScrollView>
 
@@ -245,7 +261,7 @@ export default function ArtistShipShipping() {
                   }),
             );
           } catch (error) {
-            showToast(getApiErrorMessage(error, "발송 처리를 하지 못했어요"));
+            showToast(shipmentErrorMessage(error));
           }
           setConfirmFor(null);
         }}

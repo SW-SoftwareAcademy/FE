@@ -21,7 +21,7 @@ import { useOpenSurvey } from "@/features/artistSurvey/hooks/useArtistSurvey";
 import { useReceivedProposal } from "@/features/studio/hooks/useReceivedProposals";
 import type { ReceivedProposal } from "@/features/studio/types";
 import { getApiErrorMessage, toApiError } from "@/shared/api/apiError";
-import BackHeader, { goBack } from "@/shared/components/layout/BackHeader";
+import BackHeader from "@/shared/components/layout/BackHeader";
 import Button from "@/shared/components/ui/Button";
 import Chip from "@/shared/components/ui/Chip";
 import { FormInput, FormSection } from "@/shared/components/ui/FormSection";
@@ -34,6 +34,7 @@ import DatePickerSheet, {
 import PhotoPicker from "@/shared/components/ui/PhotoPicker";
 import Text from "@/shared/components/ui/Text";
 import useCountryName from "@/shared/hooks/useCountryName";
+import useLeaveGuard from "@/shared/hooks/useLeaveGuard";
 import { useToastStore } from "@/shared/stores/toastStore";
 import { colors } from "@/shared/theme/colors";
 import { useT } from "@/shared/i18n";
@@ -62,7 +63,6 @@ function SurveyNewForm({ proposal }: { proposal: ReceivedProposal | undefined })
   }));
   const [draft, setDraft] = useState<SurveyFormDraft>(initial);
   const [dateOpen, setDateOpen] = useState(false);
-  const [leaveOpen, setLeaveOpen] = useState(false);
 
   const update = (patch: Partial<SurveyFormDraft>) => setDraft((prev) => ({ ...prev, ...patch }));
   const updateTier = (index: number, key: "quantity" | "price", value: string) =>
@@ -77,7 +77,8 @@ function SurveyNewForm({ proposal }: { proposal: ReceivedProposal | undefined })
   const valid = isSurveyDraftValid(draft);
   const dirty = isSurveyDraftDirty(draft, initial);
 
-  const onBack = () => (dirty ? setLeaveOpen(true) : goBack());
+  // 화면 뒤로 버튼 · 기기 뒤로 가기 · 스와이프 모두 작성 중이면 확인
+  const { leaveOpen, onBack, cancelLeave, confirmLeave, leave } = useLeaveGuard(dirty);
 
   const submit = async () => {
     // 0원 단가는 제출 전에 막고 안내한다
@@ -89,7 +90,7 @@ function SurveyNewForm({ proposal }: { proposal: ReceivedProposal | undefined })
     try {
       await openSurvey.mutateAsync({ draft, proposalId: proposal?.id });
       showToast("수요조사를 열었어요 · 팔로워에게 알림이 가요");
-      router.dismissTo({ pathname: "/artist/studio", params: { tab: "ships" } });
+      leave(() => router.dismissTo({ pathname: "/artist/studio", params: { tab: "ships" } }));
     } catch (error) {
       // 400 입력 검증 실패는 원시 서버 문구 대신 입력 확인 안내
       showToast(
@@ -269,11 +270,8 @@ function SurveyNewForm({ proposal }: { proposal: ReceivedProposal | undefined })
         cancelLabel="계속 쓰기"
         confirmLabel="나가기"
         destructive
-        onCancel={() => setLeaveOpen(false)}
-        onConfirm={() => {
-          setLeaveOpen(false);
-          goBack();
-        }}
+        onCancel={cancelLeave}
+        onConfirm={confirmLeave}
       />
     </SafeAreaView>
   );

@@ -25,7 +25,11 @@ interface SettlementRow {
   projectId?: number;
   settlementId?: number | null;
   title?: string;
-  status?: "WAITING" | "COMPLETED" | "ON_HOLD" | null;
+  // 정산 상태 (공동제작 상태로 쓰지 않는다)
+  status?: "NOT_SETTLED" | "WAITING" | "COMPLETED" | "ON_HOLD" | null;
+  // 공동제작 상태 (정산 status 와 별개)
+  projectStatus?: string | null;
+  projectDisplayState?: string | null;
   netAmount?: number | null;
   departedAt?: string | null;
   bankPaidAt?: string | null;
@@ -87,10 +91,32 @@ const stateOf = (row: SettlementRow): Pick<SettlementItem, "state" | "stateLabel
   }
   if (row.status === "ON_HOLD") return { state: "waiting", stateLabel: tr("정산 보류") };
   if (row.status === "WAITING") return { state: "waiting", stateLabel: tr("정산 대기 · 발송 후") };
-  return { state: "notYet", stateLabel: tr("출항 후 계산") };
+  return { state: "notYet", stateLabel: tr("정산 생성 전") };
 };
 
-const toSettlementItem = (row: SettlementRow): SettlementItem => {
+// 공동제작 상태 배지 (Notion QA 전달 5절). 정산 status 와 섞지 않는다
+const PROJECT_STATE_LABEL: Record<string, string> = {
+  RECRUITING: "모집 중",
+  PAYMENT: "결제 진행 중",
+  PAYMENT_COMPLETE: "결제 완료",
+  PRODUCTION: "제작 중",
+  PRODUCTION_COMPLETE: "제작 완료",
+  SHIPPED: "발송 완료",
+  FAILED: "실패",
+  TAKEN_DOWN: "내려감",
+};
+
+export const settlementProjectStateLabel = (row: {
+  projectStatus?: string | null;
+  projectDisplayState?: string | null;
+}) => {
+  const label =
+    PROJECT_STATE_LABEL[row.projectDisplayState ?? ""] ??
+    PROJECT_STATE_LABEL[row.projectStatus ?? ""];
+  return label ? tr(label) : "";
+};
+
+export const toSettlementItem = (row: SettlementRow): SettlementItem => {
   const departed = monthDayLabel(row.departedAt);
   return {
     id: String(row.settlementId ?? `project-${row.projectId}`),
@@ -99,7 +125,7 @@ const toSettlementItem = (row: SettlementRow): SettlementItem => {
     image: resolveFileUrl(row.thumbnailUrl) ?? "",
     summary: departed
       ? tr("{{n}}개 · {{date}} 출항", { n: row.paidQuantity ?? 0, date: departed })
-      : tr("모집 중"),
+      : settlementProjectStateLabel(row),
     // 정산 생성 전에는 금액이 없다 (0원으로 보이지 않게)
     amount: row.netAmount ?? undefined,
     ...stateOf(row),

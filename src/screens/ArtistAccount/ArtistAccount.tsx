@@ -3,16 +3,15 @@ import { Bell, ChevronDown, Menu, Plus } from "lucide-react-native";
 import { useState } from "react";
 import { Pressable, ScrollView, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { ARTIST_NOTIFICATIONS } from "@/features/artistAccount/api/artistAccountMock";
 import ModeSwitchSheet from "@/features/artistAccount/components/ModeSwitchSheet";
 import useOwnerProfile from "@/features/artistAccount/hooks/useOwnerProfile";
-import { useArtistAccountStore } from "@/features/artistAccount/store/artistAccountStore";
 import ProfileHeader from "@/features/artistProfile/components/ProfileHeader";
 import ProfileSkeleton from "@/features/artistProfile/components/ProfileSkeleton";
 import ProfileTabs from "@/features/artistProfile/components/ProfileTabs";
 import useArtistBoatsQuery from "@/features/artistProfile/hooks/useArtistBoatsQuery";
 import useArtistPostsQuery from "@/features/artistProfile/hooks/useArtistPostsQuery";
 import useArtistReviewsQuery from "@/features/artistProfile/hooks/useArtistReviewsQuery";
+import useNotifications from "@/features/notification/hooks/useNotifications";
 import type { ProfileTab } from "@/features/artistProfile/types";
 import useMyTickets from "@/features/ticket/hooks/useMyTickets";
 import { FanTabContent } from "@/screens/ArtistProfile/ArtistProfile";
@@ -26,7 +25,7 @@ export default function ArtistAccount() {
   const t = useT();
   // 로그인 회원의 작가 ID 기준 서버 프로필 (예시 데이터 없음)
   const { profile, owner, artistId } = useOwnerProfile();
-  const readIds = useArtistAccountStore((state) => state.readNotificationIds);
+  const notifications = useNotifications();
   const { tickets } = useMyTickets();
   const [tab, setTab] = useState<ProfileTab>("posts");
   const [modeOpen, setModeOpen] = useState(false);
@@ -39,7 +38,7 @@ export default function ArtistAccount() {
     if (query?.hasNextPage && !query.isFetchingNextPage) query.fetchNextPage();
   };
 
-  const hasUnread = ARTIST_NOTIFICATIONS.some((item) => item.unread && !readIds.includes(item.id));
+  const hasUnread = (notifications.data?.unreadCount ?? 0) > 0;
   const paymentWaiting = tickets.filter((ticket) => ticket.status === "paymentDue").length;
 
   return (
