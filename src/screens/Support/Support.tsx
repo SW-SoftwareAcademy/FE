@@ -80,7 +80,7 @@ export default function Support() {
             }}
           />
           <Text className="mt-3 text-[12px] text-sub">
-            답변은 가입한 이메일로 보내드려요 · 평일 10~18시
+            답변이 오면 앱 알림으로 알려드려요 · 평일 10~18시
           </Text>
         </View>
       </ScrollView>

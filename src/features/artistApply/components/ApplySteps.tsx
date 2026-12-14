@@ -2,6 +2,8 @@ import * as DocumentPicker from "expo-document-picker";
 import { Check, Plus, X } from "lucide-react-native";
 import { useState } from "react";
 import { ActivityIndicator, Pressable, TextInput, View } from "react-native";
+import { portfolioUrlError } from "@/features/artistApply/lib/portfolioUrl";
+import { FieldMessage } from "@/features/auth/components/AuthInput";
 import TermsAgreement from "@/features/auth/components/TermsAgreement";
 import type { SignupTerm } from "@/features/auth/hooks/useSignupTerms";
 import type { ArtistApplyForm } from "@/features/artistApply/store/artistApplyStore";
@@ -180,15 +182,24 @@ export const hasPortfolioSource = (value: PortfolioValue) =>
   value.portfolioUrl.trim().length > 0 ||
   value.files.some((file) => !file.error);
 
+// 다음 단계로 넘어가도 되는지 (포트폴리오 사이트 주소는 적었으면 형식이 맞아야 한다)
+export const canLeavePortfolio = (value: PortfolioValue) =>
+  hasPortfolioSource(value) && !portfolioUrlError(value.portfolioUrl);
+
 export function StepPortfolio({
   value,
   onChange,
+  showErrors = false,
 }: {
   value: PortfolioValue;
   onChange: (value: PortfolioValue) => void;
+  // '다음'을 눌렀을 때 입력 칸 아래 오류를 바로 보여 준다
+  showErrors?: boolean;
 }) {
   const t = useT();
   const remaining = FILE_MAX - value.files.length;
+  const [urlTouched, setUrlTouched] = useState(false);
+  const urlError = urlTouched || showErrors ? portfolioUrlError(value.portfolioUrl) : undefined;
 
   const pickFiles = async () => {
     if (remaining <= 0) {
@@ -239,15 +250,17 @@ export function StepPortfolio({
       <TextInput
         value={value.portfolioUrl}
         onChangeText={(portfolioUrl) => onChange({ ...value, portfolioUrl })}
+        onBlur={() => setUrlTouched(true)}
         autoCapitalize="none"
         keyboardType="url"
         placeholder={t("노션·비핸스·개인 사이트 주소")}
         placeholderTextColor={PLACEHOLDER}
         className={`mt-2.5 h-[52px] rounded-xl border bg-card px-4 text-[16px] text-ink ${
-          value.portfolioUrl ? "border-navy" : "border-line"
+          urlError ? "border-terra" : value.portfolioUrl ? "border-navy" : "border-line"
         }`}
         style={[NO_FONT_PADDING, inputStyle]}
       />
+      {urlError && <FieldMessage status="error">{urlError}</FieldMessage>}
       <Text className="mt-6 font-bold text-[14px]">포트폴리오 파일</Text>
       <Text className="mt-1 text-[12px] text-sub">
         {t("JPG·PNG·PDF · 파일당 50MB 이하 · 최대 {{n}}개", { n: FILE_MAX })}

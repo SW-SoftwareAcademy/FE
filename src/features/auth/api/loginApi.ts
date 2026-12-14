@@ -1,4 +1,5 @@
 import { saveSession } from "@/features/auth/lib/session";
+import { parseSuspension, type Suspension } from "@/features/auth/lib/suspension";
 import { toApiError } from "@/shared/api/apiError";
 import { login } from "@/shared/api/generated/auth/auth";
 import type { SessionUser } from "@/shared/stores/sessionStore";
@@ -12,7 +13,8 @@ const ACCOUNT_UNAVAILABLE = "AUTH403_01"; // 정지·탈퇴 계정
 export type LoginResult =
   | { ok: true; user: SessionUser }
   | { ok: false; reason: "locked"; retryAfterSeconds?: number }
-  | { ok: false; reason: "wrong" | "suspended" | "network" | "other"; message?: string };
+  | { ok: false; reason: "suspended"; message?: string; suspension?: Suspension }
+  | { ok: false; reason: "wrong" | "network" | "other"; message?: string };
 
 export const loginWithEmail = async (email: string, password: string): Promise<LoginResult> => {
   try {
@@ -25,7 +27,13 @@ export const loginWithEmail = async (email: string, password: string): Promise<L
       return { ok: false, reason: "locked", retryAfterSeconds: apiError.retryAfterSeconds };
     }
     if (apiError.code === ACCOUNT_UNAVAILABLE || apiError.status === 403) {
-      return { ok: false, reason: "suspended", message: apiError.message };
+      // 정지 정보(accountStatus=SUSPENDED)가 있을 때만 사유·기간을 안내한다 (탈퇴 등은 서버 문구)
+      return {
+        ok: false,
+        reason: "suspended",
+        message: apiError.message,
+        suspension: parseSuspension(apiError.data),
+      };
     }
     if (apiError.code === WRONG_CREDENTIALS || apiError.status === 401) {
       return { ok: false, reason: "wrong" };

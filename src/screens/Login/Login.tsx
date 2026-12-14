@@ -8,9 +8,11 @@ import AuthInput from "@/features/auth/components/AuthInput";
 import CheckingOverlay from "@/features/auth/components/CheckingOverlay";
 import GoogleButton from "@/features/auth/components/GoogleButton";
 import PrimaryAction from "@/features/auth/components/PrimaryAction";
+import SuspendedDialog from "@/features/auth/components/SuspendedDialog";
 import { LOGIN_LOCK_COUNT, LOGIN_LOCK_MINUTES } from "@/features/auth/constants";
 import useFinishSignIn from "@/features/auth/hooks/useFinishSignIn";
 import useGoogleSignIn from "@/features/auth/hooks/useGoogleSignIn";
+import type { Suspension } from "@/features/auth/lib/suspension";
 import { isEmail } from "@/features/auth/lib/validators";
 import ConfirmDialog from "@/shared/components/ui/ConfirmDialog";
 import Text from "@/shared/components/ui/Text";
@@ -36,6 +38,7 @@ export default function Login() {
   const [loading, setLoading] = useState(false);
   const [lockMinutes, setLockMinutes] = useState<number>();
   const [suspended, setSuspended] = useState<string>();
+  const [suspension, setSuspension] = useState<Suspension>();
   const finish = useFinishSignIn();
   const google = useGoogleSignIn();
   const emailError = emailTouched && email.length > 0 && !isEmail(email);
@@ -64,6 +67,11 @@ export default function Login() {
       return;
     }
     if (result.reason === "suspended") {
+      // 정지 계정은 사유·기간·문의 방법을, 그 밖의 이용 불가(탈퇴 등)는 서버 문구를 보여 준다
+      if (result.suspension) {
+        setSuspension(result.suspension);
+        return;
+      }
       setSuspended(result.message || "자세한 내용은 고객센터로 문의해 주세요");
       return;
     }
@@ -150,7 +158,10 @@ export default function Login() {
             <TextLink
               label="회원가입"
               onPress={() =>
-                router.push({ pathname: "/auth/signup", params: { back: params.back } })
+                router.push({
+                  pathname: "/auth/signup",
+                  params: { back: params.back, entry: String(Date.now()) },
+                })
               }
             />
           </View>
@@ -180,6 +191,13 @@ export default function Login() {
         single
         onCancel={() => setSuspended(undefined)}
         onConfirm={() => setSuspended(undefined)}
+      />
+      <SuspendedDialog
+        suspension={suspension ?? google.suspension}
+        onClose={() => {
+          setSuspension(undefined);
+          google.clearSuspension();
+        }}
       />
     </SafeAreaView>
   );

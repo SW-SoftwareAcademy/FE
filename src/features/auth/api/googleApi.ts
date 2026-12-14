@@ -6,6 +6,7 @@ import {
 } from "@react-native-google-signin/google-signin";
 import { Platform } from "react-native";
 import { saveSession } from "@/features/auth/lib/session";
+import { parseSuspension, type Suspension } from "@/features/auth/lib/suspension";
 import { toApiError } from "@/shared/api/apiError";
 import { cancelGoogleSignup, googleLogin } from "@/shared/api/generated/auth/auth";
 import { env } from "@/shared/lib/env";
@@ -39,9 +40,17 @@ export const getGoogleCredential = async (): Promise<string | undefined> => {
     }
     const response = await GoogleSignin.signIn();
     if (!isSuccessResponse(response)) return undefined; // 사용자가 닫음
-    return response.data.idToken ?? undefined;
+    // 계정은 골랐는데 ID 토큰이 비어 있으면 취소가 아니라 설정 오류다
+    if (!response.data.idToken?.trim()) throw new Error("Google ID 토큰이 없어요");
+    return response.data.idToken;
   } catch (error) {
-    if (isErrorWithCode(error) && error.code === statusCodes.IN_PROGRESS) return undefined;
+    // 계정 선택 취소가 에러로 오는 기기도 있어 같은 취소로 본다
+    if (
+      isErrorWithCode(error) &&
+      (error.code === statusCodes.IN_PROGRESS || error.code === statusCodes.SIGN_IN_CANCELLED)
+    ) {
+      return undefined;
+    }
     throw error;
   }
 };
@@ -50,6 +59,7 @@ export type GoogleResult =
   | { ok: true; user: SessionUser }
   | { ok: false; reason: "signup"; signupToken: string; email: string }
   | { ok: false; reason: "emailAccount" }
+  | { ok: false; reason: "suspended"; suspension: Suspension }
   | { ok: false; reason: "cancelled" }
   | { ok: false; reason: "failed"; message?: string };
 
@@ -61,7 +71,8 @@ export const signInWithGoogle = async (): Promise<GoogleResult> => {
     // Play 서비스 없음 · 설정 오류 · 네트워크 → G05 공통 문구
     return { ok: false, reason: "failed" };
   }
-  if (!credential) return { ok: false, reason: "cancelled" };
+  // 빈 credential 로는 로그인 API 를 부르지 않는다 (QA #10)
+  if (!credential?.trim()) return { ok: false, reason: "cancelled" };
 
   try {
     const result = await googleLogin({ credential });
@@ -80,6 +91,9 @@ export const signInWithGoogle = async (): Promise<GoogleResult> => {
   } catch (error) {
     const apiError = toApiError(error);
     if (apiError.code === EMAIL_ACCOUNT_EXISTS) return { ok: false, reason: "emailAccount" };
+    const suspension =
+      apiError.code === ACCOUNT_UNAVAILABLE ? parseSuspension(apiError.data) : undefined;
+    if (suspension) return { ok: false, reason: "suspended", suspension };
     // ID 토큰 검증 실패(AUTH401_01·02)·설정 오류·네트워크는 G05 공통 문구, 정지 계정만 서버 문구
     return {
       ok: false,

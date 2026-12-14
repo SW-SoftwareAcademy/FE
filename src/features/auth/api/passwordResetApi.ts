@@ -8,8 +8,9 @@ import {
 import { useSessionStore } from "@/shared/stores/sessionStore";
 
 // 비밀번호 재설정 에러 코드 (Notion 명세)
-const NOT_FOUND = "AUTH404_01"; // 가입되지 않은 이메일 (P02)
-const GOOGLE_ACCOUNT = "AUTH409_06"; // Google로만 가입한 계정 (P03)
+// 서버는 가입 여부·가입 방식과 관계없이 같은 성공 응답을 준다(QA #181). 예전 서버의
+// 미가입(AUTH404_01)·Google 전용(AUTH409_06) 응답도 접수 성공으로 다뤄 가입 여부를 드러내지 않는다
+const HIDDEN_ACCOUNT_CODES = ["AUTH404_01", "AUTH409_06"];
 const RESEND_LIMITED = "AUTH429_03"; // 60초에 한 번 (Retry-After)
 const LINK_INVALID = "AUTH400_05"; // 이미 쓴 링크·다시 보내기로 무효가 된 링크·모르는 토큰
 const LINK_EXPIRED = "AUTH400_06"; // 30분 경과
@@ -17,7 +18,7 @@ const SAME_PASSWORD = "AUTH400_09"; // 지금 비밀번호와 같음 (토큰은 
 
 export type ResetMailResult =
   | { ok: true; resendAfterSeconds?: number }
-  | { ok: false; reason: "network" | "notFound" | "google" }
+  | { ok: false; reason: "network" }
   | { ok: false; reason: "limited"; retryAfterSeconds?: number }
   | { ok: false; reason: "rejected"; message: string };
 
@@ -28,8 +29,7 @@ export const sendResetMail = async (email: string): Promise<ResetMailResult> => 
   } catch (error) {
     const apiError = toApiError(error);
     if (apiError.isNetworkError || apiError.status >= 500) return { ok: false, reason: "network" };
-    if (apiError.code === NOT_FOUND) return { ok: false, reason: "notFound" };
-    if (apiError.code === GOOGLE_ACCOUNT) return { ok: false, reason: "google" };
+    if (HIDDEN_ACCOUNT_CODES.includes(apiError.code)) return { ok: true };
     if (apiError.code === RESEND_LIMITED || apiError.status === 429) {
       return { ok: false, reason: "limited", retryAfterSeconds: apiError.retryAfterSeconds };
     }
