@@ -15,11 +15,12 @@ import {
   type SurveyFormDraft,
   tierErrors,
   withComma,
+  ZERO_PRICE_ERROR,
 } from "@/features/artistSurvey/lib/surveyForm";
 import { useOpenSurvey } from "@/features/artistSurvey/hooks/useArtistSurvey";
 import { useReceivedProposal } from "@/features/studio/hooks/useReceivedProposals";
 import type { ReceivedProposal } from "@/features/studio/types";
-import { getApiErrorMessage } from "@/shared/api/apiError";
+import { getApiErrorMessage, toApiError } from "@/shared/api/apiError";
 import BackHeader, { goBack } from "@/shared/components/layout/BackHeader";
 import Button from "@/shared/components/ui/Button";
 import Chip from "@/shared/components/ui/Chip";
@@ -79,13 +80,23 @@ function SurveyNewForm({ proposal }: { proposal: ReceivedProposal | undefined })
   const onBack = () => (dirty ? setLeaveOpen(true) : goBack());
 
   const submit = async () => {
+    // 0원 단가는 제출 전에 막고 안내한다
+    if (draft.tiers.some((tier) => tier.price !== "" && Number(tier.price) <= 0)) {
+      showToast(ZERO_PRICE_ERROR);
+      return;
+    }
     if (!valid || !draft.goodsType || !draft.deadline || openSurvey.isPending) return;
     try {
       await openSurvey.mutateAsync({ draft, proposalId: proposal?.id });
       showToast("수요조사를 열었어요 · 팔로워에게 알림이 가요");
       router.dismissTo({ pathname: "/artist/studio", params: { tab: "ships" } });
     } catch (error) {
-      showToast(getApiErrorMessage(error, "수요조사를 열지 못했어요"));
+      // 400 입력 검증 실패는 원시 서버 문구 대신 입력 확인 안내
+      showToast(
+        toApiError(error).status === 400
+          ? "입력한 단가·수량·금액을 다시 확인해 주세요"
+          : getApiErrorMessage(error, "수요조사를 열지 못했어요"),
+      );
     }
   };
 

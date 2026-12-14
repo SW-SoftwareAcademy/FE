@@ -12,10 +12,13 @@ import BottomSheet from "@/shared/components/ui/BottomSheet";
 import Button from "@/shared/components/ui/Button";
 import Chip from "@/shared/components/ui/Chip";
 import Text from "@/shared/components/ui/Text";
+import { tr } from "@/shared/i18n";
 
 interface StudioFilterSheetProps {
   visible: boolean;
   value: StudioFilter;
+  // 결정 필요 전체 수 (서버 counts 에 없으면 undefined)
+  decisionCount?: number;
   onClose: () => void;
   onApply: (filter: StudioFilter) => void;
 }
@@ -27,6 +30,7 @@ const toggle = <T,>(list: T[], item: T) =>
 export default function StudioFilterSheet({
   visible,
   value,
+  decisionCount,
   onClose,
   onApply,
 }: StudioFilterSheetProps) {
@@ -53,6 +57,15 @@ export default function StudioFilterSheet({
               }
             />
           ))}
+          <Chip
+            label={
+              decisionCount === undefined ? "결정 필요" : `${tr("결정 필요")} ${decisionCount}`
+            }
+            selected={draft.decisionRequired === true}
+            onPress={() =>
+              setDraft((prev) => ({ ...prev, decisionRequired: !prev.decisionRequired }))
+            }
+          />
         </View>
       </View>
       <View className="mt-6">

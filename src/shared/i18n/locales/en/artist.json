@@ -615,5 +615,19 @@
   "예상 발송일을 바꾸지 못했어요": "Couldn't change the expected ship date",
   "예상 발송일보다 늦게 연장할 수 없어요 · 발송일을 먼저 바꿔 주세요": "You can't extend past the expected ship date · Change the ship date first",
   "실패 이유 보기": "See why it failed",
-  "모인 금액": "Raised"
+  "모인 금액": "Raised",
+  "결제 알림을 보냈어요": "Sent a payment reminder",
+  "지금 결제 알림을 받을 탑승자가 없어요": "No passengers can receive a payment reminder right now",
+  "발송 대상 없음": "Nothing to ship",
+  "보낼 탑승자가 없어 송장을 넣지 않아도 돼요": "No passengers to ship to, so no tracking number is needed",
+  "단가는 0원보다 커야 해요": "Unit price must be more than ₩0",
+  "입력한 단가·수량·금액을 다시 확인해 주세요": "Please check the unit price, quantity and amount again",
+  "결정 필요": "Decision needed",
+  "지금 마감하기": "Close now",
+  "마감하는 중…": "Closing…",
+  "수요조사를 지금 마감할까요?": "Close the survey now?",
+  "응답 {{people}}명 · {{n}}개는 그대로 남아요\n마감하면 새 응답을 받을 수 없어요": "Responses from {{people}} people · {{n}} items will be kept\nNo new responses can be received after closing",
+  "마감하기": "Close",
+  "수요조사를 마감했어요 · 공동제작으로 열거나 진행하지 않기를 고를 수 있어요": "The survey is closed · You can open it as a co-production or choose not to proceed",
+  "마감하지 못했어요 · 다시 시도해 주세요": "Couldn't close it · Please try again"
 }

@@ -75,6 +75,8 @@ export const toManagedShip = (detail: StudioProjectDetail): ManagedShip => {
         quantity: country.quantity ?? 0,
         shipPeople: country.shipmentParticipantCount ?? country.participantCount ?? 0,
         shipQuantity: country.shipmentQuantity ?? country.quantity ?? 0,
+        pendingShipmentCount: country.pendingShipmentCount ?? undefined,
+        shipped: country.shipmentStatus === "SHIPPED",
         shipment: country.trackingNumber
           ? {
               carrier: country.carrier ?? "",

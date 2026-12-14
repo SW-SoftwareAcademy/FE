@@ -60,23 +60,6 @@ function PostsTab({ posts, artistId }: { posts: ArtistPost[]; artistId: string }
   );
 }
 
-// 작가 모드 내 작가 페이지(목 프로필)가 쓰는 탭 내용. 팬 화면은 아래 탭마다 서버에서 불러온다
-export function TabContent({ tab, profile }: { tab: ProfileTab; profile: ArtistProfileResponse }) {
-  if (tab === "posts") return <PostsTab posts={profile.posts} artistId={profile.artist.id} />;
-  if (tab === "ships") return <ShipsTab ships={profile.ships} surveys={profile.surveys} />;
-  if (tab === "reviews") {
-    return (
-      <ReviewsTab
-        reviewSummary={profile.reviewSummary}
-        reviews={profile.reviews}
-        artistName={profile.artist.name}
-      />
-    );
-  }
-
-  return <AboutTab about={profile.about} />;
-}
-
 function TabSkeleton() {
   return (
     <View className="px-5 pt-4">
@@ -115,7 +98,16 @@ interface FanTabsProps {
   reviews: ReturnType<typeof useArtistReviewsQuery>;
 }
 
-function FanTabContent({ tab, artistId, artistName, about, posts, boats, reviews }: FanTabsProps) {
+// 팬 화면과 작가 모드 내 계정이 함께 쓰는 탭 내용 (탭마다 서버에서 불러온다)
+export function FanTabContent({
+  tab,
+  artistId,
+  artistName,
+  about,
+  posts,
+  boats,
+  reviews,
+}: FanTabsProps) {
   const helpful = useReviewHelpfulMutation(artistId);
 
   if (tab === "about") return <AboutTab about={about} />;

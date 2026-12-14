@@ -20,7 +20,16 @@ export default function StudioShipRow({ ship, onPressDetail }: StudioShipRowProp
     <View className="flex-row items-center py-4">
       <Image source={ship.image} style={{ width: 72, height: 72, borderRadius: 10 }} />
       <View className="ml-4 flex-1">
-        <StudioStatusPill label={label} bg={tone.bg} color={tone.text} />
+        <View className="flex-row gap-1">
+          <StudioStatusPill label={label} bg={tone.bg} color={tone.text} />
+          {ship.decisionRequired && (
+            <StudioStatusPill
+              label="결정 필요"
+              bg={STUDIO_STATUS_TONE.failed.bg}
+              color={STUDIO_STATUS_TONE.failed.text}
+            />
+          )}
+        </View>
         <Text className="mt-1 font-bold text-[15px]" numberOfLines={1}>
           {ship.title}
         </Text>

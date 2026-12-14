@@ -1,7 +1,7 @@
 import { Image } from "expo-image";
 import { router, useLocalSearchParams } from "expo-router";
 import { ChevronRight } from "lucide-react-native";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { Pressable, ScrollView, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import {
@@ -15,9 +15,10 @@ import {
 } from "@/features/artistSurvey/lib/surveyResult";
 import useArtistSurvey, {
   useCancelArtistSurvey,
+  useCloseArtistSurveyEarly,
 } from "@/features/artistSurvey/hooks/useArtistSurvey";
 import SurveyTierBar from "@/features/survey/components/SurveyTierBar";
-import { getApiErrorMessage } from "@/shared/api/apiError";
+import { getApiErrorMessage, toApiError } from "@/shared/api/apiError";
 import BackHeader, { goBack } from "@/shared/components/layout/BackHeader";
 import Button from "@/shared/components/ui/Button";
 import ConfirmDialog from "@/shared/components/ui/ConfirmDialog";
@@ -52,11 +53,15 @@ function Stat({
 export default function ArtistSurveyDetail() {
   const t = useT();
   const { surveyId } = useLocalSearchParams<{ surveyId: string }>();
-  const { data: survey, isPending, error } = useArtistSurvey(surveyId);
+  const { data: survey, isPending, error, refetch } = useArtistSurvey(surveyId);
   const countryNameOf = useCountryName();
   const cancelMutation = useCancelArtistSurvey();
+  const closeEarlyMutation = useCloseArtistSurveyEarly();
   const showToast = useToastStore((state) => state.show);
   const [cancelOpen, setCancelOpen] = useState(false);
+  const [closeEarlyOpen, setCloseEarlyOpen] = useState(false);
+  // 요청 중 연속 탭 막기
+  const working = useRef(false);
 
   if (isPending) {
     return (
@@ -198,6 +203,17 @@ export default function ArtistSurveyDetail() {
         )}
       </ScrollView>
 
+      {status === "open" && survey.allowedActions.includes("CLOSE_EARLY") && (
+        <View className="px-5 pb-3 pt-2">
+          <Button
+            label={closeEarlyMutation.isPending ? "마감하는 중…" : "지금 마감하기"}
+            variant="outline"
+            disabled={closeEarlyMutation.isPending}
+            onPress={() => setCloseEarlyOpen(true)}
+          />
+        </View>
+      )}
+
       {status === "closed" && survey.allowedActions.length > 0 && (
         <View className="flex-row gap-2.5 px-5 pb-3 pt-2">
           {survey.allowedActions.includes("CANCEL") && (
@@ -226,7 +242,8 @@ export default function ArtistSurveyDetail() {
         confirmLabel={cancelMutation.isPending ? "처리 중…" : "진행 안 함"}
         onCancel={() => setCancelOpen(false)}
         onConfirm={async () => {
-          if (cancelMutation.isPending) return;
+          if (cancelMutation.isPending || working.current) return;
+          working.current = true;
           try {
             const result = await cancelMutation.mutateAsync({
               surveyId: Number(survey.id),
@@ -241,7 +258,49 @@ export default function ArtistSurveyDetail() {
             goBack();
           } catch (cancelError) {
             setCancelOpen(false);
-            showToast(getApiErrorMessage(cancelError, "처리하지 못했어요 · 다시 시도해 주세요"));
+            // 그사이 상태가 바뀌었으면(409) 최신 상세를 다시 읽는다
+            if (toApiError(cancelError).status === 409) {
+              void refetch();
+              showToast("그사이 상태가 바뀌었어요 · 최신 내용을 확인하고 다시 눌러 주세요");
+            } else {
+              showToast(getApiErrorMessage(cancelError, "처리하지 못했어요 · 다시 시도해 주세요"));
+            }
+          } finally {
+            working.current = false;
+          }
+        }}
+      />
+
+      <ConfirmDialog
+        visible={closeEarlyOpen}
+        title="수요조사를 지금 마감할까요?"
+        description={t(
+          "응답 {{people}}명 · {{n}}개는 그대로 남아요\n마감하면 새 응답을 받을 수 없어요",
+          { people: total.people, n: total.quantity },
+        )}
+        confirmLabel={closeEarlyMutation.isPending ? "처리 중…" : "마감하기"}
+        onCancel={() => setCloseEarlyOpen(false)}
+        onConfirm={async () => {
+          if (closeEarlyMutation.isPending || working.current) return;
+          working.current = true;
+          try {
+            await closeEarlyMutation.mutateAsync({
+              surveyId: Number(survey.id),
+              data: { expectedVersion: survey.version },
+            });
+            setCloseEarlyOpen(false);
+            showToast("수요조사를 마감했어요 · 공동제작으로 열거나 진행하지 않기를 고를 수 있어요");
+            await refetch();
+          } catch (closeError) {
+            setCloseEarlyOpen(false);
+            if (toApiError(closeError).status === 409) {
+              void refetch();
+              showToast("그사이 상태가 바뀌었어요 · 최신 내용을 확인하고 다시 눌러 주세요");
+            } else {
+              showToast(getApiErrorMessage(closeError, "마감하지 못했어요 · 다시 시도해 주세요"));
+            }
+          } finally {
+            working.current = false;
           }
         }}
       />

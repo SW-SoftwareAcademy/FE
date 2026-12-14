@@ -92,7 +92,7 @@ export default function ArtistStudio() {
   const showToast = useToastStore((state) => state.show);
   const keyword = useDeferredValue(query);
   const shipQuery = useStudioShipsQuery(keyword, filter, sort);
-  const { ships: visibleShips, totalCount, isPending } = shipQuery;
+  const { ships: visibleShips, totalCount, isPending, decisionCount } = shipQuery;
   const proposalQuery = useReceivedProposalsInfinite(boxStatus);
   const { proposals: boxProposals, counts: boxCounts } = proposalQuery;
   const hasProposals = boxCounts.new + boxCounts.accepted + boxCounts.rejected > 0;
@@ -111,6 +111,15 @@ export default function ArtistStudio() {
       remove: () =>
         setFilter((prev) => ({ ...prev, statuses: prev.statuses.filter((s) => s !== status) })),
     })),
+    ...(filter.decisionRequired
+      ? [
+          {
+            key: "decision-required",
+            label: "결정 필요",
+            remove: () => setFilter((prev) => ({ ...prev, decisionRequired: false })),
+          },
+        ]
+      : []),
     ...filter.goodsTypes.map((type) => ({
       key: `goods-${type}`,
       label: GOODS_TYPE_LABEL[type],
@@ -336,6 +345,7 @@ export default function ArtistStudio() {
         key={filterOpen ? "open" : "closed"}
         visible={filterOpen}
         value={filter}
+        decisionCount={decisionCount}
         onClose={() => setFilterOpen(false)}
         onApply={setFilter}
       />

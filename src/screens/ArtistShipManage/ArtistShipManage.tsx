@@ -1,9 +1,16 @@
 import { router, useLocalSearchParams } from "expo-router";
 import { ChevronRight } from "lucide-react-native";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { Pressable, ScrollView, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
+import useArtistHomeQuery from "@/features/artistHome/hooks/useArtistHomeQuery";
 import usePaymentReminder from "@/features/artistHome/hooks/usePaymentReminder";
+import {
+  canSendReminder,
+  cooldownUntilFromError,
+  reminderNextAt,
+  reminderResultMessage,
+} from "@/features/artistHome/lib/reminderResult";
 import { hoursUntil, remainingLabel } from "@/features/artistMode/lib/serverMap";
 import { daysLeft } from "@/features/artistSurvey/lib/surveyResult";
 import SamplePhotoSheet from "@/features/shipManage/components/SamplePhotoSheet";
@@ -187,6 +194,11 @@ export default function ArtistShipManage() {
   const statusChange = useChangeShipStatus(shipId);
   const shipDate = useChangeShipDate(shipId);
   const sample = useCompleteSample(shipId);
+  // 결제 대기 수량·다시 알리기 가능 여부(canRemind)는 작가 홈 할 일 응답에 있다
+  const { data: home } = useArtistHomeQuery();
+  const remindTodo = home?.payingShip?.id === shipId ? home.payingShip : undefined;
+  const sending = useRef(false);
+  const [localNextAt, setLocalNextAt] = useState<string>();
   const [dialog, setDialog] = useState<Dialog>(null);
   const [dateTarget, setDateTarget] = useState<DateTarget>(null);
   const [sampleOpen, setSampleOpen] = useState(false);
@@ -224,12 +236,21 @@ export default function ArtistShipManage() {
   const amount = ship.fundedAmount || ship.totalQuantity * price;
   const percent = ship.targetAmount > 0 ? Math.round((amount / ship.targetAmount) * 100) : 0;
   const paidAmount = ship.paidQuantity * ship.price;
-  const waitingQuantity = Math.max(0, ship.totalQuantity - ship.paidQuantity);
+  const waitingQuantity =
+    remindTodo?.pendingQuantity ?? Math.max(0, ship.totalQuantity - ship.paidQuantity);
   const maxLabel =
     ship.maxPerPerson > 0 ? t("1인 최대 {{n}}개", { n: ship.maxPerPerson }) : t("1인 제한 없음");
   const isProduction = ["paid", "making", "made", "shipped"].includes(ship.status);
-  const nextReminder = reminder.data?.nextReminderAvailableAt ?? ship.nextReminderAvailableAt;
+  const nextReminder = localNextAt ?? reminderNextAt(reminder.data) ?? ship.nextReminderAvailableAt;
   const cooldown = hoursUntil(nextReminder) > 0 ? remainingLabel(nextReminder) : null;
+  const remindable =
+    !ship.paymentExpired &&
+    canSendReminder({
+      pendingPeople: ship.pendingPeople,
+      canRemind: remindTodo?.canRemind,
+      paymentDeadline: remindTodo?.paymentDeadline,
+      nextReminderAvailableAt: nextReminder,
+    });
   const busy = statusChange.isPending || shipDate.isPending;
 
   const summarySub = isProduction
@@ -289,14 +310,19 @@ export default function ArtistShipManage() {
   };
 
   const onRemind = async () => {
-    if (reminder.isPending) return;
+    if (!remindable || reminder.isPending || sending.current) return;
+    sending.current = true;
     try {
       const result = await reminder.mutateAsync(ship.id);
-      showToast(
-        t("{{n}}명에게 결제 알림을 보냈어요", { n: result.notifiedCount ?? ship.pendingPeople }),
-      );
+      setLocalNextAt(reminderNextAt(result));
+      showToast(reminderResultMessage(result));
     } catch (remindError) {
+      // 12시간 제한(429)이면 남은 시간 동안 버튼을 막는다
+      const until = cooldownUntilFromError(remindError);
+      if (until) setLocalNextAt(until);
       showToast(getApiErrorMessage(remindError, "알림을 보내지 못했어요"));
+    } finally {
+      sending.current = false;
     }
   };
 
@@ -502,7 +528,7 @@ export default function ArtistShipManage() {
           ) : (
             <Button
               label={t("결제 대기 {{n}}명에게 다시 알리기", { n: ship.pendingPeople })}
-              disabled={ship.pendingPeople === 0 || reminder.isPending}
+              disabled={!remindable || reminder.isPending}
               onPress={onRemind}
             />
           )}

@@ -1,7 +1,13 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { Pressable, View } from "react-native";
 import ScrollFrame from "@/assets/icons/artist/home/scroll-frame.svg";
 import usePaymentReminder from "@/features/artistHome/hooks/usePaymentReminder";
+import {
+  canSendReminder,
+  cooldownUntilFromError,
+  reminderNextAt,
+  reminderResultMessage,
+} from "@/features/artistHome/lib/reminderResult";
 import type { PayingShipTodo } from "@/features/artistHome/types";
 import { hoursUntil, remainingLabel } from "@/features/artistMode/lib/serverMap";
 import { getApiErrorMessage } from "@/shared/api/apiError";
@@ -26,6 +32,9 @@ export default function PayingShipScroll({ ship, onPress }: PayingShipScrollProp
   const height = (width * FRAME_HEIGHT) / FRAME_WIDTH;
   const showToast = useToastStore((state) => state.show);
   const reminder = usePaymentReminder();
+  // 요청 중 연속 클릭 막기 (isPending 이 반영되기 전 두 번째 탭까지)
+  const sending = useRef(false);
+  const [localNextAt, setLocalNextAt] = useState<string>();
   // 전체·결제 인원은 관리 상세에서 받는다 (홈 할 일 응답에는 결제 대기 수만 있다)
   const { data: counts } = useGetMyProject(Number(ship.id), undefined, {
     query: {
@@ -41,21 +50,33 @@ export default function PayingShipScroll({ ship, onPress }: PayingShipScrollProp
   const totalPeople = counts?.total ?? waitingPeople;
   const paidPeople = counts?.paid ?? 0;
   const progress = totalPeople > 0 ? paidPeople / totalPeople : 0;
-  const cooldown = ship.canRemind ? 0 : hoursUntil(ship.nextReminderAvailableAt);
-  const blocked = !ship.canRemind || reminder.isPending;
+  const nextAt = localNextAt ?? ship.nextReminderAvailableAt;
+  const cooldown = hoursUntil(nextAt);
+  const remindable = canSendReminder({
+    pendingPeople: waitingPeople,
+    canRemind: ship.canRemind,
+    paymentDeadline: ship.paymentDeadline,
+    nextReminderAvailableAt: nextAt,
+  });
+  const blocked = !remindable || reminder.isPending;
   const left = remainingLabel(ship.paymentDeadline);
   const deadlineText =
     left === t("마감됨") ? t("결제 마감") : left ? t("{{left}} 남음", { left }) : "";
 
   const onRemind = async () => {
-    if (blocked) return;
+    if (blocked || sending.current) return;
+    sending.current = true;
     try {
       const result = await reminder.mutateAsync(ship.id);
-      showToast(
-        t("결제 대기 {{n}}명에게 알림을 보냈어요", { n: result.notifiedCount ?? waitingPeople }),
-      );
+      setLocalNextAt(reminderNextAt(result));
+      showToast(reminderResultMessage(result));
     } catch (error) {
+      // 12시간 제한(429)이면 남은 시간 동안 버튼을 막는다
+      const until = cooldownUntilFromError(error);
+      if (until) setLocalNextAt(until);
       showToast(getApiErrorMessage(error, "알림을 보내지 못했어요"));
+    } finally {
+      sending.current = false;
     }
   };
 
@@ -109,7 +130,7 @@ export default function PayingShipScroll({ ship, onPress }: PayingShipScrollProp
             <Text className="font-bold text-[12px] text-white">
               {cooldown > 0
                 ? t("알림 보냈어요 · {{n}}시간 뒤 다시 보낼 수 있어요", { n: cooldown })
-                : !ship.canRemind
+                : !remindable
                   ? "지금은 다시 알릴 수 없어요"
                   : t("결제 대기 {{n}}명에게 다시 알리기", { n: waitingPeople })}
             </Text>

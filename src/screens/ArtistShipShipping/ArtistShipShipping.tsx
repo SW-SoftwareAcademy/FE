@@ -5,6 +5,7 @@ import { Pressable, ScrollView, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { ShipSummary } from "@/features/shipManage/components/ShipParts";
 import useManagedShip, { useShipCountry } from "@/features/shipManage/hooks/useManagedShip";
+import { shipmentStateOf, shipmentTargets } from "@/features/shipManage/lib/shipmentTargets";
 import type { Shipment } from "@/features/shipManage/types";
 import type { ArrivalCountry } from "@/features/shipRegister/types";
 import { getApiErrorMessage } from "@/shared/api/apiError";
@@ -51,7 +52,8 @@ export default function ArtistShipShipping() {
   const setDraft = (code: ArrivalCountry, patch: Partial<Shipment>) =>
     setDrafts((prev) => ({ ...prev, [code]: { ...shipmentOf(code), ...patch } }));
 
-  const pending = ship.countries.filter((country) => !shipmentOf(country.code).shipped);
+  // 송장 입력 대상은 이번에 보낼 탑승자가 있는 나라만 (0명 나라는 건너뛰고, 보낸 나라는 읽기만)
+  const pending = shipmentTargets(ship.countries);
   const next = pending.find((country) => isFilled(shipmentOf(country.code))) ?? pending[0];
   const confirmCountry = ship.countries.find((country) => country.code === confirmFor);
 
@@ -85,6 +87,7 @@ export default function ArtistShipShipping() {
         />
         {ship.countries.map((country) => {
           const shipment = shipmentOf(country.code);
+          const state = shipmentStateOf(country);
           const label = t(COUNTRY_LABEL[country.code]);
           return (
             <View key={country.code} className="mt-8">
@@ -97,9 +100,15 @@ export default function ArtistShipShipping() {
                   })}
                 </Text>
                 <Text
-                  className={`text-[13px] ${shipment.shipped || isFilled(shipment) ? "font-medium text-navy" : "text-sub"}`}
+                  className={`text-[13px] ${state === "shipped" || (state === "target" && isFilled(shipment)) ? "font-medium text-navy" : "text-sub"}`}
                 >
-                  {shipment.shipped ? "발송 완료" : isFilled(shipment) ? "입력 완료" : "입력 전"}
+                  {state === "shipped"
+                    ? "발송 완료"
+                    : state === "skip"
+                      ? "발송 대상 없음"
+                      : isFilled(shipment)
+                        ? "입력 완료"
+                        : "입력 전"}
                 </Text>
               </View>
               <Text className="mt-1 text-[12px] text-sub">
@@ -122,17 +131,23 @@ export default function ArtistShipShipping() {
                   </Pressable>
                 </View>
               ) : null}
-              {shipment.shipped ? (
-                <View className="mt-3 rounded-xl bg-tint px-4 py-3">
-                  <Text className="text-[14px]">
-                    {shipment.carrier} · {shipment.tracking}
-                  </Text>
-                  {shipment.link ? (
-                    <Text className="mt-0.5 text-[12px] text-sub" numberOfLines={1}>
-                      {shipment.link}
+              {state === "skip" ? (
+                <Text className="mt-3 text-[13px] text-sub">
+                  보낼 탑승자가 없어 송장을 넣지 않아도 돼요
+                </Text>
+              ) : state === "shipped" ? (
+                shipment.tracking ? (
+                  <View className="mt-3 rounded-xl bg-tint px-4 py-3">
+                    <Text className="text-[14px]">
+                      {shipment.carrier} · {shipment.tracking}
                     </Text>
-                  ) : null}
-                </View>
+                    {shipment.link ? (
+                      <Text className="mt-0.5 text-[12px] text-sub" numberOfLines={1}>
+                        {shipment.link}
+                      </Text>
+                    ) : null}
+                  </View>
+                ) : null
               ) : (
                 <>
                   <View className="mt-3 flex-row gap-2">
