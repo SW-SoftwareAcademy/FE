@@ -80,7 +80,7 @@ export default function FollowAlertSheet({
             <Toggle
               value={enabled[option.key]}
               onChange={(value) => change(option.key, value)}
-              accessibilityLabel={option.title}
+              accessibilityLabel={t(option.title)}
             />
           </View>
         ))}

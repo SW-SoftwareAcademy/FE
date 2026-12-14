@@ -3,6 +3,7 @@ import { KeyboardAvoidingView, Modal, Pressable, StyleSheet, View } from "react-
 import Animated, { FadeIn, SlideInDown } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { colors } from "@/shared/theme/colors";
+import { useT } from "@/shared/i18n";
 
 interface BottomSheetProps {
   visible: boolean;
@@ -11,6 +12,7 @@ interface BottomSheetProps {
 }
 
 export default function BottomSheet({ visible, onClose, children }: BottomSheetProps) {
+  const t = useT();
   const insets = useSafeAreaInsets();
 
   return (
@@ -20,7 +22,7 @@ export default function BottomSheet({ visible, onClose, children }: BottomSheetP
           (창이 줄어드는 기기면 겹친 높이가 0이라 두 번 올라가지 않는다) */}
       <KeyboardAvoidingView style={styles.container} behavior="padding">
         <Animated.View entering={FadeIn.duration(150)} style={StyleSheet.absoluteFill}>
-          <Pressable style={styles.backdrop} onPress={onClose} accessibilityLabel="닫기" />
+          <Pressable style={styles.backdrop} onPress={onClose} accessibilityLabel={t("닫기")} />
         </Animated.View>
         <Animated.View entering={SlideInDown.duration(250)}>
           <View style={[styles.sheet, { paddingBottom: Math.max(insets.bottom, 20) }]}>

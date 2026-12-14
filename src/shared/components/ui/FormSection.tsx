@@ -84,7 +84,7 @@ export function FormInput({
         placeholderTextColor={colors.sub}
         keyboardType={numeric ? "number-pad" : "default"}
         multiline={multiline}
-        accessibilityLabel={accessibilityLabel}
+        accessibilityLabel={accessibilityLabel && t(accessibilityLabel)}
         className={`flex-1 text-ink ${multiline ? "text-[14px] leading-[21px]" : "text-[15px]"}`}
         style={[
           NO_FONT_PADDING,

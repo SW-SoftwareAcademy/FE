@@ -23,7 +23,7 @@ import type {
   ArtistSurveyBoat,
   PostView,
 } from "@/shared/api/generated/model";
-import { COUNTRY_LABEL, type CountryCode } from "@/shared/constants/country";
+import { countryName } from "@/shared/lib/countryName";
 import {
   daysUntil,
   formatDotDate,
@@ -122,9 +122,7 @@ const deadlineLabel = (deadline?: string) => {
 
 const countryLabel = (codes: string[]) =>
   codes
-    .map((code) =>
-      COUNTRY_LABEL[code as CountryCode] ? tr(COUNTRY_LABEL[code as CountryCode]) : code,
-    )
+    .map((code) => countryName(code))
     .join("·");
 
 const toArtistShip = (boat: ArtistProjectBoat): ArtistShip | undefined => {

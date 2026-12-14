@@ -17,7 +17,7 @@ import type { GoodsProposalDeclineRequestDeclineReason } from "@/shared/api/gene
 import { resolveFileUrl } from "@/shared/api/fileUrl";
 import { flattenPages, pageInfiniteOptions } from "@/shared/api/pagination";
 import { invalidateApi, STALE_TIME } from "@/shared/api/queryClient";
-import { COUNTRY_LABEL, type CountryCode } from "@/shared/constants/country";
+import { countryName } from "@/shared/lib/countryName";
 import { originalOf, translated } from "@/shared/lib/translation";
 
 export const PROPOSAL_BUCKET: Record<ProposalBoxStatus, GetReceivedProposalsBucket> = {
@@ -47,12 +47,13 @@ const toBoxStatus = (status?: string): ProposalBoxStatus => {
 
 export const toReceivedProposal = (item: ArtistGoodsProposalItem): ReceivedProposal => {
   const priceRange = item.priceRange ? PRICE_RANGE[item.priceRange] : undefined;
-  const country = item.proposer?.countryCode as CountryCode | undefined;
+  const country = item.proposer?.countryCode ?? undefined;
 
   return {
     id: String(item.proposalId),
     fanNickname: item.proposer?.nickname ?? "",
-    countryLabel: country ? (COUNTRY_LABEL[country] ?? country) : "",
+    countryCode: country,
+    countryLabel: countryName(country),
     receivedAt: monthDayLabel(item.createdAt),
     goodsType: toGoodsType(item.goodsType),
     artworkTitle: translated(item.translation, "referenceText", item.referenceText) ?? "",

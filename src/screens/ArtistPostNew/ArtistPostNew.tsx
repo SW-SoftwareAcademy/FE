@@ -189,7 +189,7 @@ export default function ArtistPostNew() {
                 }}
                 className="flex-row items-center gap-3 py-2.5"
                 accessibilityRole="button"
-                accessibilityLabel={option.title}
+                accessibilityLabel={t(option.title)}
               >
                 <Image source={option.image} style={{ width: 40, height: 40, borderRadius: 8 }} />
                 <Text className="flex-1 font-medium text-[14px]" numberOfLines={1}>

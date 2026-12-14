@@ -7,6 +7,7 @@ import Text from "@/shared/components/ui/Text";
 import { COUNTRY_LABEL } from "@/shared/constants/country";
 import { colors } from "@/shared/theme/colors";
 import useMyCountry from "@/shared/hooks/useMyCountry";
+import { useT } from "@/shared/i18n";
 
 interface MainHeaderProps {
   notificationCount?: number;
@@ -28,6 +29,7 @@ export default function MainHeader({
     if (requireLogin("로그인하고 알림을 확인해요")) router.push("/notifications");
   },
 }: MainHeaderProps) {
+  const t = useT();
   const myCountry = useMyCountry();
   return (
     <View className="h-14 flex-row items-center justify-between bg-paper px-5">
@@ -39,16 +41,16 @@ export default function MainHeader({
           <Pressable
             onPress={onPressCountry}
             className="flex-row items-center gap-0.5"
-            accessibilityLabel="배송 나라 설정"
+            accessibilityLabel={t("배송 나라 설정")}
           >
             <MapPin size={22} color={colors.ink} />
             <Text className="font-medium text-[15px]">{COUNTRY_LABEL[myCountry]}</Text>
           </Pressable>
         )}
-        <Pressable onPress={onPressSearch} hitSlop={6} accessibilityLabel="검색">
+        <Pressable onPress={onPressSearch} hitSlop={6} accessibilityLabel={t("검색")}>
           <Search size={24} color={colors.ink} strokeWidth={2} />
         </Pressable>
-        <Pressable onPress={onPressNotification} hitSlop={6} accessibilityLabel="알림">
+        <Pressable onPress={onPressNotification} hitSlop={6} accessibilityLabel={t("알림")}>
           <View className="h-7 w-7 items-center justify-center">
             <Bell size={24} color={colors.ink} strokeWidth={2} />
             {notificationCount > 0 && (

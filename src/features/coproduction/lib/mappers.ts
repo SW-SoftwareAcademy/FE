@@ -29,6 +29,7 @@ import type {
 } from "@/shared/api/generated/model";
 import { resolveFileUrl } from "@/shared/api/fileUrl";
 import { COUNTRY_LABEL, type CountryCode } from "@/shared/constants/country";
+import { countryName } from "@/shared/lib/countryName";
 import { formatWon } from "@/shared/lib/currency";
 import { formatPriceDisplay, formatPriceLeft, formatPriceTimes } from "@/shared/lib/priceDisplay";
 import { toIsoDate } from "@/shared/lib/deadline";
@@ -56,8 +57,8 @@ const STATUS_MAP: Partial<Record<ServerProjectStatus, CoproductionStatus>> = {
 const isCountryCode = (code?: string): code is CountryCode =>
   code !== undefined && code in COUNTRY_LABEL && code !== "ALL";
 
-export const countryLabel = (code?: string) =>
-  isCountryCode(code) ? COUNTRY_LABEL[code] : (code ?? "");
+// 공통 나라 이름 변환 (서버 국가 목록 → 앱 사전 → 코드)
+export const countryLabel = (code?: string) => countryName(code);
 
 // failure.reason 은 GOAL_NOT_REACHED(목표 미달) / PAYMENT_INCOMPLETE(결제 미달) 두 값이다
 const FAILURE_REASON: Record<string, ClosedReason> = {

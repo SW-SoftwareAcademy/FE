@@ -5,6 +5,7 @@ import type { CoproductionDetail } from "@/features/coproduction/types";
 import { fromDateKey, toDateKey } from "@/shared/components/ui/DatePickerSheet";
 import type { ShipDraft } from "@/features/shipRegister/types";
 import { tr } from "@/shared/i18n";
+import { daysUntil } from "@/shared/lib/deadline";
 
 const PREVIEW_ARTIST_ID = "harin";
 
@@ -19,10 +20,8 @@ export const draftToPreview = (draft: ShipDraft, artistName: string): Coproducti
   const target = Number(draft.targetAmount) || 0;
   const today = toDateKey(new Date());
   const deadline = draft.deadline ?? today;
-  const daysLeft = Math.max(
-    0,
-    Math.round((fromDateKey(deadline).getTime() - fromDateKey(today).getTime()) / 86400000),
-  );
+  // 공통 D-day 계산 (KST 달력 날짜 차이)
+  const daysLeft = Math.max(0, daysUntil(deadline) ?? 0);
   const image = draft.photos[0] ?? template.image;
   const goodsInfo = [
     { label: tr("크기"), value: draft.size || "-" },

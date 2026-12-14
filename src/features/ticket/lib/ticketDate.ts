@@ -1,7 +1,7 @@
 import { parseServerDate } from "@/shared/api/serverDate";
 import { tr } from "@/shared/i18n";
+import { daysUntil } from "@/shared/lib/deadline";
 
-const DAY = 24 * 60 * 60 * 1000;
 const WEEKDAYS = ["일", "월", "화", "수", "목", "금", "토"];
 
 const pad = (value: number) => String(value).padStart(2, "0");
@@ -81,9 +81,8 @@ export const toRemainingLabel = (value?: string | null, now: Date = new Date()) 
   return tr("{{minutes}}분", { minutes });
 };
 
+// 마감까지 남은 날 (공통 D-day 계산: KST 달력 날짜 차이, 지났으면 0)
 export const toDaysLeft = (value?: string | null, now: Date = new Date()) => {
-  const date = parseServerDate(value);
-  if (!date) return undefined;
-
-  return Math.max(0, Math.ceil((date.getTime() - now.getTime()) / DAY));
+  const days = daysUntil(value, now);
+  return days === undefined ? undefined : Math.max(0, days);
 };

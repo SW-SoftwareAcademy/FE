@@ -19,7 +19,7 @@ export default function StepHeader({ title, step, total, onBack }: StepHeaderPro
         <Pressable
           onPress={onBack}
           className="h-8 w-8 items-center justify-center rounded-lg border border-line bg-card"
-          accessibilityLabel="뒤로 가기"
+          accessibilityLabel={t("뒤로 가기")}
         >
           <ChevronLeft size={20} color={colors.ink} />
         </Pressable>

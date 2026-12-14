@@ -16,3 +16,17 @@ export default function useMyCountry(): MemberCountry {
 
   return isLoggedIn ? (data ?? MY_COUNTRY) : MY_COUNTRY;
 }
+
+// 회원 나라 코드를 서버 값 그대로 (한국 등 배송국이 아닌 나라도). 비로그인·불러오기 전에는 undefined
+export function useMyCountryCode(): string | undefined {
+  const isLoggedIn = useSessionStore((state) => state.isLoggedIn);
+  const { data } = useGetMe({
+    query: {
+      enabled: isLoggedIn,
+      select: (me) => me.countryCode ?? undefined,
+      staleTime: STALE_TIME.long,
+    },
+  });
+
+  return isLoggedIn ? data : undefined;
+}

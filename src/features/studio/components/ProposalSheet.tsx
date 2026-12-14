@@ -7,6 +7,7 @@ import type { ReceivedProposal } from "@/features/studio/types";
 import BottomSheet from "@/shared/components/ui/BottomSheet";
 import Button from "@/shared/components/ui/Button";
 import Text from "@/shared/components/ui/Text";
+import useCountryName from "@/shared/hooks/useCountryName";
 import { TranslationNote } from "@/shared/components/ui/TranslatedText";
 import { useT } from "@/shared/i18n";
 
@@ -68,6 +69,7 @@ export default function ProposalSheet({
   onReject,
 }: ProposalSheetProps) {
   const t = useT();
+  const countryNameOf = useCountryName();
   return (
     <BottomSheet visible={proposal !== null} onClose={onClose}>
       {proposal && (
@@ -76,7 +78,7 @@ export default function ProposalSheet({
             {t("{{name}}님의 제안", { name: proposal.fanNickname })}
           </Text>
           <Text className="mt-1 text-[13px] text-sub">
-            {proposal.receivedAt} · {proposal.countryLabel}
+            {proposal.receivedAt} · {countryNameOf(proposal.countryCode) || proposal.countryLabel}
           </Text>
           <ProposalTexts key={proposal.id} proposal={proposal} />
 

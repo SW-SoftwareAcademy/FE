@@ -55,6 +55,7 @@ function Section({
   onToggle: () => void;
   children: ReactNode;
 }) {
+  const t = useT();
   const Icon = open ? ChevronDown : ChevronUp;
   return (
     <View className="pb-5 pt-3">
@@ -63,7 +64,7 @@ function Section({
         className="flex-row items-center justify-between"
         accessibilityRole="button"
         accessibilityState={{ expanded: open }}
-        accessibilityLabel={title}
+        accessibilityLabel={t(title)}
       >
         <Text className="font-bold text-[16px]">{title}</Text>
         <Icon size={18} color={colors.ink} />

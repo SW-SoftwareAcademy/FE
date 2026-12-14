@@ -1,12 +1,11 @@
 import {
   LOW_RESPONSE_PEOPLE,
   SHIPPING_COUNTRIES,
-  SURVEY_COUNTRY_LABEL,
 } from "@/features/artistSurvey/constants";
 import type { ArtistSurvey, SurveyCountryResponse } from "@/features/artistSurvey/types";
 import { getCurrentPrice } from "@/features/survey/lib/tier";
-import { toDateKey } from "@/shared/components/ui/DatePickerSheet";
-import { tr } from "@/shared/i18n";
+import { countryName } from "@/shared/lib/countryName";
+import { daysUntil } from "@/shared/lib/deadline";
 
 export const sumResponses = (responses: SurveyCountryResponse[]) =>
   responses.reduce(
@@ -38,7 +37,7 @@ export const openableSummary = (survey: ArtistSurvey) => {
   const { quantity } = sumResponses(openable);
   const amount = quantity * getCurrentPrice(survey.tiers, quantity);
   return {
-    countries: openable.map((item) => tr(SURVEY_COUNTRY_LABEL[item.country])).join("·"),
+    countries: openable.map((item) => countryName(item.country)).join("·"),
     countryCodes: openable.map((item) => item.country),
     quantity,
     amount,
@@ -51,10 +50,8 @@ export const priceRangeLabel = (survey: ArtistSurvey) => {
   return `₩${first.toLocaleString("ko-KR")}~${last.toLocaleString("ko-KR")}`;
 };
 
-export const daysLeft = (deadline: string, today = toDateKey(new Date())) => {
-  const diff = new Date(deadline).getTime() - new Date(today).getTime();
-  return Math.round(diff / (24 * 60 * 60 * 1000));
-};
+// 마감까지 남은 날 (공통 D-day 계산: KST 달력 날짜 차이, 지나면 음수)
+export const daysLeft = (deadline: string, now: Date = new Date()) => daysUntil(deadline, now) ?? 0;
 
 export const effectiveStatus = (survey: ArtistSurvey) =>
   survey.status === "open" && daysLeft(survey.deadline) < 0 ? "closed" : survey.status;

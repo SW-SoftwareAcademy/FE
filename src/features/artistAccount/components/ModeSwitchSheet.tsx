@@ -23,13 +23,14 @@ function ModeRow({
   selected: boolean;
   onPress: () => void;
 }) {
+  const t = useT();
   return (
     <Pressable
       onPress={onPress}
       className={`flex-row items-center rounded-[14px] px-4 py-4 ${selected ? "bg-tint" : ""}`}
       accessibilityRole="radio"
       accessibilityState={{ selected }}
-      accessibilityLabel={title}
+      accessibilityLabel={t(title)}
     >
       <View className="flex-1">
         <Text className="font-bold text-[16px]">{title}</Text>

@@ -32,6 +32,7 @@ import useShareProject from "@/features/coproduction/hooks/useShareProject";
 import {
   PRODUCTION_STATUSES,
   canShipToMe,
+  currentLocation,
   isProductionStatus,
   isRecruitClosed,
 } from "@/features/coproduction/lib/status";
@@ -47,7 +48,6 @@ import ConfirmDialog from "@/shared/components/ui/ConfirmDialog";
 import Skeleton from "@/shared/components/ui/Skeleton";
 import Text from "@/shared/components/ui/Text";
 import TranslatedText from "@/shared/components/ui/TranslatedText";
-import { COUNTRY_LABEL, type CountryCode } from "@/shared/constants/country";
 import { useSessionStore } from "@/shared/stores/sessionStore";
 import { useToastStore } from "@/shared/stores/toastStore";
 import { colors } from "@/shared/theme/colors";
@@ -55,7 +55,8 @@ import ClosedBody from "@/screens/CoproductionDetail/ClosedBody";
 import PaymentExpiredBody from "@/screens/CoproductionDetail/PaymentExpiredBody";
 import PaymentPendingBody from "@/screens/CoproductionDetail/PaymentPendingBody";
 import ProductionBody from "@/screens/CoproductionDetail/ProductionBody";
-import useMyCountry from "@/shared/hooks/useMyCountry";
+import useCountryName from "@/shared/hooks/useCountryName";
+import { useMyCountryCode } from "@/shared/hooks/useMyCountry";
 import { tr, useT } from "@/shared/i18n";
 
 type SheetKind = "boarding" | "waitlist" | "login" | "cancelBoarding" | "cancelWaitlist";
@@ -73,8 +74,8 @@ interface CtaActions {
   share: () => void;
 }
 
-function getCta(item: Detail, actions: CtaActions, myCountry: CountryCode): Cta {
-  if (!canShipToMe(item, myCountry)) {
+function getCta(item: Detail, actions: CtaActions, location: string): Cta {
+  if (!canShipToMe(item, location)) {
     return {
       label: "굿즈 제안하기",
       active: true,
@@ -123,8 +124,10 @@ function BottomBar({ item, isGuest }: { item: Detail; isGuest: boolean }) {
   const [sheetKey, setSheetKey] = useState(0);
   const isLoggedIn = useSessionStore((state) => state.isLoggedIn) && !isGuest;
   const cancel = useCancelTicket();
-  const myCountry = useMyCountry();
-  const blocked = !canShipToMe(item, myCountry);
+  // 현재 위치와 서버 배송 가능 나라 목록 한 가지 기준으로 버튼·안내를 정한다
+  const location = currentLocation(item, useMyCountryCode());
+  const blocked = !canShipToMe(item, location);
+  const countryNameOf = useCountryName();
   const closeSheet = () => setSheet(null);
   const shareProject = useShareProject(item.id);
   const share = () =>
@@ -143,7 +146,7 @@ function BottomBar({ item, isGuest }: { item: Detail; isGuest: boolean }) {
       },
       share,
     },
-    myCountry,
+    location,
   );
   const showIcons = !blocked && !cta.cancel && !cta.withShare;
 
@@ -193,8 +196,10 @@ function BottomBar({ item, isGuest }: { item: Detail; isGuest: boolean }) {
       {blocked && (
         <Text className="pt-3 text-center text-[13px]">
           {t("우리 나라({{country}})는 아직 갈 수 없어요 · 도착 가능: {{countries}}", {
-            country: t(COUNTRY_LABEL[myCountry]),
-            countries: item.arrivalCountries.map((code) => t(COUNTRY_LABEL[code])).join(" · "),
+            country: countryNameOf(location),
+            countries: item.shippingCountries
+              .map((country) => countryNameOf(country.code))
+              .join(" · "),
           })}
         </Text>
       )}
