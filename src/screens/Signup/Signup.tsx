@@ -1,8 +1,9 @@
-import { router } from "expo-router";
-import { useState } from "react";
+import { router, usePreventRemove } from "expo-router";
+import { useEffect, useState } from "react";
 import { KeyboardAvoidingView, Platform, ScrollView, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import {
+  canLeavePortfolio,
   hasPortfolioSource,
   type PortfolioValue,
   StepPortfolio,
@@ -50,6 +51,8 @@ export default function Signup() {
   const [confirm, setConfirm] = useState("");
   const [agreed, setAgreed] = useState<string[]>([]);
   const [leaveVisible, setLeaveVisible] = useState(false);
+  const [leaving, setLeaving] = useState(false);
+  const [portfolioErrors, setPortfolioErrors] = useState(false);
   const { complete, loading, emailTaken, clearEmailTaken } = useCompleteSignup("email", () => {
     setVerificationToken(undefined);
     setStep(2);
@@ -77,6 +80,11 @@ export default function Signup() {
   }[current];
 
   const next = () => {
+    // 포트폴리오 주소 형식이 틀리면 넘어가지 않고 칸 아래에 바로 알려 준다
+    if (current === "portfolio" && !canLeavePortfolio(portfolio)) {
+      setPortfolioErrors(true);
+      return;
+    }
     if (step < steps.length) {
       setStep(step + 1);
       return;
@@ -97,14 +105,23 @@ export default function Signup() {
     });
   };
 
+  // 나가기로 정하면 막기를 풀고 나서 이전 화면으로
+  const leave = () => setLeaving(true);
+
   const back = () => {
     if (current === "info" && dirty) {
       setLeaveVisible(true);
       return;
     }
     if (step > 1) setStep(step - 1);
-    else router.back();
+    else leave();
   };
+
+  // 기기 뒤로 가기·스와이프도 화면 뒤로 버튼과 같게 처리한다 (가입 요청 중·완료 이동 때는 막지 않음)
+  usePreventRemove(!loading && !leaving, () => back());
+  useEffect(() => {
+    if (leaving) router.back();
+  }, [leaving]);
 
   return (
     <SafeAreaView edges={["top", "bottom"]} className="flex-1 bg-paper">
@@ -189,7 +206,9 @@ export default function Signup() {
               />
             </View>
           )}
-          {current === "portfolio" && <StepPortfolio value={portfolio} onChange={setPortfolio} />}
+          {current === "portfolio" && (
+            <StepPortfolio value={portfolio} onChange={setPortfolio} showErrors={portfolioErrors} />
+          )}
           {current === "terms" && (
             <TermsAgreement
               terms={signupTerms.terms}
@@ -225,7 +244,7 @@ export default function Signup() {
         confirmLabel="계속 작성"
         onCancel={() => {
           setLeaveVisible(false);
-          router.back();
+          leave();
         }}
         onConfirm={() => setLeaveVisible(false)}
         onDismiss={() => setLeaveVisible(false)}

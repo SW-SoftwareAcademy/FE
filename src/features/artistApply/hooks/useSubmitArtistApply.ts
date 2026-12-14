@@ -1,4 +1,5 @@
 import { useMutation } from "@tanstack/react-query";
+import { toApplyErrorMessage } from "@/features/artistApply/lib/portfolioUrl";
 import {
   type ArtistApplyForm,
   useArtistApplyStore,
@@ -53,6 +54,11 @@ export default function useSubmitArtistApply() {
             code: error.code,
             message: "승인이 취소된 계정은 다시 신청할 수 없어요 · 고객센터로 문의해 주세요",
           });
+        }
+        // 입력 형식 오류는 서버 필드명·원문 대신 지금 언어의 문구로
+        const message = toApplyErrorMessage(error);
+        if (message && error instanceof ApiError) {
+          throw new ApiError({ status: error.status, code: error.code, message, data: error.data });
         }
         throw error;
       }

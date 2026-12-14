@@ -1,9 +1,10 @@
-import { router, useLocalSearchParams } from "expo-router";
+import { router, useLocalSearchParams, usePreventRemove } from "expo-router";
 import { ChevronLeft } from "lucide-react-native";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { KeyboardAvoidingView, Platform, Pressable, ScrollView, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import {
+  canLeavePortfolio,
   hasPortfolioSource,
   type PortfolioValue,
   StepPortfolio,
@@ -46,6 +47,8 @@ export default function GoogleSignup() {
   const [country, setCountry] = useState<string>(MY_COUNTRY);
   const [agreed, setAgreed] = useState<string[]>([]);
   const [leaveVisible, setLeaveVisible] = useState(false);
+  const [portfolioErrors, setPortfolioErrors] = useState(false);
+  const [leaving, setLeaving] = useState<"back" | "login">();
   const { complete, loading, emailTaken, clearEmailTaken } = useCompleteSignup("google");
   const signupTerms = useSignupTerms(type);
   const isArtist = type === "artist";
@@ -58,6 +61,12 @@ export default function GoogleSignup() {
     portfolio: hasPortfolioSource(portfolio),
     terms: signupTerms.hasRequired(agreed),
   }[step];
+
+  // 나가기로 정하면 막기를 풀고 나서 이동한다 (이전 화면 · 이메일 로그인)
+  const leave = () => {
+    discardGoogleSignup(signupToken);
+    setLeaving("back");
+  };
 
   const back = () => {
     if (step === "terms") {
@@ -72,11 +81,22 @@ export default function GoogleSignup() {
       setLeaveVisible(true);
       return;
     }
-    discardGoogleSignup(signupToken);
-    router.back();
+    leave();
   };
 
+  // 기기 뒤로 가기·스와이프도 화면 뒤로 버튼과 같게 처리한다 (가입 요청 중·완료 이동 때는 막지 않음)
+  usePreventRemove(!loading && !leaving, () => back());
+  useEffect(() => {
+    if (leaving === "back") router.back();
+    if (leaving === "login") router.replace({ pathname: "/auth/login", params: { email } });
+  }, [leaving, email]);
+
   const next = () => {
+    // 포트폴리오 주소 형식이 틀리면 넘어가지 않고 칸 아래에 바로 알려 준다
+    if (step === "portfolio" && !canLeavePortfolio(portfolio)) {
+      setPortfolioErrors(true);
+      return;
+    }
     if (step === "info") {
       setStep(isArtist ? "portfolio" : "terms");
       return;
@@ -150,7 +170,7 @@ export default function GoogleSignup() {
               <CountrySelect value={country} onChange={setCountry} />
             </View>
           ) : step === "portfolio" ? (
-            <StepPortfolio value={portfolio} onChange={setPortfolio} />
+            <StepPortfolio value={portfolio} onChange={setPortfolio} showErrors={portfolioErrors} />
           ) : (
             <TermsAgreement
               terms={signupTerms.terms}
@@ -179,8 +199,7 @@ export default function GoogleSignup() {
         confirmLabel="계속 작성"
         onCancel={() => {
           setLeaveVisible(false);
-          discardGoogleSignup(signupToken);
-          router.back();
+          leave();
         }}
         onConfirm={() => setLeaveVisible(false)}
         onDismiss={() => setLeaveVisible(false)}
@@ -194,7 +213,7 @@ export default function GoogleSignup() {
         onCancel={clearEmailTaken}
         onConfirm={() => {
           clearEmailTaken();
-          router.replace({ pathname: "/auth/login", params: { email } });
+          setLeaving("login");
         }}
       />
     </SafeAreaView>

@@ -10,6 +10,7 @@ import {
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import {
+  canLeavePortfolio,
   hasPortfolioSource,
   StepBasic,
   StepPortfolio,
@@ -75,6 +76,7 @@ export default function ArtistApply() {
     files: previous?.files ?? [],
   });
   const [agreed, setAgreed] = useState<string[]>([]);
+  const [portfolioErrors, setPortfolioErrors] = useState(false);
   const artistTerms = useArtistTerms();
 
   if (done) return <ApplyDone />;
@@ -89,6 +91,11 @@ export default function ArtistApply() {
   ][step - 1];
 
   const next = () => {
+    // 포트폴리오 주소 형식이 틀리면 넘어가지 않고 칸 아래에 바로 알려 준다
+    if (step === 3 && !canLeavePortfolio(portfolio)) {
+      setPortfolioErrors(true);
+      return;
+    }
     if (step < TOTAL_STEPS) {
       setStep(step + 1);
       return;
@@ -137,7 +144,9 @@ export default function ArtistApply() {
               onChecked={setCheckedName}
             />
           )}
-          {step === 3 && <StepPortfolio value={portfolio} onChange={setPortfolio} />}
+          {step === 3 && (
+            <StepPortfolio value={portfolio} onChange={setPortfolio} showErrors={portfolioErrors} />
+          )}
           {step === 4 && (
             <StepTerms
               terms={artistTerms.terms}
