@@ -2,7 +2,11 @@ import { toPolicyTerms } from "@/features/settings/lib/policyTerms";
 import { toProfileRequest } from "@/features/mypage/lib/profileRequest";
 import { toMyProposal, toMySurveyResponse } from "@/features/mypage/lib/toMyActivity";
 import { countryLabel, toMyProfile } from "@/features/mypage/lib/toMyProfile";
-import { notificationHref, toAppNotification } from "@/features/notification/lib/toAppNotification";
+import {
+  notificationHref,
+  notificationTimeLabel,
+  toAppNotification,
+} from "@/features/notification/lib/toAppNotification";
 
 describe("회원 나라 표시", () => {
   it("배송 국가 외에 한국(KR)도 이름으로 보여 준다", () => {
@@ -104,7 +108,8 @@ describe("toAppNotification", () => {
       now,
     );
 
-    expect(item).toMatchObject({ id: 1, section: "today", timeLabel: "30분 전", read: false });
+    expect(item).toMatchObject({ id: 1, section: "today", read: false });
+    expect(notificationTimeLabel(item.createdAt, now)).toBe("30분 전");
   });
 
   it("지난 알림은 날짜로, isRead 로 읽음 여부를 읽는다", () => {
@@ -113,7 +118,20 @@ describe("toAppNotification", () => {
       now,
     );
 
-    expect(item).toMatchObject({ section: "earlier", timeLabel: "11월 20일", read: true });
+    expect(item).toMatchObject({ section: "earlier", read: true });
+    expect(notificationTimeLabel(item.createdAt, now)).toBe("11월 20일");
+  });
+
+  it("시간 표시는 매퍼가 아니라 넘긴 언어로 만든다 (#135)", () => {
+    const item = toAppNotification(
+      { notificationId: 3, createdAt: "2026-11-26T22:30:00" },
+      now,
+    );
+    expect(item.createdAt).toBe("2026-11-26T22:30:00");
+    expect(notificationTimeLabel(item.createdAt, now, "ja")).toBe("30分前");
+    expect(notificationTimeLabel(item.createdAt, now, "en")).toBe("30 min ago");
+    expect(notificationTimeLabel("2026-11-20T20:00:00", now, "ja")).toBe("11月20日");
+    expect(notificationTimeLabel(undefined, now, "ja")).toBe("");
   });
 
   it("유형 라벨과 누르면 갈 곳을 만든다", () => {

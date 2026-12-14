@@ -13,7 +13,7 @@ import useArtistPostsQuery from "@/features/artistProfile/hooks/useArtistPostsQu
 import useArtistReviewsQuery from "@/features/artistProfile/hooks/useArtistReviewsQuery";
 import useNotifications from "@/features/notification/hooks/useNotifications";
 import type { ProfileTab } from "@/features/artistProfile/types";
-import useMyTickets from "@/features/ticket/hooks/useMyTickets";
+import { useMyTicketList } from "@/features/ticket/hooks/useMyTickets";
 import { FanTabContent } from "@/screens/ArtistProfile/ArtistProfile";
 import Text from "@/shared/components/ui/Text";
 import { TAB_BAR_HEIGHT } from "@/shared/constants/layout";
@@ -26,7 +26,8 @@ export default function ArtistAccount() {
   // 로그인 회원의 작가 ID 기준 서버 프로필 (예시 데이터 없음)
   const { profile, owner, artistId } = useOwnerProfile();
   const notifications = useNotifications();
-  const { tickets } = useMyTickets();
+  // 결제 대기 수는 내 뱃표 탭 배너와 같은 서버 pendingPayment.count (지금 결제 가능한 건만)
+  const { pendingPayment } = useMyTicketList("active");
   const [tab, setTab] = useState<ProfileTab>("posts");
   const [modeOpen, setModeOpen] = useState(false);
   const posts = useArtistPostsQuery(artistId, tab === "posts");
@@ -39,7 +40,7 @@ export default function ArtistAccount() {
   };
 
   const hasUnread = (notifications.data?.unreadCount ?? 0) > 0;
-  const paymentWaiting = tickets.filter((ticket) => ticket.status === "paymentDue").length;
+  const paymentWaiting = pendingPayment?.count ?? 0;
 
   return (
     <SafeAreaView edges={["top"]} className="flex-1 bg-paper">

@@ -3,6 +3,7 @@ import { Pressable, View } from "react-native";
 import InquiryStatusPill from "@/features/artistInquiry/components/InquiryStatusPill";
 import type { ReceivedInquiry } from "@/features/artistInquiry/lib/receivedInquiry";
 import Text from "@/shared/components/ui/Text";
+import useRelativeTime from "@/shared/hooks/useRelativeTime";
 import { colors } from "@/shared/theme/colors";
 
 export default function ReceivedInquiryRow({
@@ -12,6 +13,8 @@ export default function ReceivedInquiryRow({
   inquiry: ReceivedInquiry;
   onPress: () => void;
 }) {
+  const relativeTime = useRelativeTime();
+  const timeLabel = relativeTime(inquiry.createdAt);
   return (
     <Pressable
       onPress={onPress}
@@ -33,7 +36,7 @@ export default function ReceivedInquiryRow({
         </View>
         <Text className="mt-1 text-[12px] text-sub" numberOfLines={1}>
           {inquiry.nickname}
-          {inquiry.timeLabel ? ` · ${inquiry.timeLabel}` : ""}
+          {timeLabel ? ` · ${timeLabel}` : ""}
         </Text>
       </View>
       <ChevronRight size={16} color={colors.sub} />
