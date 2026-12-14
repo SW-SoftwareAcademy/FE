@@ -69,7 +69,7 @@ const TicketShareCard = forwardRef<ComponentRef<typeof View>, { ticket: Ticket }
           left={184}
         />
         <View style={styles.stamp}>
-          <TicketStamp status={status} large />
+          <TicketStamp status={status} removed={item.closed === "removed"} large />
         </View>
       </View>
     );

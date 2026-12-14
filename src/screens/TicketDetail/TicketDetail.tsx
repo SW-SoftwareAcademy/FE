@@ -227,21 +227,20 @@ function MiniBoat({ paid }: { paid: number }) {
   );
 }
 
+// 서버 paymentProgress 가 있을 때만 (없는 단계는 문구를 숨긴다)
 function PaymentProgress({ ticket }: { ticket: Ticket }) {
   const t = useT();
-  const { item } = ticket;
-  if (item.totalPeople === undefined) return null;
-  const ratio = (item.paidPeople ?? 0) / (item.totalPeople || 1);
+  const progress = ticket.paymentProgress;
+  if (!progress) return null;
+  const { paidCount, participantCount } = progress;
+  const ratio = paidCount / (participantCount || 1);
 
   return (
     <View className="flex-row items-center gap-3">
-      <MiniBoat paid={item.paidPeople ?? 0} />
+      <MiniBoat paid={paidCount} />
       <View className="flex-1">
         <Text className="font-bold text-[16px]">
-          {t("{{total}}명 중 {{paid}}명 결제", {
-            total: item.totalPeople,
-            paid: item.paidPeople ?? "",
-          })}
+          {t("{{total}}명 중 {{paid}}명 결제", { total: participantCount, paid: paidCount })}
         </Text>
         <View className="mt-2 h-2 overflow-hidden rounded-full bg-line">
           <View
@@ -301,9 +300,20 @@ function PaymentBreakdown({ ticket }: { ticket: Ticket }) {
 
 function ShipmentBox({ ticket }: { ticket: Ticket }) {
   const t = useT();
-  const { meta } = ticket;
+  const { meta, status } = ticket;
   const COUNTRY = t(ticketCountryLabel(ticket));
   if (!meta.carrier) return null;
+  // 서버 송장은 나라 물류센터까지의 국제 발송이다 (현지 배송 정보는 아직 없음)
+  // 수령 확인 전에만 '받았어요' 안내
+  const askReceipt = status === "launched" && meta.canConfirmReceipt;
+  const body = askReceipt
+    ? t(
+        "{{country}} 물류센터로 보냈어요. 배송 조회는 택배사 페이지에서 확인할 수 있어요. 받으면 '받았어요'를 눌러 주세요",
+        { country: COUNTRY },
+      )
+    : t("{{country}} 물류센터로 보냈어요. 배송 조회는 택배사 페이지에서 확인할 수 있어요", {
+        country: COUNTRY,
+      });
 
   return (
     <InfoBox
@@ -311,15 +321,12 @@ function ShipmentBox({ ticket }: { ticket: Ticket }) {
         carrier: meta.carrier,
         number: meta.trackingNumber,
       })}
-      body={t(
-        "{{country}} 물류센터에서 우리 집으로 보냈어요. 배송 조회는 택배사 페이지에서 확인할 수 있어요. 받으면 '받았어요'를 눌러 주세요",
-        { country: COUNTRY },
-      )}
+      body={body}
     />
   );
 }
 
-function TicketBody({ ticket }: { ticket: Ticket }) {
+function TicketBody({ ticket, onRefresh }: { ticket: Ticket; onRefresh: () => void }) {
   const t = useT();
   const { item, status, meta } = ticket;
   const [sheet, setSheet] = useState<"pay" | "cancel" | null>(null);
@@ -337,9 +344,14 @@ function TicketBody({ ticket }: { ticket: Ticket }) {
   const reviewState = useParticipationReview(ticket.id, status === "received");
   const review = reviewState.data;
   // 내려간 공동제작은 결제했을 때만 환불 상태를 확인한다
-  const removedPaid = item.closed === "removed" && Boolean(ticket.payment?.paidAt);
+  const removedPaid =
+    item.closed === "removed" &&
+    Boolean(ticket.payment?.paidAt || ticket.payment?.paymentId !== undefined);
   // 결제한 배가 내려가거나 출항하지 못하면 환불 진행(계좌 요청 포함)을 확인한다
-  const refundCase = removedPaid || (status === "failed" && Boolean(ticket.refundAmount));
+  const refundCase =
+    removedPaid ||
+    (status === "failed" &&
+      Boolean(ticket.refundAmount || ticket.payment?.paymentId !== undefined));
   // USDC 결제면 안전결제 발송 기한도 결제 조회에서 받는다
   const usdcPaid = isWeb3Enabled && ticket.payment?.method === "usdc";
   const paymentQuery = useTicketPayment(
@@ -354,10 +366,11 @@ function TicketBody({ ticket }: { ticket: Ticket }) {
   const canPay =
     (usdcDue ? isWeb3Enabled : paymentQuery.data?.canPay !== false) && item.closed !== "removed";
   const amount = ticket.paymentAmount ?? 0;
-  const ended = END_MESSAGE[status]?.(ticket, {
-    refunded: paymentQuery.data?.paymentStatus === "REFUNDED",
-    t,
-  });
+  // 환불 진행이 있으면 그 상태로만 완료를 판단한다 (계좌 미제출·확인 중은 완료가 아님)
+  const refunded = refund
+    ? refund.status === "COMPLETED"
+    : paymentQuery.data?.paymentStatus === "REFUNDED";
+  const ended = END_MESSAGE[status]?.(ticket, { refunded, t });
   const trackingUrl = meta.trackingUrl;
   const showProgress = !ended;
   const receiptId = ticket.payment?.method === "card" ? ticket.payment.paymentId : undefined;
@@ -381,11 +394,14 @@ function TicketBody({ ticket }: { ticket: Ticket }) {
     receipt.mutate(
       { participationId: Number(ticket.id) },
       {
-        onSuccess: () =>
+        onSuccess: () => {
+          // 수령 완료 후 상세를 다시 불러와 안내 문구 · 버튼을 바꾼다
+          onRefresh();
           useToastStore.getState().show("받은 뱃표는 '지난 뱃표'로 옮겼어요", {
             label: "보기",
             onPress: () => router.navigate({ pathname: "/ticket", params: { tab: "past" } }),
-          }),
+          });
+        },
       },
     );
   };
@@ -675,7 +691,7 @@ export default function TicketDetail() {
           <Skeleton height={320} radius={12} />
         </View>
       ) : ticket ? (
-        <TicketBody ticket={ticket} />
+        <TicketBody ticket={ticket} onRefresh={() => refetch()} />
       ) : (
         <View className="flex-1 items-center justify-center">
           <Text className="text-[14px] text-sub">뱃표를 찾을 수 없어요</Text>

@@ -4,24 +4,7 @@ import type { TicketMeta, TicketStatus, TicketStepKey } from "@/features/ticket/
 import Text from "@/shared/components/ui/Text";
 import { useT } from "@/shared/i18n";
 
-const STEP_KEYS: TicketStepKey[] = [
-  "boarded",
-  "goal",
-  "paid",
-  "launched",
-  "producing",
-  "shippedOut",
-  "arrived",
-  "delivering",
-];
-
-const CURRENT_STEP: Partial<Record<TicketStatus, TicketStepKey>> = {
-  boarding: "goal",
-  paymentDue: "paid",
-  waiting: "paid",
-  awaitingLaunch: "launched",
-  launched: "delivering",
-};
+import { toProgressSteps } from "@/features/ticket/lib/ticketProgress";
 
 const getLabel = (key: TicketStepKey, country: string, t: ReturnType<typeof useT>) => {
   const labels: Record<TicketStepKey, string> = {
@@ -38,13 +21,6 @@ const getLabel = (key: TicketStepKey, country: string, t: ReturnType<typeof useT
   return labels[key];
 };
 
-const AWAITING_STEP: Partial<Record<CoproductionStatus, TicketStepKey>> = {
-  paying: "launched",
-  paid: "producing",
-  producing: "producing",
-  made: "shippedOut",
-};
-
 interface TicketProgressProps {
   status: TicketStatus;
   itemStatus: CoproductionStatus;
@@ -55,28 +31,19 @@ interface TicketProgressProps {
 
 export default function TicketProgress({ status, itemStatus, meta, country }: TicketProgressProps) {
   const t = useT();
-  const currentKey =
-    meta.currentStep ??
-    (status === "awaitingLaunch" ? AWAITING_STEP[itemStatus] : CURRENT_STEP[status]);
-  const currentIndex =
-    status === "received" ? STEP_KEYS.length : currentKey ? STEP_KEYS.indexOf(currentKey) : 0;
+  const steps = toProgressSteps(status, itemStatus, meta);
 
   return (
     <View>
-      {STEP_KEYS.map((key, index) => {
-        const done = index < currentIndex;
-        const current = index === currentIndex;
-        const last = index === STEP_KEYS.length - 1;
-        const date = current ? (meta.departedLabel ?? meta.steps?.[key]) : meta.steps?.[key];
+      {steps.map(({ key, done, current, date }, index) => {
+        const last = index === steps.length - 1;
 
         return (
           <View key={key} className="h-[42px] flex-row">
             <View className="w-6 items-center">
               {!last && (
                 <View
-                  className={`absolute top-[21px] h-[42px] w-px ${
-                    index < currentIndex ? "bg-navy" : "bg-line"
-                  }`}
+                  className={`absolute top-[21px] h-[42px] w-px ${done ? "bg-navy" : "bg-line"}`}
                 />
               )}
               <View className="h-[42px] items-center justify-center">

@@ -77,6 +77,14 @@ const PROJECT_STATUS: Record<
   TAKEN_DOWN: { status: "recruiting", closed: "removed" },
 };
 
+const ACTIVE_STATUSES: TicketStatus[] = [
+  "boarding",
+  "paymentDue",
+  "waiting",
+  "awaitingLaunch",
+  "launched",
+];
+
 const TIMELINE_STEP: Record<TimelineStepStep, TicketStepKey> = {
   BOARDED: "boarded",
   GOAL_REACHED: "goal",
@@ -191,23 +199,30 @@ export const toTicketDetail = (source: TicketDetails): Ticket | null => {
   const progress = source.paymentProgress;
   const delivery = source.delivery as TicketDelivery | undefined;
   const steps: Partial<Record<TicketStepKey, string>> = {};
+  // 서버 배열 순서 그대로 (날짜가 없는 단계는 날짜를 만들지 않는다)
+  const timeline: TicketStepKey[] = [];
   let currentStep: TicketStepKey | undefined;
   let departedAt: string | undefined;
   source.timeline?.forEach(({ step, date, current }) => {
     if (!step) return;
     const key = TIMELINE_STEP[step];
+    if (!key || timeline.includes(key)) return;
+    timeline.push(key);
     const label = toMonthDay(date);
     if (label) steps[key] = label;
     if (key === "launched") departedAt = toDotDate(date);
     if (current) currentStep = key;
   });
+  // 관리자가 내린 공동제작은 뱃표 진행 상태보다 우선한다 (지난 상태는 그 의미 그대로)
+  const takenDown = source.project?.status === "TAKEN_DOWN";
+  const shownStatus = takenDown && ACTIVE_STATUSES.includes(status) ? "failed" : status;
   const amounts = toAmounts(source.amounts, source.displayAmounts);
   const method = source.payment?.method;
 
   return {
     id: String(source.participationId),
     country: source.countryCode ? toCountryCode(source.countryCode) : undefined,
-    status,
+    status: shownStatus,
     item: {
       ...toTicketItem(source.project, source),
       remainingLabel: toRemainingLabel(progress?.paymentDeadline),
@@ -221,6 +236,7 @@ export const toTicketDetail = (source: TicketDetails): Ticket | null => {
       deadlineLabel: toDeadlineLabel(progress?.paymentDeadline),
       departedAt: toDotDate(source.share?.departedAt) ?? departedAt,
       steps,
+      timeline: timeline.length > 0 ? timeline : undefined,
       currentStep,
       carrier: delivery?.carrier ?? undefined,
       trackingNumber: delivery?.trackingNumber ?? undefined,
@@ -240,6 +256,10 @@ export const toTicketDetail = (source: TicketDetails): Ticket | null => {
           paidAt: source.payment.paidAt,
         }
       : undefined,
+    paymentProgress:
+      progress?.paidCount != null && progress.participantCount != null
+        ? { paidCount: progress.paidCount, participantCount: progress.participantCount }
+        : undefined,
   };
 };
 

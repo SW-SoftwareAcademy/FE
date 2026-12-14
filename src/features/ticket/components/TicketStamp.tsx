@@ -31,15 +31,24 @@ const STAMP: Record<TicketStatus, { icon: LucideIcon; label: string; color: stri
   waitEnded: { icon: Ban, label: "대기 종료", color: colors.sub },
 };
 
+const REMOVED_STAMP = { icon: CircleSlash, label: "내려감", color: colors.sub };
+
 export default function TicketStamp({
   status,
   large = false,
+  removed = false,
 }: {
   status: TicketStatus;
   large?: boolean;
+  // 관리자가 내린 공동제작 (모집 실패 도장 대신 '내려감')
+  removed?: boolean;
 }) {
   const t = useT();
-  const { icon: Icon, label, color } = STAMP[status];
+  const {
+    icon: Icon,
+    label,
+    color,
+  } = removed && status !== "cancelled" ? REMOVED_STAMP : STAMP[status];
   // 띄어쓰기가 있는 번역(영어 등)만 단어 사이에서 두 줄로. 일본어 · 한국어는 글자 중간에서 끊기지 않게 한 줄
   const shown = t(label);
   const lines = shown.includes(" ") ? 2 : 1;
