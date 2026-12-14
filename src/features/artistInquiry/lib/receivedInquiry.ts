@@ -51,14 +51,25 @@ export interface ReceivedInquiry {
 
 const firstLine = (text?: string) => text?.trim().split("\n")[0]?.trim() ?? "";
 
+// 카드 본문은 질문 미리보기(preview, 번역은 fields.content). 없을 때만 제목으로 채우되
+// 공동제작 이름과 같으면 두 번 보이지 않게 비운다
+const inquiryPreview = (item: ProjectInquiryResponsesArtistItem, projectTitle: string) => {
+  const preview = translated(item.translation, "content", item.preview)?.trim();
+  if (preview) return preview;
+  const title = firstLine(item.title);
+  return title && title !== projectTitle && title !== item.projectTitle?.trim() ? title : "";
+};
+
 export const toReceivedInquiry = (item: ProjectInquiryResponsesArtistItem): ReceivedInquiry => {
   const at = parseServerDate(item.createdAt);
+  // 작가 문의 목록의 translation.fields.title 은 공동제작 제목
+  const projectTitle =
+    translated(item.translation, "title", item.projectTitle ?? item.title)?.trim() ?? "";
   return {
     id: String(item.inquiryId ?? ""),
-    // 작가 문의 목록의 translation.fields.title 은 공동제작 제목
-    projectTitle: translated(item.translation, "title", item.projectTitle) ?? "",
+    projectTitle,
     nickname: item.memberNickname ?? "",
-    preview: firstLine(item.title),
+    preview: inquiryPreview(item, projectTitle),
     timeLabel: at ? formatRelativeTime(at.toISOString()) : "",
     answered: item.status === "ANSWERED",
     secret: Boolean(item.secret),

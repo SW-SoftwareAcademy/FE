@@ -14,8 +14,10 @@ import { getApiErrorMessage } from "@/shared/api/apiError";
 import BackHeader, { goBack } from "@/shared/components/layout/BackHeader";
 import Button from "@/shared/components/ui/Button";
 import Chip from "@/shared/components/ui/Chip";
+import ConfirmDialog from "@/shared/components/ui/ConfirmDialog";
 import { FormInput, FormSection } from "@/shared/components/ui/FormSection";
 import Text from "@/shared/components/ui/Text";
+import useLeaveGuard from "@/shared/hooks/useLeaveGuard";
 import { useToastStore } from "@/shared/stores/toastStore";
 import { colors } from "@/shared/theme/colors";
 import { useT } from "@/shared/i18n";
@@ -49,6 +51,8 @@ function EditForm({ owner, version }: { owner: OwnerProfile; version: number }) 
 
   const update = (patch: Partial<OwnerProfile>) => setDraft((prev) => ({ ...prev, ...patch }));
   const dirty = JSON.stringify(draft) !== JSON.stringify(owner);
+  // 화면 뒤로 버튼 · 기기 뒤로 가기 · 스와이프 모두 저장 안 된 변경이면 확인
+  const { leaveOpen, onBack, cancelLeave, confirmLeave, leave } = useLeaveGuard(dirty);
   // 활동명 2~10자, 발음 표기 50자까지 (서버 검증과 같음)
   const nameLength = draft.name.trim().length;
   const nameError =
@@ -75,6 +79,7 @@ function EditForm({ owner, version }: { owner: OwnerProfile; version: number }) 
 
   return (
     <>
+      <BackHeader title="프로필 편집" onBack={onBack} />
       <ScrollView contentContainerStyle={{ paddingBottom: 24 }} keyboardShouldPersistTaps="handled">
         <View>
           <Image source={draft.cover} style={{ width: "100%", height: 132 }} contentFit="cover" />
@@ -260,13 +265,23 @@ function EditForm({ owner, version }: { owner: OwnerProfile; version: number }) 
                   ? "프로필을 저장했어요 · 활동명은 심사 후 바뀌어요"
                   : "프로필을 저장했어요",
               );
-              goBack();
+              leave(goBack);
             } catch (error) {
               showToast(getApiErrorMessage(error, "프로필을 저장하지 못했어요"));
             }
           }}
         />
       </View>
+      <ConfirmDialog
+        visible={leaveOpen}
+        title="수정을 그만할까요?"
+        description="바꾼 내용은 저장되지 않아요"
+        cancelLabel="계속 수정하기"
+        confirmLabel="나가기"
+        destructive
+        onCancel={cancelLeave}
+        onConfirm={confirmLeave}
+      />
     </>
   );
 }
@@ -276,8 +291,7 @@ export default function ArtistProfileEdit() {
 
   return (
     <SafeAreaView edges={["top", "bottom"]} className="flex-1 bg-paper">
-      <BackHeader title="프로필 편집" />
-      {owner ? <EditForm owner={owner} version={version} /> : null}
+      {owner ? <EditForm owner={owner} version={version} /> : <BackHeader title="프로필 편집" />}
     </SafeAreaView>
   );
 }

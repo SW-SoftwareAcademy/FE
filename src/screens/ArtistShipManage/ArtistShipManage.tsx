@@ -202,6 +202,8 @@ export default function ArtistShipManage() {
   const [dialog, setDialog] = useState<Dialog>(null);
   const [dateTarget, setDateTarget] = useState<DateTarget>(null);
   const [sampleOpen, setSampleOpen] = useState(false);
+  // 고른 예상 발송일 (확인 단계를 거친 뒤에 바꾼다)
+  const [pendingShipDate, setPendingShipDate] = useState<string | null>(null);
 
   if (isPending) {
     return (
@@ -293,18 +295,28 @@ export default function ArtistShipManage() {
   const openShipDate =
     ship.canEditShipDate && !ship.failedConfirmed ? () => setDateTarget("shipping") : undefined;
 
-  // 예상 발송일: 오늘 · 결제 마감 날짜보다 뒤 (409 버전 충돌은 서버 문구 + 다시 불러오기)
-  const changeShipDate = async (date: string) => {
-    if (busy) return;
+  // 예상 발송일: 오늘 · 결제 마감 날짜보다 뒤. 고르면 확인 단계를 먼저 띄운다
+  const pickShipDate = (date: string) => {
     const invalid = shippingDateError(date, ship.paymentDueKey);
     if (invalid) {
       showToast(invalid);
       return;
     }
+    setPendingShipDate(date);
+  };
+
+  // 409 버전 충돌은 최신 상태를 다시 읽는다 (탑승자 알림은 이 API 가 보내지 않아 말하지 않는다)
+  const changeShipDate = async (date: string) => {
+    if (busy) return;
     try {
       await shipDate.change(date, ship.version);
       showToast(t("예상 발송일을 {{date}}로 정했어요", { date: monthDay(date) }));
     } catch (changeError) {
+      if (toApiError(changeError).status === 409) {
+        void refetch();
+        showToast("그사이 상태가 바뀌었어요 · 최신 내용을 확인하고 다시 눌러 주세요");
+        return;
+      }
       showToast(getApiErrorMessage(changeError, "예상 발송일을 바꾸지 못했어요"));
     }
   };
@@ -642,6 +654,26 @@ export default function ArtistShipManage() {
           setDialog(null);
         }}
       />
+      <ConfirmDialog
+        visible={pendingShipDate !== null}
+        title={ship.expectedShipKey ? "예상 발송일을 바꿀까요?" : "예상 발송일을 정할까요?"}
+        description={
+          pendingShipDate
+            ? `${
+                ship.expectedShipKey
+                  ? `${monthDay(ship.expectedShipKey)} → ${monthDay(pendingShipDate)}`
+                  : monthDay(pendingShipDate)
+              }\n${t("공동제작 상세의 예상 발송일이 이 날짜로 바뀌어요")}`
+            : undefined
+        }
+        confirmLabel={busy ? "처리 중…" : ship.expectedShipKey ? "바꾸기" : "정하기"}
+        onCancel={() => setPendingShipDate(null)}
+        onConfirm={async () => {
+          if (!pendingShipDate) return;
+          await changeShipDate(pendingShipDate);
+          setPendingShipDate(null);
+        }}
+      />
       <DatePickerSheet
         key={`date-${dateTarget ?? "closed"}`}
         visible={dateTarget !== null}
@@ -659,7 +691,7 @@ export default function ArtistShipManage() {
           const target = dateTarget;
           setDateTarget(null);
           if (target === "shipping") {
-            await changeShipDate(date);
+            pickShipDate(date);
           } else if (target === "payment") {
             // 결제 마감이 예상 발송일에 닿으면 서버도 막는다(PROJECT409_52)
             if (extendPastShipping(date, ship.expectedShipKey)) {

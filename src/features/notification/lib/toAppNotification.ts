@@ -118,10 +118,15 @@ export const notificationHref = (
   switch (target.type as NotificationTargetType) {
     case "PARTICIPATION":
       return { pathname: "/tickets/[ticketId]", params: { ticketId: id } };
+    // 작가 운영 안내(관리자 → 작가)는 내 공동제작·수요조사이므로 작가용 관리 화면으로
     case "PROJECT":
-      return { pathname: "/coproductions/[coproductionId]", params: { coproductionId: id } };
+      return notificationType === "OPERATION_NOTICE"
+        ? { pathname: "/artist/ship/[shipId]", params: { shipId: id } }
+        : { pathname: "/coproductions/[coproductionId]", params: { coproductionId: id } };
     case "SURVEY":
-      return { pathname: "/surveys/[surveyId]", params: { surveyId: id } };
+      return notificationType === "OPERATION_NOTICE"
+        ? { pathname: "/artist/survey/[surveyId]", params: { surveyId: id } }
+        : { pathname: "/surveys/[surveyId]", params: { surveyId: id } };
     case "ARTIST":
       return { pathname: "/artists/[artistId]", params: { artistId: id } };
     case "PROPOSAL":

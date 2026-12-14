@@ -1,17 +1,10 @@
-import { Platform, Share } from "react-native";
+import * as Clipboard from "expo-clipboard";
 
-export async function copyText(text: string): Promise<"copied" | "shared" | "failed"> {
-  if (Platform.OS === "web") {
-    try {
-      await navigator.clipboard.writeText(text);
-      return "copied";
-    } catch {
-      return "failed";
-    }
-  }
+// 클립보드에 복사한다 (앱 · 웹 공통). 공유 창은 열지 않는다
+export async function copyText(text: string): Promise<"copied" | "failed"> {
   try {
-    await Share.share({ message: text });
-    return "shared";
+    await Clipboard.setStringAsync(text);
+    return "copied";
   } catch {
     return "failed";
   }
