@@ -3,7 +3,6 @@ import { Image } from "expo-image";
 import { Fragment } from "react";
 import { Pressable, ScrollView, View } from "react-native";
 import type { ArtistReview, ReviewSummary } from "@/features/artistProfile/types";
-import useMyArtistReviews from "@/features/review/hooks/useMyArtistReviews";
 import Text from "@/shared/components/ui/Text";
 import TranslatedText from "@/shared/components/ui/TranslatedText";
 import { colors } from "@/shared/theme/colors";
@@ -135,7 +134,6 @@ interface ReviewsTabProps {
   reviewSummary: ReviewSummary;
   reviews: ArtistReview[];
   artistName: string;
-  artistId?: string;
   // 서버 후기일 때만 넘긴다 (도움돼요·다음 페이지)
   onToggleHelpful?: (review: ArtistReview) => void;
   onLoadMore?: () => void;
@@ -144,18 +142,14 @@ interface ReviewsTabProps {
 
 export default function ReviewsTab({
   title = "이전 공동제작 후기",
-  reviewSummary: baseSummary,
-  reviews: baseReviews,
+  reviewSummary,
+  reviews,
   artistName,
-  artistId,
   onToggleHelpful,
   onLoadMore,
   hasMore = true,
 }: ReviewsTabProps) {
   const t = useT();
-  const myReviews = useMyArtistReviews(artistId);
-  const reviews = [...myReviews, ...baseReviews];
-  const reviewSummary = { ...baseSummary, totalCount: baseSummary.totalCount + myReviews.length };
   return (
     <View className="px-5 pt-6">
       <View className="flex-row items-center justify-between">

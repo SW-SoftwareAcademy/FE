@@ -15,7 +15,7 @@ import {
 } from "@/features/coproduction/store/paymentMethodStore";
 import WalletCreateSheet from "@/features/paymentMethod/components/WalletCreateSheet";
 import useAddPaymentMethod from "@/features/paymentMethod/hooks/useAddPaymentMethod";
-import { useReviewStore } from "@/features/review/store/reviewStore";
+import useParticipationReview from "@/features/review/hooks/useParticipationReview";
 import TicketPass from "@/features/ticket/components/TicketPass";
 import TicketProgress from "@/features/ticket/components/TicketProgress";
 import { useCancelTicket, useReceiveTicket } from "@/features/ticket/hooks/useTicketMutations";
@@ -333,7 +333,9 @@ function TicketBody({ ticket }: { ticket: Ticket }) {
   const addMethod = useAddPaymentMethod(openPaySheet);
   const cancel = useCancelTicket();
   const receipt = useReceiveTicket();
-  const myReview = useReviewStore((state) => state.reviews[ticket.id]);
+  // 후기 작성 여부는 서버 상태(written·canWrite)로 정한다 · 받은 뱃표만 조회
+  const reviewState = useParticipationReview(ticket.id, status === "received");
+  const review = reviewState.data;
   // 내려간 공동제작은 결제했을 때만 환불 상태를 확인한다
   const removedPaid = item.closed === "removed" && Boolean(ticket.payment?.paidAt);
   // 결제한 배가 내려가거나 출항하지 못하면 환불 진행(계좌 요청 포함)을 확인한다
@@ -409,27 +411,31 @@ function TicketBody({ ticket }: { ticket: Ticket }) {
         </BottomBar>
       );
     }
-    if (status === "received") {
+    if (status === "received" && (review?.written || review?.canWrite)) {
+      const openReview = () =>
+        router.push({
+          pathname: "/tickets/review/[ticketId]",
+          params: { ticketId: ticket.id },
+        });
       return (
         <BottomBar>
-          {myReview ? (
-            <View className="h-[52px] flex-1 items-center justify-center rounded-[10px] bg-tint">
+          {review.written ? (
+            // 누르면 서버에 저장된 내 후기를 보여준다
+            <Pressable
+              onPress={openReview}
+              accessibilityRole="button"
+              className="h-[52px] flex-1 items-center justify-center rounded-[10px] bg-tint"
+            >
               <Text className="font-bold text-[15px] text-sub">탑승 후기를 남겼어요</Text>
-            </View>
+            </Pressable>
           ) : (
-            <PrimaryButton
-              label="탑승 후기 남기기"
-              onPress={() =>
-                router.push({
-                  pathname: "/tickets/review/[ticketId]",
-                  params: { ticketId: ticket.id },
-                })
-              }
-            />
+            <PrimaryButton label="탑승 후기 남기기" onPress={openReview} />
           )}
         </BottomBar>
       );
     }
+    // 후기 상태를 읽는 동안은 버튼을 잠깐 비워 둔다 (작성 전 버튼이 깜빡이지 않게)
+    if (status === "received" && reviewState.isPending) return null;
     if (status === "boarding" || status === "waiting") {
       return (
         <BottomBar>

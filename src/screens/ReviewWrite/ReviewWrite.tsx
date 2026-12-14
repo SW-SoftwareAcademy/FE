@@ -20,7 +20,13 @@ import {
   REVIEW_QUESTIONS,
 } from "@/features/review/constants";
 import { type ReviewFormValues, reviewSchema } from "@/features/review/schema";
-import { useReviewStore } from "@/features/review/store/reviewStore";
+import useParticipationReview, {
+  useSubmitReview,
+} from "@/features/review/hooks/useParticipationReview";
+import {
+  reviewSubmitErrorMessage,
+  toReviewFormValues,
+} from "@/features/review/lib/reviewSubmission";
 import useMyTickets from "@/features/ticket/hooks/useMyTickets";
 import type { Ticket } from "@/features/ticket/types";
 import BackHeader from "@/shared/components/layout/BackHeader";
@@ -39,31 +45,41 @@ const DEFAULT_VALUES: ReviewFormValues = {
   photos: [],
 };
 
-function ReviewForm({ ticket }: { ticket: Ticket }) {
+// written 이면 서버에 저장된 후기를 같은 화면에 읽기 전용으로 보여준다
+function ReviewForm({
+  ticket,
+  written = false,
+  initialValues = DEFAULT_VALUES,
+}: {
+  ticket: Ticket;
+  written?: boolean;
+  initialValues?: ReviewFormValues;
+}) {
   const t = useT();
   const { item, meta } = ticket;
-  const addReview = useReviewStore((state) => state.addReview);
+  const review = useSubmitReview(ticket.id);
   const {
     control,
     handleSubmit,
     formState: { isValid },
   } = useForm<ReviewFormValues>({
     resolver: zodResolver(reviewSchema),
-    defaultValues: DEFAULT_VALUES,
+    defaultValues: initialValues,
     mode: "onChange",
   });
   const contentLength = useWatch({ control, name: "content" }).trim().length;
+  const canSubmit = isValid && !written && !review.isPending;
 
-  const submit = handleSubmit((values) => {
-    addReview(ticket.id, {
-      ...values,
-      createdAt: new Date().toISOString(),
-      artistId: item.artistId,
-      goodsTitle: item.title,
-      goodsImage: item.image,
-    });
-    useToastStore.getState().show("탑승 후기를 남겼어요 · 작가님께도 알려드렸어요");
-    router.back();
+  // 저장이 성공했을 때만 작성 완료로 안내한다 (작가 알림은 보내지 않는다)
+  const submit = handleSubmit(async (values) => {
+    if (written || review.isPending) return;
+    try {
+      await review.submit(values);
+      useToastStore.getState().show("탑승 후기를 남겼어요");
+      router.back();
+    } catch (error) {
+      useToastStore.getState().show(reviewSubmitErrorMessage(error));
+    }
   });
 
   return (
@@ -107,6 +123,7 @@ function ReviewForm({ ticket }: { ticket: Ticket }) {
                   options={question.options}
                   value={field.value}
                   onChange={field.onChange}
+                  disabled={written}
                 />
               )}
             />
@@ -129,6 +146,7 @@ function ReviewForm({ ticket }: { ticket: Ticket }) {
               value={field.value}
               onChangeText={field.onChange}
               onBlur={field.onBlur}
+              editable={!written}
               multiline
               maxLength={REVIEW_MAX_LENGTH}
               placeholder={t(
@@ -155,7 +173,12 @@ function ReviewForm({ ticket }: { ticket: Ticket }) {
             control={control}
             name="photos"
             render={({ field }) => (
-              <PhotoPicker max={REVIEW_PHOTO_MAX} value={field.value} onChange={field.onChange} />
+              <PhotoPicker
+                max={REVIEW_PHOTO_MAX}
+                value={field.value}
+                onChange={field.onChange}
+                readOnly={written}
+              />
             )}
           />
         </View>
@@ -170,11 +193,15 @@ function ReviewForm({ ticket }: { ticket: Ticket }) {
       <View className="border-t border-line bg-paper px-5 pb-3 pt-3">
         <Pressable
           onPress={() => submit()}
-          disabled={!isValid}
-          className={`h-[52px] items-center justify-center rounded-[10px] ${isValid ? "bg-navy active:bg-navy-pressed" : "bg-[#E5E5E5]"}`}
+          disabled={!canSubmit}
+          className={`h-[52px] items-center justify-center rounded-[10px] ${canSubmit ? "bg-navy active:bg-navy-pressed" : "bg-[#E5E5E5]"}`}
         >
-          <Text className={`font-bold text-[16px] ${isValid ? "text-white" : "text-sub"}`}>
-            후기 등록하기
+          <Text className={`font-bold text-[16px] ${canSubmit ? "text-white" : "text-sub"}`}>
+            {written
+              ? "탑승 후기를 남겼어요"
+              : review.isPending
+                ? "등록하고 있어요"
+                : "후기 등록하기"}
           </Text>
         </Pressable>
       </View>
@@ -186,20 +213,37 @@ export default function ReviewWrite() {
   const { ticketId = "" } = useLocalSearchParams<{ ticketId: string }>();
   const { tickets, isPending } = useMyTickets();
   const ticket = tickets.find(({ id }) => id === ticketId);
+  // 작성 여부는 서버 상태로 정한다 (앱을 다시 켜도 유지)
+  const reviewState = useParticipationReview(ticketId);
+  const state = reviewState.data;
+  const message = !ticket
+    ? "뱃표를 찾을 수 없어요"
+    : reviewState.isError
+      ? reviewState.error?.status === 404
+        ? "뱃표를 찾을 수 없어요"
+        : "후기 정보를 불러오지 못했어요"
+      : state && !state.written && !state.canWrite
+        ? "지금은 이 뱃표에 후기를 남길 수 없어요"
+        : undefined;
 
   return (
     <SafeAreaView edges={["top", "bottom"]} className="flex-1 bg-paper">
       <BackHeader title="탑승 후기 쓰기" />
-      {isPending ? (
+      {isPending || (ticket && reviewState.isPending) ? (
         <View className="gap-4 px-5 pt-3">
           <Skeleton height={76} radius={12} />
           <Skeleton height={240} radius={12} />
         </View>
-      ) : ticket ? (
-        <ReviewForm ticket={ticket} />
+      ) : ticket && !message ? (
+        <ReviewForm
+          key={state?.written ? "written" : "new"}
+          ticket={ticket}
+          written={state?.written}
+          initialValues={state?.written ? toReviewFormValues(state) : DEFAULT_VALUES}
+        />
       ) : (
         <View className="flex-1 items-center justify-center">
-          <Text className="text-[14px] text-sub">뱃표를 찾을 수 없어요</Text>
+          <Text className="text-[14px] text-sub">{message}</Text>
         </View>
       )}
     </SafeAreaView>

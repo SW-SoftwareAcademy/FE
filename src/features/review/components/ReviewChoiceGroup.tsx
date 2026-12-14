@@ -7,6 +7,8 @@ interface ReviewChoiceGroupProps {
   options: readonly string[];
   value: string;
   onChange: (value: string) => void;
+  // 작성 완료 후기를 보여줄 때는 고를 수 없다
+  disabled?: boolean;
 }
 
 export default function ReviewChoiceGroup({
@@ -15,6 +17,7 @@ export default function ReviewChoiceGroup({
   options,
   value,
   onChange,
+  disabled = false,
 }: ReviewChoiceGroupProps) {
   return (
     <View>
@@ -30,8 +33,9 @@ export default function ReviewChoiceGroup({
             <Pressable
               key={option}
               onPress={() => onChange(option)}
+              disabled={disabled}
               accessibilityRole="radio"
-              accessibilityState={{ selected }}
+              accessibilityState={{ selected, disabled }}
               className={`h-11 flex-1 items-center justify-center rounded-[10px] border ${
                 selected ? "border-navy bg-navy active:bg-navy-pressed" : "border-line bg-card"
               }`}

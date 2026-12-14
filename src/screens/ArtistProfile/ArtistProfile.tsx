@@ -70,7 +70,6 @@ export function TabContent({ tab, profile }: { tab: ProfileTab; profile: ArtistP
         reviewSummary={profile.reviewSummary}
         reviews={profile.reviews}
         artistName={profile.artist.name}
-        artistId={profile.artist.id}
       />
     );
   }
@@ -154,7 +153,6 @@ function FanTabContent({ tab, artistId, artistName, about, posts, boats, reviews
       reviewSummary={reviews.data?.summary ?? { totalCount: 0, scores: [] }}
       reviews={reviews.data?.reviews ?? []}
       artistName={artistName}
-      artistId={artistId}
       onToggleHelpful={toggleHelpful}
       onLoadMore={() => {
         if (!reviews.isFetchingNextPage) reviews.fetchNextPage();
