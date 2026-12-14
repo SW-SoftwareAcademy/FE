@@ -4,6 +4,10 @@ import { queryClient } from "@/shared/api/queryClient";
 
 const meKey = getGetMeQueryKey();
 
+// 내 정보는 응답으로 바로 채웠으니 다시 받지 않는다
+export const isOtherThanMe = ({ queryKey }: { queryKey: readonly unknown[] }) =>
+  queryKey[0] !== meKey[0];
+
 // 언어·통화는 내 정보 캐시에 바로 반영하고 실패하면 되돌린다
 export default function useUpdateLocale() {
   return useUpdateMyLocale({
@@ -24,10 +28,15 @@ export default function useUpdateLocale() {
       onError: (_error, _variables, context) => {
         if (context?.previous) queryClient.setQueryData(meKey, context.previous);
       },
-      onSuccess: (locale) =>
+      onSuccess: (locale, { data }) => {
         queryClient.setQueryData<MemberMeResponse>(meKey, (current) =>
           current ? { ...current, ...locale } : current,
-        ),
+        );
+        // 표시 통화·국가가 바뀌면 서버가 환산한 금액(display*)·견적이 담긴 캐시를 모두 다시 받는다
+        if (data.displayCurrency || data.countryCode) {
+          void queryClient.invalidateQueries({ predicate: isOtherThanMe });
+        }
+      },
     },
   });
 }

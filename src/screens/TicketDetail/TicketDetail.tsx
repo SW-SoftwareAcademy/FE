@@ -25,7 +25,9 @@ import useTicketQuery, {
 } from "@/features/ticket/hooks/useTicketQuery";
 import { ticketCountryLabel, toEscrowTerms } from "@/features/ticket/lib/toTicket";
 import type { Ticket } from "@/features/ticket/types";
-import type { TicketPaymentDetailsCheckoutState, TicketRefund } from "@/shared/api/generated/model";
+import type { TicketRefund } from "@/shared/api/generated/model";
+import usePaymentRecheck from "@/features/ticket/hooks/usePaymentRecheck";
+import { toCheckoutGate } from "@/features/ticket/lib/checkoutGate";
 import BackHeader from "@/shared/components/layout/BackHeader";
 import EscrowSection from "@/features/web3/components/EscrowSection";
 import CenterButton from "@/shared/components/ui/CenterButton";
@@ -35,6 +37,7 @@ import Skeleton from "@/shared/components/ui/Skeleton";
 import Text from "@/shared/components/ui/Text";
 import { useT } from "@/shared/i18n";
 import { formatWon } from "@/shared/lib/currency";
+import { formatPriceDisplay } from "@/shared/lib/priceDisplay";
 import { useToastStore } from "@/shared/stores/toastStore";
 import { colors } from "@/shared/theme/colors";
 
@@ -83,15 +86,6 @@ const END_MESSAGE: Partial<
     t("대기 {{n}}번이에요", { n: item.waitNumber }),
     "결제하지 않은 자리가 생기면 순서대로 알려드려요. 대기 중엔 결제되지 않아요.",
   ],
-};
-
-// 카드 결제 상태 안내 (결제 대기 중일 때)
-const CHECKOUT_NOTICE: Partial<Record<TicketPaymentDetailsCheckoutState, string>> = {
-  WAITING: "카드 승인을 확인하고 있어요",
-  FAILED: "카드 결제가 안 됐어요 · 기한 안에 다시 결제해 주세요",
-  REVIEW_REQUIRED: "결제 확인이 필요해 살펴보고 있어요",
-  CANCELLED: "카드 승인이 취소됐어요",
-  EXPIRED: "결제 기한이 지났어요",
 };
 
 function InfoBox({ title, body }: { title: string; body: string }) {
@@ -360,16 +354,23 @@ function TicketBody({ ticket, onRefresh }: { ticket: Ticket; onRefresh: () => vo
   );
   const refund = paymentQuery.data?.refund;
   const checkoutState = paymentQuery.data?.checkoutState;
-  const checkoutNotice = checkoutState ? CHECKOUT_NOTICE[checkoutState] : undefined;
+  // 카드 결제 버튼 기준은 결제 화면들과 같다 (승인 확인 중이면 막고 다시 확인만)
+  const gate = toCheckoutGate(paymentQuery.data);
+  const checkoutNotice = gate.notice;
+  const recheck = usePaymentRecheck(Number(ticket.id));
   // 서버 canPay 는 카드 결제 전용이라 USDC 뱃표는 늘 false 로 온다. USDC 는 안전결제가 켜져 있으면 연다
   const usdcDue = paymentQuery.data?.method?.type === "USDC";
-  const canPay =
-    (usdcDue ? isWeb3Enabled : paymentQuery.data?.canPay !== false) && item.closed !== "removed";
+  const canPay = (usdcDue ? isWeb3Enabled : gate.canPay) && item.closed !== "removed";
+  const recheckable = !usdcDue && gate.reviewing && item.closed !== "removed";
   const amount = ticket.paymentAmount ?? 0;
   // 환불 진행이 있으면 그 상태로만 완료를 판단한다 (계좌 미제출·확인 중은 완료가 아님)
   const refunded = refund
     ? refund.status === "COMPLETED"
     : paymentQuery.data?.paymentStatus === "REFUNDED";
+  // 표시 통화 금액 (결제 정보 → 뱃표 순, 없으면 원화)
+  const displayAmountText =
+    formatPriceDisplay(paymentQuery.data?.displayAmounts?.totalAmount) ?? ticket.paymentAmountText;
+  const amountText = displayAmountText ?? formatWon(amount);
   const ended = END_MESSAGE[status]?.(ticket, { refunded, t });
   const trackingUrl = meta.trackingUrl;
   const showProgress = !ended;
@@ -595,13 +596,17 @@ function TicketBody({ ticket, onRefresh }: { ticket: Ticket; onRefresh: () => vo
         <View className="border-t border-line bg-paper px-5 pt-3">
           <PrimaryButton
             fill={false}
-            disabled={!canPay}
+            disabled={recheckable ? recheck.isPending : !canPay}
             label={
-              canPay
-                ? `${t(checkoutState === "FAILED" ? "다시 결제하기" : "지금 결제하기")} · ${formatWon(amount)}`
-                : (checkoutNotice ?? "지금은 결제할 수 없어요")
+              recheckable
+                ? t(recheck.isPending ? "확인하고 있어요" : "결제 상태 다시 확인하기")
+                : canPay
+                  ? `${t(checkoutState === "FAILED" ? "다시 결제하기" : "지금 결제하기")} · ${amountText}`
+                  : (checkoutNotice ?? "지금은 결제할 수 없어요")
             }
-            onPress={openPaySheet}
+            onPress={
+              recheckable ? () => recheck.recheck(paymentQuery.data?.paymentId) : openPaySheet
+            }
           />
           <Pressable
             onPress={() => setSheet("cancel")}
@@ -617,6 +622,7 @@ function TicketBody({ ticket, onRefresh }: { ticket: Ticket; onRefresh: () => vo
         key={sheetKey}
         visible={sheet === "pay"}
         amount={amount}
+        amountText={displayAmountText}
         methods={methods}
         defaultMethodId={defaultCardId}
         onClose={() => setSheet(null)}

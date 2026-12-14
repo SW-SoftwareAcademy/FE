@@ -21,6 +21,19 @@ export interface QuoteAmounts {
   perUnitFee?: number;
   // 서버가 표시 통화로 환산한 개당 묶음 배송비 문구 (없으면 원화)
   perUnitFeeText?: string;
+  nextTierQuantity?: number;
+  nextTierFeePerUnit?: number;
+  nextTierFeeText?: string;
+  // 이 견적의 선택 수량 (최상위 quantity. 나라 누적 수량 boatQuantity 와 다르다)
+  quantity?: number;
+  // 회원 표시 통화 금액 문구 (displayAmounts). 없는 항목은 원화로 보여 준다
+  texts?: {
+    goods?: string;
+    bundleFee?: string;
+    domesticFee?: string;
+    tax?: string;
+    total?: string;
+  };
 }
 
 export const toQuoteAmounts = (quote: BoardingQuote): QuoteAmounts => {
@@ -28,7 +41,7 @@ export const toQuoteAmounts = (quote: BoardingQuote): QuoteAmounts => {
   const domesticFee = quote.domesticShippingFee ?? 0;
   const tax = quote.dutiesAndTaxes ?? 0;
   const total = quote.totalAmount ?? 0;
-  const { shipping } = quote;
+  const { shipping, displayAmounts: display } = quote;
 
   return {
     goods,
@@ -43,10 +56,22 @@ export const toQuoteAmounts = (quote: BoardingQuote): QuoteAmounts => {
     boatQuantity: shipping?.countryQuantity,
     perUnitFee: shipping?.feePerUnit,
     perUnitFeeText: formatPriceDisplay(shipping?.displayFeePerUnit),
+    nextTierQuantity: shipping?.nextTierQuantity,
+    nextTierFeePerUnit: shipping?.nextTierFeePerUnit,
+    nextTierFeeText: formatPriceDisplay(shipping?.displayNextTierFeePerUnit),
+    quantity: quote.quantity,
+    texts: {
+      goods: formatPriceDisplay(display?.itemAmount),
+      bundleFee: formatPriceDisplay(display?.bundleShippingFee),
+      domesticFee: formatPriceDisplay(display?.domesticShippingFee),
+      tax: formatPriceDisplay(display?.dutiesAndTaxes),
+      total: formatPriceDisplay(display?.totalAmount),
+    },
   };
 };
 
-// 현재 위치·수량 기준 서버 예상 금액 (로그인 필요)
+// 현재 위치·수량 기준 서버 예상 금액 (로그인 필요). 수량이 쿼리 키에 들어가 수량마다 다시 조회하고,
+// 앞 수량의 늦은 응답은 그 수량 키에만 들어가 최신 수량 견적을 덮지 않는다
 export default function useBoardingQuote(id: string, quantity: number, enabled: boolean) {
   const projectId = toProjectId(id);
 

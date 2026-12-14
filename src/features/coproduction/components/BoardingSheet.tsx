@@ -164,7 +164,7 @@ export default function BoardingSheet({
   const myCountry = item.shippingCountries.find((country) => country.isMine)?.code ?? memberCountry;
   const estimate = estimateBoarding(item, myCountry, quantity, !isWaitlist);
   // 서버 견적이 오면 그 금액을, 오기 전·실패 시에는 화면 계산값을 보여 준다
-  const { data: quote } = useBoardingQuote(item.id, quantity, visible);
+  const { data: quote, isFetching: quoteLoading } = useBoardingQuote(item.id, quantity, visible);
   const paymentMethod =
     methods.find((method) => method.id === chosenId) ??
     methods.find((method) => method.id === defaultCardId) ??
@@ -175,20 +175,33 @@ export default function BoardingSheet({
 
   if (!estimate) return null;
 
-  const amounts = quote ?? estimate;
+  // 지금 고른 수량의 견적만 쓴다 (수량을 바꾸는 동안 앞 수량 견적이 남아 있으면 화면 계산값으로)
+  const fresh =
+    quote && (quote.quantity === undefined || quote.quantity === quantity) ? quote : undefined;
+  const amounts = fresh ?? estimate;
+  // 새 수량 견적을 받는 중이면 통화가 섞이지 않게 금액을 잠깐 비워 둔다
+  const waitingQuote = hasQuantity && !fresh && quoteLoading;
+  // 표시 금액은 회원 표시 통화(서버 displayAmounts), 없는 항목만 원화
+  const texts = fresh?.texts ?? {};
   // 개당 묶음 배송비: 서버 견적 → 상세의 나라별 값 → 원화 순으로 표시 통화 문구를 쓴다
-  const perUnitFeeText = quote
-    ? (quote.perUnitFeeText ?? formatWon(quote.perUnitFee ?? estimate.perUnitFee))
-    : (estimate.country.perUnitFeeText ?? formatWon(estimate.perUnitFee));
+  // 견적이 없을 때(실패 등)는 화면 계산값이 모두 원화라 개당 배송비도 원화로 맞춘다
+  const perUnitFeeText = fresh
+    ? (fresh.perUnitFeeText ?? formatWon(fresh.perUnitFee ?? estimate.perUnitFee))
+    : formatWon(estimate.perUnitFee);
+  const nextTier = fresh?.nextTierQuantity
+    ? {
+        n: fresh.nextTierQuantity,
+        fee: fresh.nextTierFeeText ?? formatWon(fresh.nextTierFeePerUnit ?? 0),
+      }
+    : estimate.nextTier
+      ? { n: estimate.nextTier.minQuantity, fee: formatWon(estimate.nextTier.fee) }
+      : undefined;
   const waitingCount = item.waitingCount ?? 0;
-  const myWaitNumber = quote?.expectedWaitingNumber ?? waitingCount + 1;
+  const myWaitNumber = fresh?.expectedWaitingNumber ?? waitingCount + 1;
   const tierHint = isWaitlist
     ? t("지금 대기 {{count}}명 · 내 순서는 {{n}}번이에요", { count: waitingCount, n: myWaitNumber })
-    : estimate.nextTier
-      ? t("{{n}}개가 모이면 묶음 배송비가 개당 {{fee}}으로 내려가요", {
-          n: estimate.nextTier.minQuantity,
-          fee: formatWon(estimate.nextTier.fee),
-        })
+    : nextTier
+      ? t("{{n}}개가 모이면 묶음 배송비가 개당 {{fee}}으로 내려가요", nextTier)
       : estimate.currentTier.minQuantity > 0
         ? t("{{country}} 배가 {{n}}개 구간이라 개당 {{fee}}이에요", {
             country: t(estimate.country.label),
@@ -199,7 +212,9 @@ export default function BoardingSheet({
             country: t(estimate.country.label),
             fee: perUnitFeeText,
           });
-  const amount = (value: number) => (hasQuantity ? formatWon(value) : "—");
+  const amount = (value: number, text?: string) =>
+    hasQuantity && !waitingQuote ? (text ?? formatWon(value)) : "—";
+  const approxTotal = fresh?.approxTotal ?? approx(amounts.total, fresh?.totalUsd);
 
   return (
     <BottomSheet visible={visible} onClose={onClose}>
@@ -246,30 +261,32 @@ export default function BoardingSheet({
           <View className="mt-5 gap-4 rounded-2xl bg-tint px-[18px] py-[18px]">
             <SummaryRow
               label={hasQuantity ? t("상품 금액 ({{n}}개)", { n: quantity }) : "상품 금액"}
-              value={amount(amounts.goods)}
+              value={amount(amounts.goods, texts.goods)}
             />
             <SummaryRow
               label="묶음 배송비"
               caption={t("{{country}} 배 {{n}}개 · 개당 {{fee}}", {
                 country: t(estimate.country.label),
-                n: quote?.boatQuantity ?? estimate.boatQuantity,
+                // 선택 수량 (서버 shipping.countryQuantity 는 나라 전체 누적이라 쓰지 않는다)
+                n: quantity,
                 fee: perUnitFeeText,
               })}
-              value={amount(amounts.bundleFee)}
+              value={amount(amounts.bundleFee, texts.bundleFee)}
             />
-            <SummaryRow label="국내 배송" value={amount(amounts.domesticFee)} />
-            <SummaryRow label="관세·세금" value={amount(amounts.tax)} />
+            <SummaryRow label="국내 배송" value={amount(amounts.domesticFee, texts.domesticFee)} />
+            <SummaryRow label="관세·세금" value={amount(amounts.tax, texts.tax)} />
             <View className="mt-2 flex-row items-center justify-between">
               <Text className="font-bold text-[15px]">
                 {isWaitlist ? "자리가 나면 낼 금액" : "예상 합계"}
               </Text>
               {hasQuantity ? (
                 <View className="items-end">
-                  <Text className="font-bold text-[22px]">{formatWon(amounts.total)}</Text>
-                  {(quote?.approxTotal ?? approx(amounts.total, quote?.totalUsd)) && (
-                    <Text className="text-[12px] text-sub">
-                      {quote?.approxTotal ?? approx(amounts.total, quote?.totalUsd)}
-                    </Text>
+                  <Text className="font-bold text-[22px]">
+                    {amount(amounts.total, texts.total)}
+                  </Text>
+                  {/* 표시 통화 합계를 보여 주면 참고 금액은 따로 붙이지 않는다 */}
+                  {!texts.total && !waitingQuote && approxTotal && (
+                    <Text className="text-[12px] text-sub">{approxTotal}</Text>
                   )}
                 </View>
               ) : (

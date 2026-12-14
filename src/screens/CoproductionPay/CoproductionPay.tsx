@@ -34,6 +34,7 @@ import Skeleton from "@/shared/components/ui/Skeleton";
 import Text from "@/shared/components/ui/Text";
 import { tr, useT } from "@/shared/i18n";
 import { formatWon } from "@/shared/lib/currency";
+import { formatPriceDisplay } from "@/shared/lib/priceDisplay";
 import { env, isWeb3Enabled } from "@/shared/lib/env";
 import { useToastStore } from "@/shared/stores/toastStore";
 import { colors } from "@/shared/theme/colors";
@@ -84,7 +85,7 @@ function PayBody({ detail, ticketId }: { detail: CoproductionDetail; ticketId?: 
   const escrowDemo = useEscrowStatusQuery(participationId).data?.demo;
   const live = isWeb3Enabled;
   // 발송 기한은 서버 결제 조회 값을 쓴다. 연동 전에는 비어 있을 수 있어 안내만 하고 막지 않는다 (최종 판단은 서버)
-  const paymentQuery = useTicketPayment(participationId?.toString(), live);
+  const paymentQuery = useTicketPayment(participationId?.toString());
   const terms = toEscrowTerms(paymentQuery.data);
   const noShipDate = live && terms.shipDeadlineMissing;
   const liveBalance = circleBalance ? unitsToDisplayNumber(circleBalance.amount) : 0;
@@ -136,6 +137,12 @@ function PayBody({ detail, ticketId }: { detail: CoproductionDetail; ticketId?: 
   }
 
   const countryLabel = t(estimate.country.label);
+  // 표시 금액은 회원 표시 통화(서버 displayAmounts), 없으면 원화. 실제 보낼 USDC 는 아래 계산 그대로
+  const display = paymentQuery.data?.displayAmounts;
+  const shown = (price: Parameters<typeof formatPriceDisplay>[0], won: number) =>
+    formatPriceDisplay(price) ?? formatWon(won);
+  const totalText = formatPriceDisplay(display?.totalAmount);
+  const wonShown = !display?.totalAmount?.currency || display.totalAmount.currency === "KRW";
   const boardedTotal = item.myEstimatedTotal;
   const diff = boardedTotal ? boardedTotal - estimate.total : 0;
   const needUsdc = Number(toUsdc(estimate.total));
@@ -168,24 +175,26 @@ function PayBody({ detail, ticketId }: { detail: CoproductionDetail; ticketId?: 
           <Row
             label={t("상품 금액 · {{n}}개 × {{price}}", {
               n: quantity,
-              price: formatWon(item.price),
+              price:
+                formatPriceDisplay(display?.unitPrice) ?? item.priceText ?? formatWon(item.price),
             })}
-            value={formatWon(estimate.goods)}
+            value={shown(display?.itemAmount, estimate.goods)}
           />
           <Row
             label={t("묶음 배송비 · {{country}} 배 {{n}}개 구간으로 확정", {
               country: countryLabel,
               n: estimate.currentTier.minQuantity,
             })}
-            value={formatWon(estimate.bundleFee)}
+            value={shown(display?.bundleShippingFee, estimate.bundleFee)}
           />
           <Row
             label={t("{{country}} 국내 배송 (우리 집까지)", { country: countryLabel })}
-            value={formatWon(estimate.domesticFee)}
+            value={shown(display?.domesticShippingFee, estimate.domesticFee)}
           />
-          <Row label="관세·세금" value={formatWon(estimate.tax)} />
+          <Row label="관세·세금" value={shown(display?.dutiesAndTaxes, estimate.tax)} />
         </View>
-        {boardedTotal !== undefined && diff !== 0 && (
+        {/* 탑승 때 합계는 원화 기록뿐이라 다른 통화로 보는 회원에겐 비교 문구를 섞지 않는다 */}
+        {boardedTotal !== undefined && diff !== 0 && wonShown && (
           <Text className="mt-3 text-[12px] leading-[19px] text-sub">
             {t(
               diff > 0
@@ -203,7 +212,7 @@ function PayBody({ detail, ticketId }: { detail: CoproductionDetail; ticketId?: 
         <View className="my-5 h-px bg-line" />
         <Row
           label="합계"
-          value={withApprox(formatWon(estimate.total), approx(estimate.total))}
+          value={totalText ?? withApprox(formatWon(estimate.total), approx(estimate.total))}
           bold
         />
         <View className="mt-10 gap-4">
@@ -291,7 +300,9 @@ function PayBody({ detail, ticketId }: { detail: CoproductionDetail; ticketId?: 
                       action: t(live ? "테스트 USDC 받기" : "USDC 충전하기"),
                       n: shortfall.toFixed(2),
                     })
-                  : t("USDC로 결제하기 · {{total}}", { total: formatWon(estimate.total) })}
+                  : t("USDC로 결제하기 · {{total}}", {
+                      total: totalText ?? formatWon(estimate.total),
+                    })}
           </Text>
         </Pressable>
         <Pressable
