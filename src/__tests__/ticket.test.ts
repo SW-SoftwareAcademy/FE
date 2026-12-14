@@ -7,6 +7,8 @@ import {
 import { formatCharge } from "@/features/ticket/lib/cardCharge";
 import { toDotDate, toMonthDay, toRemainingLabel } from "@/features/ticket/lib/ticketDate";
 import { ticketCountryLabel, toTicket, toTicketDetail } from "@/features/ticket/lib/toTicket";
+import { toProgressSteps } from "@/features/ticket/lib/ticketProgress";
+import { ACTIVE_GROUP_OF } from "@/features/ticket/constants";
 
 const project = {
   projectId: 7,
@@ -90,6 +92,98 @@ describe("toTicketDetail", () => {
     expect(ticket?.item.closed).toBe("removed");
     expect(ticket?.payment).toMatchObject({ paymentId: 501, method: "card" });
     expect(ticket?.amounts).toMatchObject({ goods: 20000, total: 32000, tax: 0 });
+  });
+
+  it("내려간 공동제작은 진행 중 뱃표 상태보다 우선한다 (지난 상태는 그대로)", () => {
+    const base = { participationId: 1, project: { ...project, status: "TAKEN_DOWN" as const } };
+    expect(
+      toTicketDetail({ ...base, status: "DEPARTURE_PENDING", displayState: "DEPARTURE_PENDING" })
+        ?.status,
+    ).toBe("failed");
+    expect(
+      toTicketDetail({ ...base, status: "PAYMENT_PENDING", displayState: "PAYMENT_PENDING" })
+        ?.status,
+    ).toBe("failed");
+    expect(
+      toTicketDetail({ ...base, status: "CANCELLED", displayState: "CANCELLED" })?.status,
+    ).toBe("cancelled");
+  });
+
+  it("결제 인원은 paymentProgress 가 있을 때만 담는다", () => {
+    const withProgress = toTicketDetail({
+      participationId: 1,
+      status: "PAYMENT_PENDING",
+      paymentProgress: { paidCount: 1, participantCount: 2 },
+      participantCount: 2,
+    });
+    expect(withProgress?.paymentProgress).toEqual({ paidCount: 1, participantCount: 2 });
+
+    const noProgress = toTicketDetail({
+      participationId: 1,
+      status: "DEPARTURE_PENDING",
+      participantCount: 2,
+    });
+    expect(noProgress?.paymentProgress).toBeUndefined();
+    expect(
+      toTicketDetail({
+        participationId: 1,
+        status: "PAYMENT_PENDING",
+        paymentProgress: { participantCount: 2 },
+      })?.paymentProgress,
+    ).toBeUndefined();
+  });
+});
+
+describe("뱃표 진행 상황", () => {
+  const serverTicket = toTicketDetail({
+    participationId: 9,
+    status: "SHIPPED",
+    displayState: "DEPARTED",
+    timeline: [
+      { step: "BOARDED", date: "2026-11-06", current: false },
+      { step: "GOAL_REACHED", date: "2026-11-10", current: false },
+      { step: "PAYMENT", date: "2026-11-19", current: false },
+      { step: "PRODUCTION", date: "2026-11-24", current: false },
+      { step: "DEPARTED", date: "2026-12-01", current: false },
+      { step: "SHIPPED", date: "2026-12-03", current: true },
+      { step: "ARRIVED_AT_HUB", current: false },
+      { step: "LOCAL_DELIVERY", current: false },
+    ],
+  });
+
+  it("서버 배열 순서와 current 를 그대로 쓰고, 날짜 없는 단계는 비운다", () => {
+    const steps = toProgressSteps("launched", "shipped", serverTicket!.meta);
+
+    expect(steps.map((step) => step.key)).toEqual([
+      "boarded",
+      "goal",
+      "paid",
+      "producing",
+      "launched",
+      "shippedOut",
+      "arrived",
+      "delivering",
+    ]);
+    expect(steps.find((step) => step.current)?.key).toBe("shippedOut");
+    expect(steps.find((step) => step.key === "producing")?.date).toBe("11.24");
+    expect(steps.find((step) => step.key === "launched")?.date).toBe("12.01");
+    expect(steps.find((step) => step.key === "arrived")).toMatchObject({
+      done: false,
+      date: undefined,
+    });
+    expect(steps.find((step) => step.key === "delivering")?.current).toBe(false);
+  });
+
+  it("서버 타임라인이 없으면 국제 발송을 우리 집 배송으로 보지 않는다", () => {
+    const steps = toProgressSteps("launched", "shipped", {});
+    expect(steps.find((step) => step.current)?.key).toBe("shippedOut");
+  });
+});
+
+describe("내 뱃표 묶음", () => {
+  it("자리 대기는 결제 대기 칩에 섞지 않는다", () => {
+    expect(ACTIVE_GROUP_OF.waiting).toBe("waiting");
+    expect(ACTIVE_GROUP_OF.paymentDue).toBe("paymentDue");
   });
 });
 

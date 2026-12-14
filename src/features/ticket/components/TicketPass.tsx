@@ -72,7 +72,7 @@ export default function TicketPass({ ticket }: { ticket: Ticket }) {
                 : `No.${item.boardingNumber}`}
           </Text>
         </View>
-        <TicketStamp status={status} large />
+        <TicketStamp status={status} removed={item.closed === "removed"} large />
       </View>
     </View>
   );

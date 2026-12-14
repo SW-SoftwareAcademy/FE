@@ -9,7 +9,8 @@ export type PastTicketStatus = "received" | "cancelled" | "failed" | "expired" |
 
 export type TicketStatus = ActiveTicketStatus | PastTicketStatus;
 
-export type ActiveTicketGroup = "boarding" | "paymentDue" | "awaitingLaunch" | "launched";
+export type ActiveTicketGroup =
+  "boarding" | "paymentDue" | "waiting" | "awaitingLaunch" | "launched";
 
 export type PastTicketGroup = "received" | "ended";
 
@@ -25,9 +26,10 @@ export interface TicketMeta {
   option?: string;
   deadlineLabel?: string;
   steps?: Partial<Record<TicketStepKey, string>>;
+  // 서버 타임라인 단계 순서 (서버 배열 그대로)
+  timeline?: TicketStepKey[];
   // 서버 타임라인의 지금 단계 (없으면 뱃표 상태로 추정)
   currentStep?: TicketStepKey;
-  departedLabel?: string;
   // 출항일 2026.11.12 (뱃표 공유 이미지)
   departedAt?: string;
   carrier?: string;
@@ -109,4 +111,6 @@ export interface Ticket {
   refundAmountText?: string;
   amounts?: TicketAmounts;
   payment?: TicketPaymentInfo;
+  // 결제 진행 인원 (서버 paymentProgress). 객체가 없는 단계면 비어 있다
+  paymentProgress?: { paidCount: number; participantCount: number };
 }

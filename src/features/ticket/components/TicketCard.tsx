@@ -31,6 +31,9 @@ const getInfo = (ticket: Ticket, t: Translate) => {
   const quantity = item.myQuantity ?? 0;
   const base = t("{{country}} · {{n}}개", { country, n: quantity });
 
+  // 관리자가 내린 공동제작은 뱃표 진행 상태보다 먼저 알린다
+  if (item.closed === "removed" && status !== "cancelled")
+    return "운영 정책에 맞지 않아 내려갔어요";
   if (status === "paymentDue") {
     const amount =
       paymentAmount !== undefined
@@ -50,10 +53,14 @@ const getInfo = (ticket: Ticket, t: Translate) => {
   }
   if (status === "awaitingLaunch") {
     if (meta.progressNote) return meta.progressNote;
-    if (item.status === "paying" && item.totalPeople !== undefined) {
+    if (
+      item.status === "paying" &&
+      item.totalPeople !== undefined &&
+      item.paidPeople !== undefined
+    ) {
       return t("결제 완료 · {{total}}명 중 {{paid}}명 결제", {
         total: item.totalPeople,
-        paid: item.paidPeople ?? 0,
+        paid: item.paidPeople,
       });
     }
     return "결제 완료 · 곧 제작을 시작해요";
@@ -74,7 +81,8 @@ const getInfo = (ticket: Ticket, t: Translate) => {
   }
   if (!meta.canConfirmReceipt) return meta.progressNote ?? "제작 중이에요";
 
-  return "우리 집으로 보냈어요 · 배송 조회";
+  // 서버 송장은 나라 물류센터까지의 국제 발송이라 '우리 집으로'라고 하지 않는다
+  return t("{{country}} 물류센터로 보냈어요 · 배송 조회", { country });
 };
 
 interface TicketCardProps {
@@ -180,7 +188,7 @@ export default function TicketCard({ ticket, onPress }: TicketCardProps) {
                 : `No.${item.boardingNumber}`}
           </Text>
         </View>
-        <TicketStamp status={status} />
+        <TicketStamp status={status} removed={item.closed === "removed"} />
       </View>
     </Pressable>
   );

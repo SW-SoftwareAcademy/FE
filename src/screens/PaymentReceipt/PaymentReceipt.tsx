@@ -4,6 +4,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { toServerId } from "@/features/ticket/hooks/useTicketQuery";
 import { formatCharge } from "@/features/ticket/lib/cardCharge";
 import { toDateTimeLabel } from "@/features/ticket/lib/ticketDate";
+import { isApiError } from "@/shared/api/apiError";
 import { useGetPaymentReceipt } from "@/shared/api/generated/card-payment/card-payment";
 import type { PaymentReceipt as Receipt } from "@/shared/api/generated/model";
 import { STALE_TIME } from "@/shared/api/queryClient";
@@ -50,7 +51,8 @@ function ReceiptBody({ receipt }: { receipt: Receipt }) {
       <View className="gap-4">
         <Row label="결제 일시" value={paidAt} />
         <Row label="결제 수단" value={card || "카드"} />
-        {receipt.approvalNumber && <Row label="승인 번호" value={receipt.approvalNumber} />}
+        {/* 포트원에서 확인할 수 없으면 null → 다른 칸처럼 '-' (번호를 만들지 않는다) */}
+        <Row label="승인 번호" value={receipt.approvalNumber || "-"} />
       </View>
       {amounts && (
         <>
@@ -91,9 +93,11 @@ function ReceiptBody({ receipt }: { receipt: Receipt }) {
 export default function PaymentReceipt() {
   const { paymentId = "" } = useLocalSearchParams<{ paymentId: string }>();
   const id = toServerId(paymentId);
-  const { data, isPending, isError, refetch } = useGetPaymentReceipt(id ?? 0, undefined, {
+  const { data, isPending, isError, error, refetch } = useGetPaymentReceipt(id ?? 0, undefined, {
     query: { enabled: id !== undefined, staleTime: STALE_TIME.short },
   });
+  // 실제 PG 거래가 없는 결제(시연 결제 등)는 영수증이 없다 (404 PAYMENT404_02)
+  const noReceipt = isError && isApiError(error) && error.status === 404;
 
   return (
     <SafeAreaView edges={["top", "bottom"]} className="flex-1 bg-paper">
@@ -101,6 +105,10 @@ export default function PaymentReceipt() {
       {id === undefined ? (
         <View className="flex-1 items-center justify-center">
           <Text className="text-[14px] text-sub">영수증을 찾을 수 없어요</Text>
+        </View>
+      ) : noReceipt ? (
+        <View className="flex-1 items-center justify-center px-5">
+          <Text className="text-center text-[14px] text-sub">이 결제는 카드 영수증이 없어요</Text>
         </View>
       ) : isError ? (
         <View className="flex-1 items-center justify-center px-5">
