@@ -2,7 +2,7 @@ import { router } from "expo-router";
 import { View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import ChannelDiscordIcon from "@/assets/icons/main/profile/channel-discord.svg";
-import useOwnerProfile from "@/features/artistAccount/hooks/useOwnerProfile";
+import useOwnerProfile, { channelKindLabel } from "@/features/artistAccount/hooks/useOwnerProfile";
 import BackHeader from "@/shared/components/layout/BackHeader";
 import Button from "@/shared/components/ui/Button";
 import Text from "@/shared/components/ui/Text";
@@ -17,7 +17,9 @@ export default function ArtistChannel() {
         <View className="flex-row items-center gap-3 rounded-2xl bg-tint px-4 py-4">
           <ChannelDiscordIcon width={32} height={32} />
           <View className="flex-1">
-            <Text className="font-bold text-[16px]">디스코드</Text>
+            <Text className="font-bold text-[16px]">
+              {channelKindLabel(owner?.channelUrl ?? "") ?? "디스코드"}
+            </Text>
             <Text className="mt-0.5 text-[14px]">{owner?.channelUrl ?? ""}</Text>
           </View>
         </View>

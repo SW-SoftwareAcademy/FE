@@ -10,21 +10,34 @@ import { useArtistAccountStore } from "@/features/artistAccount/store/artistAcco
 import ProfileHeader from "@/features/artistProfile/components/ProfileHeader";
 import ProfileSkeleton from "@/features/artistProfile/components/ProfileSkeleton";
 import ProfileTabs from "@/features/artistProfile/components/ProfileTabs";
+import useArtistBoatsQuery from "@/features/artistProfile/hooks/useArtistBoatsQuery";
+import useArtistPostsQuery from "@/features/artistProfile/hooks/useArtistPostsQuery";
+import useArtistReviewsQuery from "@/features/artistProfile/hooks/useArtistReviewsQuery";
 import type { ProfileTab } from "@/features/artistProfile/types";
 import useMyTickets from "@/features/ticket/hooks/useMyTickets";
-import { TabContent } from "@/screens/ArtistProfile/ArtistProfile";
+import { FanTabContent } from "@/screens/ArtistProfile/ArtistProfile";
 import Text from "@/shared/components/ui/Text";
 import { TAB_BAR_HEIGHT } from "@/shared/constants/layout";
+import { isNearBottom } from "@/shared/lib/scroll";
 import { colors } from "@/shared/theme/colors";
 import { useT } from "@/shared/i18n";
 
 export default function ArtistAccount() {
   const t = useT();
-  const { profile, owner } = useOwnerProfile();
+  // 로그인 회원의 작가 ID 기준 서버 프로필 (예시 데이터 없음)
+  const { profile, owner, artistId } = useOwnerProfile();
   const readIds = useArtistAccountStore((state) => state.readNotificationIds);
   const { tickets } = useMyTickets();
   const [tab, setTab] = useState<ProfileTab>("posts");
   const [modeOpen, setModeOpen] = useState(false);
+  const posts = useArtistPostsQuery(artistId, tab === "posts");
+  const boats = useArtistBoatsQuery(artistId, profile?.artist.name ?? "", tab === "ships");
+  const reviews = useArtistReviewsQuery(artistId, tab === "reviews");
+
+  const loadMore = () => {
+    const query = tab === "posts" ? posts : tab === "ships" ? boats : undefined;
+    if (query?.hasNextPage && !query.isFetchingNextPage) query.fetchNextPage();
+  };
 
   const hasUnread = ARTIST_NOTIFICATIONS.some((item) => item.unread && !readIds.includes(item.id));
   const paymentWaiting = tickets.filter((ticket) => ticket.status === "paymentDue").length;
@@ -64,6 +77,10 @@ export default function ArtistAccount() {
         stickyHeaderIndices={[1]}
         contentContainerStyle={{ paddingBottom: TAB_BAR_HEIGHT + 24 }}
         showsVerticalScrollIndicator={false}
+        onScroll={(event) => {
+          if (isNearBottom(event)) loadMore();
+        }}
+        scrollEventThrottle={200}
       >
         {profile && owner ? (
           <ProfileHeader
@@ -98,7 +115,19 @@ export default function ArtistAccount() {
           <ProfileSkeleton />
         )}
         <ProfileTabs value={tab} onChange={setTab} />
-        {profile ? <TabContent tab={tab} profile={profile} /> : <View />}
+        {profile ? (
+          <FanTabContent
+            tab={tab}
+            artistId={artistId}
+            artistName={profile.artist.name}
+            about={profile.about}
+            posts={posts}
+            boats={boats}
+            reviews={reviews}
+          />
+        ) : (
+          <View />
+        )}
       </ScrollView>
       <ModeSwitchSheet
         visible={modeOpen}

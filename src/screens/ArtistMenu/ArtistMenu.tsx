@@ -2,6 +2,7 @@ import { router } from "expo-router";
 import { useState } from "react";
 import { ScrollView } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
+import useOwnerProfile, { channelKindLabel } from "@/features/artistAccount/hooks/useOwnerProfile";
 import { useSettlements } from "@/features/artistAccount/hooks/useSettlements";
 import { useWaitingInquiryCount } from "@/features/artistInquiry/hooks/useReceivedInquiries";
 import { logout } from "@/features/auth/lib/session";
@@ -18,6 +19,8 @@ export default function ArtistMenu() {
   const [logoutOpen, setLogoutOpen] = useState(false);
   const { waitingAmount: waiting } = useSettlements();
   const waitingInquiries = useWaitingInquiryCount();
+  // 연락 채널은 내 계정·연락 채널 화면과 같은 작가 프로필 값
+  const { owner } = useOwnerProfile();
 
   return (
     <SafeAreaView edges={["top", "bottom"]} className="flex-1 bg-paper">
@@ -36,7 +39,7 @@ export default function ArtistMenu() {
           />
           <MenuRow
             label="연락 채널"
-            value="디스코드"
+            value={channelKindLabel(owner?.channelUrl ?? "")}
             onPress={() => router.push("/artist/channel")}
           />
           <MenuRow
@@ -49,7 +52,7 @@ export default function ArtistMenu() {
           <MenuRow label="결제 수단" onPress={() => router.push("/payment-methods")} />
           <MenuRow label="알림 설정" onPress={() => router.push("/settings/notifications")} />
           <MenuRow label="국가 · 언어 · 통화" onPress={() => router.push("/settings/region")} />
-          <MenuRow label="고객센터" onPress={() => showToast("고객센터는 곧 열려요")} />
+          <MenuRow label="고객센터" onPress={() => router.push("/support")} />
           <MenuRow label="로그아웃" onPress={() => setLogoutOpen(true)} />
         </MenuSection>
       </ScrollView>

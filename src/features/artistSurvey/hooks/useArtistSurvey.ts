@@ -9,6 +9,7 @@ import type {
   SurveyRespondent,
 } from "@/features/artistSurvey/types";
 import {
+  useCloseSurveyEarly,
   useGetMySurvey,
   useGetMySurveyRespondentsInfinite,
 } from "@/shared/api/generated/artist-survey/artist-survey";
@@ -107,6 +108,15 @@ export function useCancelArtistSurvey() {
   return useCancelSurvey({
     mutation: {
       onSuccess: () => invalidateApi("/api/v1/artists/me", "/api/v1/surveys"),
+    },
+  });
+}
+
+// 조기 마감 (진행 중 + allowedActions 에 CLOSE_EARLY). 응답은 그대로 남는다
+export function useCloseArtistSurveyEarly() {
+  return useCloseSurveyEarly({
+    mutation: {
+      onSettled: () => invalidateApi("/api/v1/artists/me", "/api/v1/surveys"),
     },
   });
 }

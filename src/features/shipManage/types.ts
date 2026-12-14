@@ -23,6 +23,10 @@ export interface ShipCountry {
   // 결제 완료된 발송 대상
   shipPeople: number;
   shipQuantity: number;
+  // 이번에 발송할 탑승자 수 (0이면 송장 입력 대상이 아니다, 서버가 안 주면 undefined)
+  pendingShipmentCount?: number;
+  // 이미 발송한 나라 (송장이 없어도 서버 상태 기준)
+  shipped: boolean;
   shipment?: Shipment;
 }
 

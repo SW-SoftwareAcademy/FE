@@ -28,8 +28,12 @@ export const onlyDigits = (value: string) => value.replace(/[^0-9]/g, "").replac
 
 export const withComma = (digits: string) => (digits ? Number(digits).toLocaleString("ko-KR") : "");
 
+export const ZERO_PRICE_ERROR = "단가는 0원보다 커야 해요";
+
 export const tierErrors = (tiers: TierDraft[]) =>
   tiers.map((tier, index) => {
+    // 서버는 양수 단가만 받는다 (0원 입력 즉시 안내)
+    if (tier.price !== "" && Number(tier.price) <= 0) return ZERO_PRICE_ERROR;
     if (index === 0) return undefined;
     const prev = tiers[index - 1];
     if (tier.quantity && prev.quantity && Number(tier.quantity) <= Number(prev.quantity)) {

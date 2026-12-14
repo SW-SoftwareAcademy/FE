@@ -78,6 +78,7 @@ export const toStudioShip = (item: StudioProjectItem): StudioShip => {
     status,
     goodsType: toGoodsType(item.goodsType),
     surveyId: item.type === "SURVEY" ? String(item.id) : undefined,
+    decisionRequired: item.decisionRequired === true,
   };
   const needsAttention = (item.attentionReasons?.length ?? 0) > 0;
 
@@ -155,6 +156,21 @@ const SORT_TO_SERVER: Record<StudioSort, "LATEST" | "DEADLINE"> = {
   deadline: "DEADLINE",
 };
 
+// 상태 칩 + '결정 필요' 칩 → 서버 displayState (여러 개는 OR)
+export const toDisplayStates = (filter: StudioFilter) => {
+  const states: GetMyStudioItemsDisplayState[] = filter.statuses.map(
+    (status) => STATUS_TO_DISPLAY_STATE[status],
+  );
+  if (filter.decisionRequired) states.push("DECISION_REQUIRED");
+  return states.length > 0 ? states : undefined;
+};
+
+// counts 에 키가 없을 수 있다 (없으면 숫자를 보이지 않는다)
+export const decisionRequiredCount = (counts?: Record<string, number> | null) => {
+  const value = counts?.DECISION_REQUIRED;
+  return typeof value === "number" ? value : undefined;
+};
+
 // 공방 목록: 검색어 · 상태(여러 개) · 굿즈 종류(여러 개) · 정렬을 서버에서 처리한다
 export default function useStudioShipsQuery(
   keyword: string,
@@ -164,10 +180,7 @@ export default function useStudioShipsQuery(
   const query = useGetMyStudioItemsInfinite(
     {
       keyword: keyword.trim() || undefined,
-      displayState:
-        filter.statuses.length > 0
-          ? filter.statuses.map((status) => STATUS_TO_DISPLAY_STATE[status])
-          : undefined,
+      displayState: toDisplayStates(filter),
       goodsType:
         filter.goodsTypes.length > 0
           ? filter.goodsTypes.map((type) => GOODS_TO_SERVER[type])
@@ -179,5 +192,7 @@ export default function useStudioShipsQuery(
   const pages = query.data?.pages;
   const ships = useMemo(() => flattenPages(pages).map(toStudioShip), [pages]);
 
-  return { ...query, ships, totalCount: totalCountOf(pages) };
+  const decisionCount = decisionRequiredCount(pages?.[0]?.counts);
+
+  return { ...query, ships, totalCount: totalCountOf(pages), decisionCount };
 }

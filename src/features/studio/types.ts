@@ -14,6 +14,8 @@ export interface StudioShip {
   detail: string;
   progress: number;
   surveyId?: string;
+  // 모집·결제 미달로 작가 결정(연장·실패 확정 등)이 필요한 항목
+  decisionRequired?: boolean;
 }
 
 export type StudioSort = "newest" | "deadline";
@@ -21,6 +23,8 @@ export type StudioSort = "newest" | "deadline";
 export interface StudioFilter {
   statuses: StudioShipStatus[];
   goodsTypes: GoodsType[];
+  // '결정 필요' 칩 (서버 displayState=DECISION_REQUIRED)
+  decisionRequired?: boolean;
 }
 
 export const EMPTY_STUDIO_FILTER: StudioFilter = { statuses: [], goodsTypes: [] };

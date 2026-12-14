@@ -1,9 +1,10 @@
 import { useMutation } from "@tanstack/react-query";
 import type { ArtistGenre } from "@/features/artist/types";
 import type { OwnerProfile } from "@/features/artistAccount/types";
-import useArtistProfileQuery from "@/features/artistProfile/hooks/useArtistProfileQuery";
+import useArtistDetailQuery from "@/features/artistProfile/hooks/useArtistDetailQuery";
 import { useGetArtistDashboard } from "@/shared/api/generated/artist-dashboard/artist-dashboard";
 import { updateMyArtistProfile, useGetArtist } from "@/shared/api/generated/artist/artist";
+import { useGetMe } from "@/shared/api/generated/member/member";
 import type { ArtistProfileResponse } from "@/shared/api/generated/model/artistProfileResponse";
 import type { ArtistProfileUpdateRequest } from "@/shared/api/generated/model/artistProfileUpdateRequest";
 import type { ArtistProfileUpdateRequestChannelChanges as ChannelChanges } from "@/shared/api/generated/model/artistProfileUpdateRequestChannelChanges";
@@ -27,6 +28,10 @@ const toGenre = (value: string) =>
 
 const KAKAO_CHANNEL = /open\.kakao\.com/;
 
+// 연락 채널 종류 이름 (작가 메뉴·연락 채널 화면·내 계정이 같은 channelUrl 을 쓴다)
+export const channelKindLabel = (url: string) =>
+  url ? (KAKAO_CHANNEL.test(url) ? "카카오톡 오픈채팅" : "디스코드") : undefined;
+
 const toOwner = (artist: ArtistProfileResponse): OwnerProfile => ({
   name: artist.name ?? "",
   romanizedName: artist.romanizedName ?? "",
@@ -42,18 +47,21 @@ const toOwner = (artist: ArtistProfileResponse): OwnerProfile => ({
   cover: resolveFileUrl(artist.coverImageUrl) ?? "",
 });
 
-// 내 작가 ID (작가 홈 할 일 응답에 함께 온다)
+// 내 작가 ID: 로그인 회원(/members/me)의 artistId, 없으면 작가 홈 할 일 응답 값
 export function useMyArtistId() {
+  const { data: meArtistId } = useGetMe({
+    query: { select: (me) => me.artistId, staleTime: STALE_TIME.long },
+  });
   const { data } = useGetArtistDashboard(undefined, {
     query: { select: (dashboard) => dashboard.artistId, staleTime: STALE_TIME.long },
   });
-  return data;
+  return meArtistId ?? data;
 }
 
-// 공개 프로필(화면 표시)과 편집용 원본·version
+// 공개 프로필(화면 표시)과 편집용 원본·version — 둘 다 로그인 회원의 작가 ID 기준 서버 정보
 export default function useOwnerProfile() {
   const artistId = useMyArtistId();
-  const fan = useArtistProfileQuery(artistId ? String(artistId) : "");
+  const fan = useArtistDetailQuery(artistId ? String(artistId) : "");
   const detail = useGetArtist(artistId ?? 0, undefined, {
     query: {
       enabled: Boolean(artistId),
@@ -64,6 +72,7 @@ export default function useOwnerProfile() {
 
   return {
     isPending: !artistId || detail.isPending,
+    artistId: artistId ? String(artistId) : "",
     profile: fan.data,
     owner: detail.data?.owner,
     version: detail.data?.version ?? 0,
