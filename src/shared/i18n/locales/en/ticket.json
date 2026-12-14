@@ -405,5 +405,7 @@
   "지갑을 먼저 등록해 주세요": "Please register a wallet first",
   "작가가 아직 지갑을 만들지 않아 안전결제를 열 수 없어요": "The artist hasn't created a wallet yet, so secure payment isn't available",
   "예상 발송일이 없어 안전결제를 열 수 없어요": "Secure payment isn't available because there's no expected ship date",
-  "발송 기한이 지나 안전결제를 열 수 없어요": "Secure payment isn't available because the shipping deadline has passed"
+  "발송 기한이 지나 안전결제를 열 수 없어요": "Secure payment isn't available because the shipping deadline has passed",
+  "결제 상태 다시 확인하기": "Check payment status again",
+  "결제 결과를 확인하지 못했어요. 잠시 뒤 다시 확인해 주세요": "Couldn't check the payment result. Please check again shortly"
 }

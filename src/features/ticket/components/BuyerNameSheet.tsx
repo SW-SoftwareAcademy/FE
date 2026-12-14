@@ -39,7 +39,9 @@ export default function BuyerNameSheet({
     onConfirm(normalizeBuyerName(name));
   };
 
-  const shownError = touched && error ? t(error) : undefined;
+  // 숫자만 넣는 등 이름이 아닌 입력은 적는 동안 바로 알려 주고 버튼을 막는다 (빈칸 안내는 누른 뒤에만)
+  const typed = Boolean(normalizeBuyerName(name));
+  const shownError = error && (touched || typed) ? t(error) : undefined;
 
   return (
     <BottomSheet visible={visible} onClose={onClose}>
@@ -71,7 +73,7 @@ export default function BuyerNameSheet({
       <Button
         label="이 이름으로 결제하기"
         className="mt-5"
-        disabled={!normalizeBuyerName(name)}
+        disabled={Boolean(error)}
         onPress={submit}
       />
     </BottomSheet>

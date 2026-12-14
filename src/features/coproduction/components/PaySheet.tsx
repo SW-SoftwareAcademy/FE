@@ -12,6 +12,8 @@ import { useT } from "@/shared/i18n";
 interface PaySheetProps {
   visible: boolean;
   amount: number;
+  // 서버가 표시 통화로 환산한 결제 금액 문구 (없으면 원화)
+  amountText?: string;
   methods: PaymentMethod[];
   defaultMethodId?: PaymentMethodId;
   failedMethodId?: PaymentMethodId;
@@ -91,7 +93,8 @@ function MethodRow({
           {failed
             ? "결제가 안 된 카드예요 · 다른 수단을 골라 주세요"
             : method.kind === "card"
-              ? "등록한 카드로 바로 결제돼요"
+              ? // 카드는 단건 결제라 등록 여부와 상관없이 결제창에서 카드 정보를 입력한다
+                "결제창에서 카드 정보를 입력해 결제해요"
               : t("잔액 {{balance}} · 패스키로 승인해요", { balance: method.balanceLabel })}
         </Text>
       </View>
@@ -105,6 +108,7 @@ const KINDS: PaymentMethod["kind"][] = ["card", "usdc"];
 export default function PaySheet({
   visible,
   amount,
+  amountText,
   methods,
   defaultMethodId,
   failedMethodId,
@@ -145,8 +149,10 @@ export default function PaySheet({
       <View className="mt-5 flex-row items-center justify-between rounded-xl bg-tint px-4 py-3.5">
         <Text className="font-bold text-[15px]">결제 금액</Text>
         <View className="items-end">
-          <Text className="font-bold text-[18px]">{formatWon(amount)}</Text>
-          {approx(amount) && <Text className="text-[12px] text-sub">{approx(amount)}</Text>}
+          <Text className="font-bold text-[18px]">{amountText ?? formatWon(amount)}</Text>
+          {!amountText && approx(amount) && (
+            <Text className="text-[12px] text-sub">{approx(amount)}</Text>
+          )}
         </View>
       </View>
       <Pressable
@@ -158,7 +164,7 @@ export default function PaySheet({
       >
         <Text className={`font-bold text-[16px] ${selected ? "text-white" : "text-sub"}`}>
           {selected
-            ? t("{{amount}} 결제하기", { amount: formatWon(amount) })
+            ? t("{{amount}} 결제하기", { amount: amountText ?? formatWon(amount) })
             : t("결제 수단을 먼저 등록해 주세요")}
         </Text>
       </Pressable>

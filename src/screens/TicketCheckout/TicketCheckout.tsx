@@ -11,6 +11,7 @@ import useCardCheckout, {
 } from "@/features/ticket/hooks/useCardCheckout";
 import { toServerId, useTicketPayment } from "@/features/ticket/hooks/useTicketQuery";
 import { formatCharge } from "@/features/ticket/lib/cardCharge";
+import { toCheckoutGate } from "@/features/ticket/lib/checkoutGate";
 import { toDeadlineLabel } from "@/features/ticket/lib/ticketDate";
 import { getApiErrorMessage } from "@/shared/api/apiError";
 import { useGetMe } from "@/shared/api/generated/member/member";
@@ -25,7 +26,7 @@ import { COUNTRY_LABEL, type CountryCode } from "@/shared/constants/country";
 import { formatWon } from "@/shared/lib/currency";
 import useApproxWon from "@/shared/hooks/useApproxWon";
 import { withApprox } from "@/shared/lib/approxWon";
-import { approxDisplay } from "@/shared/lib/priceDisplay";
+import { formatPriceDisplay } from "@/shared/lib/priceDisplay";
 import { paymentConfig } from "@/shared/lib/payment";
 import { useToastStore } from "@/shared/stores/toastStore";
 
@@ -92,13 +93,20 @@ function CheckoutBody({
   // 카드 명의자 이름: 이 화면에서만 기억한다 (다시 결제할 때 채워 둠, 저장하지 않음)
   const [buyerName, setBuyerName] = useState("");
   const [askName, setAskName] = useState(false);
-  const { amounts, project, checkoutState } = payment;
+  const { amounts, project, checkoutState, displayAmounts } = payment;
   const country = t(COUNTRY_LABEL[payment.countryCode as CountryCode] ?? payment.countryCode ?? "");
   const pg = checkout?.pgPayment;
   const charge = pg
     ? formatCharge(pg.totalAmount, pg.currency)
     : formatCharge(payment.charge?.amountMinor, payment.charge?.currency);
-  const blocked = !payment.canPay || project?.status === "TAKEN_DOWN";
+  // 승인 확인 중(REVIEW_REQUIRED 등)은 재청구를 막고 다시 확인만 하게 한다 (뱃표 상세와 같은 기준)
+  const gate = toCheckoutGate(payment);
+  const takenDown = project?.status === "TAKEN_DOWN";
+  const blocked = !gate.canPay || takenDown;
+  const recheckable = gate.reviewing && !takenDown && payment.paymentId !== undefined;
+  // 표시 금액은 회원 표시 통화(서버 displayAmounts), 없으면 원화. 실제 청구액은 아래 '카드 청구 금액'
+  const shown = (display: Parameters<typeof formatPriceDisplay>[0], won?: number) =>
+    formatPriceDisplay(display) ?? formatWon(won ?? 0);
   const notice = checkoutState ? STATE_NOTICE[checkoutState] : undefined;
   const failedReason =
     checkoutState === "FAILED" ? toFailureMessage(payment.lastFailure) : undefined;
@@ -130,6 +138,16 @@ function CheckoutBody({
     }
   };
 
+  // 승인 확인 중: 새 주문을 만들지 않고 기존 결제의 완료 확인만 다시 요청한다
+  const recheck = async () => {
+    if (payment.paymentId === undefined) return;
+    try {
+      handleResult(await finish(payment.paymentId));
+    } catch (error) {
+      toast(getApiErrorMessage(error, "결제 결과를 확인하지 못했어요. 잠시 뒤 다시 확인해 주세요"));
+    }
+  };
+
   // 결제창이 닫히면 성공·실패와 상관없이 서버에서 최종 상태를 확인한다
   const confirm = async () => {
     setOpen(false);
@@ -143,13 +161,17 @@ function CheckoutBody({
     }
   };
 
+  // 결제창 상품명: 결제 준비 응답의 주문명 (빈 값이면 결제 정보 → 공동제작 이름 순)
+  const orderName = pg?.orderName || payment.pgPayment?.orderName || project?.title || "";
   const request: PortOneRequest | undefined = pg?.paymentId
     ? {
         storeId: pg.storeId ?? paymentConfig.storeId,
         channelKey: pg.channelKey ?? paymentConfig.channelKey,
         paymentId: pg.paymentId,
-        orderName: pg.orderName ?? project?.title ?? "",
+        orderName,
         totalAmount: pg.totalAmount ?? 0,
+        // 엑심베이 결제창 상품명 칸은 상품 정보로 채운다 (주문 한 건 = 청구 금액 그대로)
+        products: [{ id: pg.paymentId, name: orderName, amount: pg.totalAmount ?? 0, quantity: 1 }],
         currency: pg.currency ?? "USD",
         // 엑심베이 결제창 언어 (회원 국가 기준: KR=한국어, JP=일본어, 그 외=영어)
         locale: pg.locale,
@@ -161,8 +183,9 @@ function CheckoutBody({
     : undefined;
 
   const buttonLabel = (() => {
-    if (blocked) return notice ?? "지금은 결제할 수 없어요";
     if (isPending) return "확인하고 있어요";
+    if (recheckable) return "결제 상태 다시 확인하기";
+    if (blocked) return notice ?? "지금은 결제할 수 없어요";
     if (pg) return t("{{charge}} 카드로 결제하기", { charge: charge ?? "" });
     return checkoutState === "FAILED" ? "다시 결제하기" : "결제창 열기";
   })();
@@ -182,7 +205,7 @@ function CheckoutBody({
         <Text className="font-bold text-[18px]">결제 금액</Text>
         {amounts && (
           <View className="mt-4 gap-4">
-            <Row label="상품 금액" value={formatWon(amounts.itemAmount ?? 0)} />
+            <Row label="상품 금액" value={shown(displayAmounts?.itemAmount, amounts.itemAmount)} />
             <Row
               label={`${t("묶음 배송비")}${
                 amounts.shippingTierQuantity
@@ -192,23 +215,28 @@ function CheckoutBody({
                     })
                   : ""
               }`}
-              value={formatWon(amounts.bundleShippingFee ?? 0)}
+              value={shown(displayAmounts?.bundleShippingFee, amounts.bundleShippingFee)}
             />
             <Row
               label={t("{{country}} 국내 배송 (우리 집까지)", { country })}
-              value={formatWon(amounts.domesticShippingFee ?? 0)}
+              value={shown(displayAmounts?.domesticShippingFee, amounts.domesticShippingFee)}
             />
-            <Row label="관세·세금" value={formatWon(amounts.dutiesAndTaxes ?? 0)} />
+            <Row
+              label="관세·세금"
+              value={shown(displayAmounts?.dutiesAndTaxes, amounts.dutiesAndTaxes)}
+            />
           </View>
         )}
         <View className="my-5 h-px bg-line" />
         <Row
           label="합계"
-          value={withApprox(
-            formatWon(amounts?.totalAmount ?? 0),
-            approxDisplay(payment.displayAmounts?.totalAmount) ??
+          value={
+            formatPriceDisplay(displayAmounts?.totalAmount) ??
+            withApprox(
+              formatWon(amounts?.totalAmount ?? 0),
               approx(amounts?.totalAmount ?? 0, amounts?.totalAmountUsd),
-          )}
+            )
+          }
           bold
         />
         {charge && (
@@ -237,14 +265,18 @@ function CheckoutBody({
       </ScrollView>
       <View className="border-t border-line bg-paper px-4 pb-3 pt-3">
         <Pressable
-          onPress={() => (pg ? setAskName(true) : prepare())}
-          disabled={blocked || isPending || open || askName}
+          onPress={() => (recheckable ? recheck() : pg ? setAskName(true) : prepare())}
+          disabled={(blocked && !recheckable) || isPending || open || askName}
           className={`h-[52px] items-center justify-center rounded-[10px] ${
-            blocked || isPending ? "bg-[#E5E5E5]" : "bg-navy active:bg-navy-pressed"
+            (blocked && !recheckable) || isPending
+              ? "bg-[#E5E5E5]"
+              : "bg-navy active:bg-navy-pressed"
           }`}
         >
           <Text
-            className={`font-bold text-[16px] ${blocked || isPending ? "text-sub" : "text-white"}`}
+            className={`font-bold text-[16px] ${
+              (blocked && !recheckable) || isPending ? "text-sub" : "text-white"
+            }`}
           >
             {buttonLabel}
           </Text>

@@ -17,7 +17,10 @@ import type { CoproductionDetail, PaymentMethod } from "@/features/coproduction/
 import WalletCreateSheet from "@/features/paymentMethod/components/WalletCreateSheet";
 import useAddPaymentMethod from "@/features/paymentMethod/hooks/useAddPaymentMethod";
 import { useCancelTicket } from "@/features/ticket/hooks/useTicketMutations";
-import { toServerId } from "@/features/ticket/hooks/useTicketQuery";
+import usePaymentRecheck from "@/features/ticket/hooks/usePaymentRecheck";
+import { toServerId, useTicketPayment } from "@/features/ticket/hooks/useTicketQuery";
+import { toCheckoutGate } from "@/features/ticket/lib/checkoutGate";
+import { formatPriceDisplay } from "@/shared/lib/priceDisplay";
 import useShareProject from "@/features/coproduction/hooks/useShareProject";
 import ConfirmDialog from "@/shared/components/ui/ConfirmDialog";
 import Text from "@/shared/components/ui/Text";
@@ -62,6 +65,15 @@ export default function PaymentPendingBody({
   const quantity = item.myQuantity ?? 0;
   const myCountry = useMyCountry();
   const amount = estimateBoarding(item, myCountry, quantity, false)?.total ?? 0;
+  // 결제 정보: 표시 통화 금액과 카드 결제 가능 여부 (뱃표 상세 · 카드 결제 화면과 같은 기준)
+  const paymentQuery = useTicketPayment(participationId?.toString());
+  const displayAmountText = formatPriceDisplay(paymentQuery.data?.displayAmounts?.totalAmount);
+  const amountText = displayAmountText ?? formatWon(amount);
+  const gate = toCheckoutGate(paymentQuery.data);
+  const usdcDue = paymentQuery.data?.method?.type === "USDC";
+  const recheck = usePaymentRecheck(participationId ?? 0);
+  const recheckable = !usdcDue && gate.reviewing;
+  const payBlocked = !usdcDue && !gate.canPay;
   const cardFailed = cardFailedParam && !item.myPaid;
   const closeSheet = () => setSheet(null);
   const openPaySheet = useCallback(() => {
@@ -120,6 +132,7 @@ export default function PaymentPendingBody({
             <MyTicketCard
               boardingNumber={item.boardingNumber}
               amount={amount}
+              amountText={displayAmountText}
               badge={`${t(paidMethod?.kind === "usdc" ? "USDC 결제" : "카드 결제")}${
                 payment ? ` · ${formatShortDate(payment.paidAt)}` : ""
               }`}
@@ -132,7 +145,13 @@ export default function PaymentPendingBody({
               <Text className="font-bold text-[15px]">
                 {t("내 상태 · {{status}}", {
                   status: t(
-                    item.myPaid ? "결제 완료" : cardFailed ? "카드 결제 실패" : "결제 대기 중",
+                    item.myPaid
+                      ? "결제 완료"
+                      : cardFailed
+                        ? "카드 결제 실패"
+                        : gate.reviewing && gate.notice
+                          ? gate.notice
+                          : "결제 대기 중",
                   ),
                 })}
               </Text>
@@ -173,11 +192,24 @@ export default function PaymentPendingBody({
         ) : (
           <>
             <Pressable
-              onPress={openPaySheet}
-              className="h-[52px] items-center justify-center rounded-[10px] bg-navy active:bg-navy-pressed"
+              onPress={
+                recheckable ? () => recheck.recheck(paymentQuery.data?.paymentId) : openPaySheet
+              }
+              disabled={recheckable ? recheck.isPending : payBlocked}
+              className={`h-[52px] items-center justify-center rounded-[10px] ${
+                payBlocked && !recheckable ? "bg-[#E5E5E5]" : "bg-navy active:bg-navy-pressed"
+              }`}
             >
-              <Text className="font-bold text-[16px] text-white">
-                {`${t(cardFailed ? "카드 바꾸고 결제하기" : "결제하기")} · ${formatWon(amount)}`}
+              <Text
+                className={`font-bold text-[16px] ${
+                  payBlocked && !recheckable ? "text-sub" : "text-white"
+                }`}
+              >
+                {recheckable
+                  ? t(recheck.isPending ? "확인하고 있어요" : "결제 상태 다시 확인하기")
+                  : payBlocked
+                    ? t(gate.notice ?? "지금은 결제할 수 없어요")
+                    : `${t(cardFailed ? "카드 바꾸고 결제하기" : "결제하기")} · ${amountText}`}
               </Text>
             </Pressable>
             <Pressable onPress={() => setSheet("cancel")} className="items-center pb-3 pt-2.5">
@@ -190,6 +222,7 @@ export default function PaymentPendingBody({
         key={sheetKey}
         visible={sheet === "pay"}
         amount={amount}
+        amountText={displayAmountText}
         methods={methods}
         defaultMethodId={defaultCardId}
         failedMethodId={cardFailed ? defaultCardId : undefined}

@@ -4,6 +4,7 @@ import {
   useGetParticipationPayment,
 } from "@/shared/api/generated/boat-ticket/boat-ticket";
 import { STALE_TIME } from "@/shared/api/queryClient";
+import { CHECKOUT_RECHECK_MS, toCheckoutGate } from "@/features/ticket/lib/checkoutGate";
 
 // 라우트의 뱃표 ID(문자열) → 서버 ID. 숫자가 아니면 요청하지 않는다
 export const toServerId = (ticketId?: string) => {
@@ -25,6 +26,12 @@ export function useTicketPayment(ticketId?: string, enabled = true) {
   const participationId = toServerId(ticketId);
 
   return useGetParticipationPayment(participationId ?? 0, undefined, {
-    query: { enabled: enabled && participationId !== undefined, staleTime: STALE_TIME.short },
+    query: {
+      enabled: enabled && participationId !== undefined,
+      staleTime: STALE_TIME.short,
+      // 승인 확인 중이면 서버 재확인 주기마다 다시 읽는다
+      refetchInterval: (query) =>
+        toCheckoutGate(query.state.data).reviewing ? CHECKOUT_RECHECK_MS : false,
+    },
   });
 }

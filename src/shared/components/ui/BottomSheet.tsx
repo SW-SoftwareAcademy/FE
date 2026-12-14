@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { KeyboardAvoidingView, Modal, Platform, Pressable, StyleSheet, View } from "react-native";
+import { KeyboardAvoidingView, Modal, Pressable, StyleSheet, View } from "react-native";
 import Animated, { FadeIn, SlideInDown } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { colors } from "@/shared/theme/colors";
@@ -15,11 +15,10 @@ export default function BottomSheet({ visible, onClose, children }: BottomSheetP
 
   return (
     <Modal visible={visible} transparent animationType="none" onRequestClose={onClose}>
-      {/* 입력칸이 있는 시트가 키보드에 가리지 않게 */}
-      <KeyboardAvoidingView
-        style={styles.container}
-        behavior={Platform.OS === "ios" ? "padding" : undefined}
-      >
+      {/* 입력칸이 있는 시트가 키보드에 가리지 않게.
+          Android 모달은 edge-to-edge 라 창이 줄지 않아 두 플랫폼 모두 padding 으로 올린다
+          (창이 줄어드는 기기면 겹친 높이가 0이라 두 번 올라가지 않는다) */}
+      <KeyboardAvoidingView style={styles.container} behavior="padding">
         <Animated.View entering={FadeIn.duration(150)} style={StyleSheet.absoluteFill}>
           <Pressable style={styles.backdrop} onPress={onClose} accessibilityLabel="닫기" />
         </Animated.View>

@@ -9,13 +9,20 @@ import { useT } from "@/shared/i18n";
 interface MyTicketCardProps {
   boardingNumber?: number;
   amount: number;
+  // 서버가 표시 통화로 환산한 결제 금액 문구 (없으면 원화 + 참고 금액)
+  amountText?: string;
   badge: string;
 }
 
 export const formatShortDate = (iso: string) =>
   `${Number(iso.slice(5, 7))}.${Number(iso.slice(8, 10))}`;
 
-export default function MyTicketCard({ boardingNumber, amount, badge }: MyTicketCardProps) {
+export default function MyTicketCard({
+  boardingNumber,
+  amount,
+  amountText,
+  badge,
+}: MyTicketCardProps) {
   const t = useT();
   const approx = useApproxWon();
   return (
@@ -29,7 +36,7 @@ export default function MyTicketCard({ boardingNumber, amount, badge }: MyTicket
       <View className="mt-3 flex-row items-center gap-4">
         <Text className="text-[13px] text-sub">결제 금액</Text>
         <Text className="font-bold text-[15px]">
-          {withApprox(formatWon(amount), approx(amount))}
+          {amountText ?? withApprox(formatWon(amount), approx(amount))}
         </Text>
       </View>
       <View className="mt-3 flex-row">
