@@ -21,4 +21,5 @@ export const GetMyStudioItemsDisplayStateItem = {
   SHIPPED: "SHIPPED",
   FAILED: "FAILED",
   ENDED: "ENDED",
+  DECISION_REQUIRED: "DECISION_REQUIRED",
 } as const;

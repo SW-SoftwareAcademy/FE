@@ -12,4 +12,5 @@ export type SurveyStudioDetailAllowedActionsItem =
 export const SurveyStudioDetailAllowedActionsItem = {
   OPEN_PROJECT: "OPEN_PROJECT",
   CANCEL: "CANCEL",
+  CLOSE_EARLY: "CLOSE_EARLY",
 } as const;

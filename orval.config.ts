@@ -58,6 +58,12 @@ const OPERATION_NAMES: Record<string, string> = {
   "GET /api/v1/surveys/{surveyId}": "getSurvey",
   "POST /api/v1/surveys": "createSurvey",
   "POST /api/v1/surveys/{surveyId}/cancellation": "cancelSurvey",
+  "POST /api/v1/artists/me/surveys/{surveyId}/early-closure": "closeSurveyEarly",
+
+  // 작가 기다리기 (입점 알림)
+  "GET /api/v1/artist-waits": "getArtistWait",
+  "PUT /api/v1/artist-waits": "waitArtist",
+  "DELETE /api/v1/artist-waits": "unwaitArtist",
   "PUT /api/v1/surveys/{surveyId}/responses/me": "putMySurveyResponse",
   "DELETE /api/v1/surveys/{surveyId}/responses/me": "deleteMySurveyResponse",
 
@@ -74,6 +80,8 @@ const OPERATION_NAMES: Record<string, string> = {
   "POST /api/v1/participations/{participationId}/payment": "preparePayment",
   "PUT /api/v1/participations/{participationId}/refund-account": "submitRefundAccount",
   "POST /api/v1/payments/{paymentId}/complete": "completePayment",
+  "GET /api/v1/participations/{participationId}/review": "getMyParticipationReview",
+  "POST /api/v1/participations/{participationId}/review": "writeParticipationReview",
   "GET /api/v1/payments/{paymentId}/receipt": "getPaymentReceipt",
 
   // 작가 (팬 화면)

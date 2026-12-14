@@ -5,19 +5,22 @@
  * 한국 문화 기반 굿즈 공동제작 플랫폼 JOGAKBO의 API 문서
  * OpenAPI spec version: v1
  */
-import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
+import { useInfiniteQuery, useMutation, useQuery } from "@tanstack/react-query";
 import type {
   DataTag,
   DefinedInitialDataOptions,
   DefinedUseInfiniteQueryResult,
   DefinedUseQueryResult,
   InfiniteData,
+  MutationFunction,
   QueryClient,
   QueryFunction,
   QueryKey,
   UndefinedInitialDataOptions,
   UseInfiniteQueryOptions,
   UseInfiniteQueryResult,
+  UseMutationOptions,
+  UseMutationResult,
   UseQueryOptions,
   UseQueryResult,
 } from "@tanstack/react-query";
@@ -25,11 +28,13 @@ import type {
 import type {
   GetMySurveyRespondentsParams,
   PageResponseSurveyStudioRespondent,
+  SurveyEarlyClosureRequest,
+  SurveyEarlyClosureResponse,
   SurveyStudioDetail,
 } from "../model";
 
 import { apiClient } from "../../client";
-import type { ErrorType } from "../../client";
+import type { ErrorType, BodyType } from "../../client";
 
 type SecondParameter<T extends (...args: never) => unknown> = Parameters<T>[1];
 
@@ -49,8 +54,102 @@ const withQueryKey = <T extends object, K>(query: T, queryKey: K): T & { queryKe
 };
 
 /**
+ * 본인의 OPEN 조사만 처리하며 응답은 보존합니다. version을 expectedVersion으로 보내세요. 마감 후 기존 공동제작 전환/진행하지 않기 API를 이용할 수 있습니다. 같은 완료 요청 재전송은 중복 변경하지 않습니다.
+ * @summary 내 수요조사 조기 마감
+ */
+export const closeSurveyEarly = (
+  surveyId: number,
+  surveyEarlyClosureRequest: BodyType<SurveyEarlyClosureRequest>,
+  options?: SecondParameter<typeof apiClient>,
+  signal?: AbortSignal,
+) => {
+  return apiClient<SurveyEarlyClosureResponse>(
+    {
+      url: `/api/v1/artists/me/surveys/${surveyId}/early-closure`,
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      data: surveyEarlyClosureRequest,
+      signal,
+    },
+    options,
+  );
+};
+
+export const getCloseSurveyEarlyMutationKey = () => ["closeSurveyEarly"] as const;
+
+export const getCloseSurveyEarlyMutationOptions = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof closeSurveyEarly>>,
+    TError,
+    CloseSurveyEarlyMutationVariables,
+    TContext
+  >;
+  request?: SecondParameter<typeof apiClient>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof closeSurveyEarly>>,
+  TError,
+  CloseSurveyEarlyMutationVariables,
+  TContext
+> => {
+  const mutationKey = getCloseSurveyEarlyMutationKey();
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation && "mutationKey" in options.mutation && options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof closeSurveyEarly>>,
+    CloseSurveyEarlyMutationVariables
+  > = (props) => {
+    const { surveyId, data } = props ?? {};
+
+    return closeSurveyEarly(surveyId, data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type CloseSurveyEarlyMutationResult = NonNullable<
+  Awaited<ReturnType<typeof closeSurveyEarly>>
+>;
+export type CloseSurveyEarlyMutationBody = BodyType<SurveyEarlyClosureRequest>;
+export type CloseSurveyEarlyMutationError = ErrorType<unknown>;
+export type CloseSurveyEarlyMutationVariables = {
+  surveyId: number;
+  data: BodyType<SurveyEarlyClosureRequest>;
+};
+
+/**
+ * 본인의 OPEN 조사만 처리하며 응답은 보존합니다. version을 expectedVersion으로 보내세요. 마감 후 기존 공동제작 전환/진행하지 않기 API를 이용할 수 있습니다. 같은 완료 요청 재전송은 중복 변경하지 않습니다.
+ * @summary 내 수요조사 조기 마감
+ */
+export const useCloseSurveyEarly = <TError = ErrorType<unknown>, TContext = unknown>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof closeSurveyEarly>>,
+      TError,
+      CloseSurveyEarlyMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof closeSurveyEarly>>,
+  TError,
+  CloseSurveyEarlyMutationVariables,
+  TContext
+> => {
+  return useMutation(getCloseSurveyEarlyMutationOptions(options), queryClient);
+};
+/**
  * 본인 수요조사의 나라별 응답 인원·수량, 배송 정책과 참고 금액을 조회합니다.
  * 마감 후 결과가 미확정이면 allowedActions에 OPEN_PROJECT와 CANCEL을 반환합니다.
+ * 진행 중에는 CLOSE_EARLY를 반환하며 early-closure API로 응답을 보존하고 조기 마감할 수 있습니다.
  * 진행하지 않기를 선택할 때 version을 expectedVersion으로 보냅니다.
  * @summary 내 수요조사 관리·결과 조회
  */
@@ -102,6 +201,7 @@ export type GetMySurveyQueryError = ErrorType<unknown>;
 /**
  * 본인 수요조사의 나라별 응답 인원·수량, 배송 정책과 참고 금액을 조회합니다.
  * 마감 후 결과가 미확정이면 allowedActions에 OPEN_PROJECT와 CANCEL을 반환합니다.
+ * 진행 중에는 CLOSE_EARLY를 반환하며 early-closure API로 응답을 보존하고 조기 마감할 수 있습니다.
  * 진행하지 않기를 선택할 때 version을 expectedVersion으로 보냅니다.
  * @summary 내 수요조사 관리·결과 조회
  */
@@ -127,6 +227,7 @@ export function useGetMySurvey<
 /**
  * 본인 수요조사의 나라별 응답 인원·수량, 배송 정책과 참고 금액을 조회합니다.
  * 마감 후 결과가 미확정이면 allowedActions에 OPEN_PROJECT와 CANCEL을 반환합니다.
+ * 진행 중에는 CLOSE_EARLY를 반환하며 early-closure API로 응답을 보존하고 조기 마감할 수 있습니다.
  * 진행하지 않기를 선택할 때 version을 expectedVersion으로 보냅니다.
  * @summary 내 수요조사 관리·결과 조회
  */
@@ -152,6 +253,7 @@ export function useGetMySurvey<
 /**
  * 본인 수요조사의 나라별 응답 인원·수량, 배송 정책과 참고 금액을 조회합니다.
  * 마감 후 결과가 미확정이면 allowedActions에 OPEN_PROJECT와 CANCEL을 반환합니다.
+ * 진행 중에는 CLOSE_EARLY를 반환하며 early-closure API로 응답을 보존하고 조기 마감할 수 있습니다.
  * 진행하지 않기를 선택할 때 version을 expectedVersion으로 보냅니다.
  * @summary 내 수요조사 관리·결과 조회
  */
@@ -169,6 +271,7 @@ export function useGetMySurvey<
 /**
  * 본인 수요조사의 나라별 응답 인원·수량, 배송 정책과 참고 금액을 조회합니다.
  * 마감 후 결과가 미확정이면 allowedActions에 OPEN_PROJECT와 CANCEL을 반환합니다.
+ * 진행 중에는 CLOSE_EARLY를 반환하며 early-closure API로 응답을 보존하고 조기 마감할 수 있습니다.
  * 진행하지 않기를 선택할 때 version을 expectedVersion으로 보냅니다.
  * @summary 내 수요조사 관리·결과 조회
  */

@@ -21,5 +21,7 @@ export interface ProjectInquiryResponsesArtistItem {
   projectTitle?: string;
   projectId?: number;
   secret?: boolean;
+  /** 질문 본문 미리보기. Unicode 공백을 합친 최대160자. 번역은 translation.fields.content에 같은 길이로 제공 */
+  preview?: string;
   translation?: TranslationBlock;
 }
