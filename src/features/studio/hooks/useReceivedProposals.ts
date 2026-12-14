@@ -57,6 +57,7 @@ export const toReceivedProposal = (item: ArtistGoodsProposalItem): ReceivedPropo
     goodsType: toGoodsType(item.goodsType),
     artworkTitle: translated(item.translation, "referenceText", item.referenceText) ?? "",
     artworkTitleOriginal: originalOf(item.translation, "referenceText", item.referenceText),
+    referencePostId: item.referencePostId ? String(item.referencePostId) : undefined,
     image: resolveFileUrl(item.thumbnailUrl) ?? "",
     priceLabel: priceRange ? PRICE_RANGE_LABEL[priceRange] : "",
     message: translated(item.translation, "message", item.message) ?? "",

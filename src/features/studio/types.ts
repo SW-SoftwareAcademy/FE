@@ -41,6 +41,8 @@ export interface ReceivedProposal {
   message: string;
   // 기계 번역됐을 때만 있는 원문 (원문 보기)
   artworkTitleOriginal?: string;
+  // 팬이 작가 게시물을 골랐으면 그 게시물 id (작품 칸은 그 게시물 내용으로 보여 준다)
+  referencePostId?: string;
   messageOriginal?: string;
   status: ProposalBoxStatus;
   rejectReason?: RejectReason;

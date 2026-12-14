@@ -29,22 +29,31 @@ export default function ArtworkPicker({ artworks, value, onChange }: ArtworkPick
 
   return (
     <View className="flex-row justify-between">
-      {artworks.map((artwork, index) => {
+      {artworks.map((artwork) => {
         const selected = artwork.id === value;
 
         return (
           <Pressable
             key={artwork.id}
             onPress={() => toggle(artwork.id)}
-            className={`h-16 w-16 overflow-hidden rounded-[10px] ${selected ? "border-2 border-navy" : ""}`}
-            accessibilityLabel={t("작품 {{n}}", { n: index + 1 })}
+            className={`h-16 w-16 overflow-hidden rounded-[10px] ${selected ? "border-2 border-navy" : ""} ${
+              artwork.image ? "" : "justify-center border border-line bg-card px-1"
+            }`}
+            accessibilityLabel={artwork.label || t("작품")}
             accessibilityState={{ selected }}
           >
-            <Image
-              source={artwork.image}
-              style={{ width: "100%", height: "100%" }}
-              contentFit="cover"
-            />
+            {artwork.image ? (
+              <Image
+                source={artwork.image}
+                style={{ width: "100%", height: "100%" }}
+                contentFit="cover"
+              />
+            ) : (
+              // 사진 없는 게시물은 내용 요약을 칸 안에 보여 준다
+              <Text className="text-center text-[11px] text-sub" numberOfLines={3}>
+                {artwork.label}
+              </Text>
+            )}
             {selected && <SelectedMark />}
           </Pressable>
         );

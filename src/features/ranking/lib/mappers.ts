@@ -57,6 +57,7 @@ const toArtistEntry = (row: ArtistRank, type: ArtistRankingType) => ({
     bio: translated(row.artist?.translation, "introduction", row.artist?.introduction) ?? "",
     avatar: resolveFileUrl(row.artist?.profileImageUrl) ?? "",
     verified: row.artist?.verified ?? false,
+    following: row.following,
   },
   metricLabel: METRIC[type](row.metricValue ?? 0),
 });

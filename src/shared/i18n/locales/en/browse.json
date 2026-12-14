@@ -444,5 +444,10 @@
   "곧 출항하는 배가 있는 작가가 아직 없어요": "No artists have ships departing soon yet",
   "작가를 팔로우하면 작가 소식을 볼 수 있어요": "Follow artists to see their updates",
   "팔로우한 작가": "Following",
-  "카드 결제": "Card payment"
+  "카드 결제": "Card payment",
+  "팔로우를 되돌리지 못했어요. 잠시 후 다시 시도해 주세요": "Couldn't restore the follow. Please try again shortly",
+  "알림 신청을 취소했어요": "Notification request canceled",
+  "알림 신청을 바꾸지 못했어요": "Couldn't update your notification request",
+  "로그인하고 작가를 기다려요": "Log in to wait for this artist",
+  "어떤 작품인지 적어 주세요": "Tell us which work you mean"
 }

@@ -1,6 +1,6 @@
 import { router, useLocalSearchParams } from "expo-router";
 import { Share2 } from "lucide-react-native";
-import { useState } from "react";
+import { type ComponentRef, useRef, useState } from "react";
 import { Pressable, ScrollView, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import ViewModeToggle from "@/features/artist/components/ViewModeToggle";
@@ -172,6 +172,9 @@ export default function ArtistProfile() {
   const [channelOpen, setChannelOpen] = useState(false);
   const [alertOpen, setAlertOpen] = useState(false);
   const [externalChannel, setExternalChannel] = useState<ExternalChannel | null>(null);
+  const scrollRef = useRef<ComponentRef<typeof ScrollView>>(null);
+  // 탭 줄 위치 (헤더 높이). '앱 안에서 소통하기' 를 고르면 게시물 탭으로 내려 준다
+  const tabsY = useRef(0);
 
   const t = useT();
   const posts = useArtistPostsQuery(artistId, tab === "posts");
@@ -220,6 +223,7 @@ export default function ArtistProfile() {
         }
       />
       <ScrollView
+        ref={scrollRef}
         stickyHeaderIndices={[1]}
         contentContainerStyle={{ paddingBottom: TAB_BAR_HEIGHT + 24 }}
         showsVerticalScrollIndicator={false}
@@ -228,23 +232,25 @@ export default function ArtistProfile() {
         }}
         scrollEventThrottle={200}
       >
-        {data ? (
-          <ProfileHeader
-            artist={data.artist}
-            coverImage={data.coverImage}
-            onFollowed={() => setAlertOpen(true)}
-            onPressChannel={() => setChannelOpen(true)}
-            onPressProposal={() => {
-              if (!requireLogin("로그인하고 굿즈를 제안해요")) return;
-              router.push({
-                pathname: "/proposal/[artistId]",
-                params: { artistId: data.artist.id },
-              });
-            }}
-          />
-        ) : (
-          <ProfileSkeleton />
-        )}
+        <View onLayout={(event) => (tabsY.current = event.nativeEvent.layout.height)}>
+          {data ? (
+            <ProfileHeader
+              artist={data.artist}
+              coverImage={data.coverImage}
+              onFollowed={() => setAlertOpen(true)}
+              onPressChannel={() => setChannelOpen(true)}
+              onPressProposal={() => {
+                if (!requireLogin("로그인하고 굿즈를 제안해요")) return;
+                router.push({
+                  pathname: "/proposal/[artistId]",
+                  params: { artistId: data.artist.id },
+                });
+              }}
+            />
+          ) : (
+            <ProfileSkeleton />
+          )}
+        </View>
         <ProfileTabs value={tab} onChange={setTab} />
         {data ? (
           <FanTabContent
@@ -270,6 +276,12 @@ export default function ArtistProfile() {
             onSelectExternal={(channel) => {
               setChannelOpen(false);
               setExternalChannel(channel);
+            }}
+            // 앱 안 소통 = 작가 게시물(공지)과 팬 댓글이 있는 게시물 탭
+            onSelectInApp={() => {
+              setChannelOpen(false);
+              setTab("posts");
+              scrollRef.current?.scrollTo({ y: tabsY.current, animated: true });
             }}
           />
           <ExternalChannelDialog

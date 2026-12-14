@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Pressable, View } from "react-native";
 import { GOODS_TYPE_LABEL } from "@/features/artist/constants";
 import { REJECT_REASON_LABEL } from "@/features/studio/constants";
+import useProposalArtwork from "@/features/studio/hooks/useProposalArtwork";
 import type { ReceivedProposal } from "@/features/studio/types";
 import BottomSheet from "@/shared/components/ui/BottomSheet";
 import Button from "@/shared/components/ui/Button";
@@ -22,7 +23,10 @@ function InfoRow({ label, value }: { label: string; value: string }) {
   return (
     <View className="flex-row items-center justify-between">
       <Text className="text-[14px] text-sub">{label}</Text>
-      <Text className="font-bold text-[14px]">{value}</Text>
+      {/* 게시물 내용처럼 긴 값은 한 줄로 줄인다 */}
+      <Text className="ml-4 shrink font-bold text-[14px]" numberOfLines={1}>
+        {value}
+      </Text>
     </View>
   );
 }
@@ -30,14 +34,16 @@ function InfoRow({ label, value }: { label: string; value: string }) {
 // 작품 · 제안 글. 기계 번역됐으면 원문 보기 하나로 둘 다 전환한다
 function ProposalTexts({ proposal }: { proposal: ReceivedProposal }) {
   const [showingOriginal, setShowingOriginal] = useState(false);
-  const translated = Boolean(proposal.artworkTitleOriginal || proposal.messageOriginal);
+  // 게시물을 골랐으면 그 게시물의 실제 내용으로 보여 준다
+  const artwork = useProposalArtwork(proposal);
+  const translated = Boolean(artwork.original || proposal.messageOriginal);
   const pick = (text: string, original?: string) => (showingOriginal && original ? original : text);
 
   return (
     <>
       <View className="mt-4 gap-3 rounded-xl bg-tint px-4 py-4">
         <InfoRow label="굿즈" value={GOODS_TYPE_LABEL[proposal.goodsType]} />
-        <InfoRow label="작품" value={pick(proposal.artworkTitle, proposal.artworkTitleOriginal)} />
+        <InfoRow label="작품" value={pick(artwork.title, artwork.original)} />
         <InfoRow label="희망 가격" value={proposal.priceLabel} />
       </View>
       <Text className="mt-4 text-[14px] leading-[22px]">
