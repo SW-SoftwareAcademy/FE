@@ -407,5 +407,7 @@
   "예상 발송일이 없어 안전결제를 열 수 없어요": "Secure payment isn't available because there's no expected ship date",
   "발송 기한이 지나 안전결제를 열 수 없어요": "Secure payment isn't available because the shipping deadline has passed",
   "결제 상태 다시 확인하기": "Check payment status again",
-  "결제 결과를 확인하지 못했어요. 잠시 뒤 다시 확인해 주세요": "Couldn't check the payment result. Please check again shortly"
+  "결제 결과를 확인하지 못했어요. 잠시 뒤 다시 확인해 주세요": "Couldn't check the payment result. Please check again shortly",
+  "지갑을 만들고 있어요": "Creating your wallet",
+  "잠시만 기다려 주세요 · 몇 초 걸려요": "Please wait a moment · it takes a few seconds"
 }

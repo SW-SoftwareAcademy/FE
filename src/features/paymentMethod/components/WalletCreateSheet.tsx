@@ -43,12 +43,15 @@ export default function WalletCreateSheet({
   doneMessage = "USDC 지갑을 만들었어요",
 }: WalletCreateSheetProps) {
   const [creating, setCreating] = useState(false);
+  // PIN 설정이 끝나고 Circle 이 지갑을 만드는 중인지 (몇 초 걸린다)
+  const [provisioning, setProvisioning] = useState(false);
   const createWallet = usePaymentMethodStore((state) => state.createWallet);
   const connect = useConnectCircleWallet();
   const steps = isWeb3Enabled ? CIRCLE_STEPS : MOCK_STEPS;
 
   const finish = () => {
     setCreating(false);
+    setProvisioning(false);
     onClose();
     useToastStore.getState().show(doneMessage);
     onCreated?.();
@@ -57,14 +60,18 @@ export default function WalletCreateSheet({
   const create = () => {
     setCreating(true);
     if (isWeb3Enabled) {
-      connect.mutate(undefined, {
-        onSuccess: finish,
-        onError: (error) => {
-          setCreating(false);
-          if (isCanceled(error)) return;
-          useToastStore.getState().show(web3ErrorMessage(error, "지갑을 만들지 못했어요"));
+      connect.mutate(
+        { onCreating: () => setProvisioning(true) },
+        {
+          onSuccess: finish,
+          onError: (error) => {
+            setCreating(false);
+            setProvisioning(false);
+            if (isCanceled(error)) return;
+            useToastStore.getState().show(web3ErrorMessage(error, "지갑을 만들지 못했어요"));
+          },
         },
-      });
+      );
       return;
     }
     setTimeout(() => {
@@ -80,12 +87,18 @@ export default function WalletCreateSheet({
         <View className="items-center pb-8 pt-4">
           <ScanFace size={56} color={colors.navy} strokeWidth={1.4} />
           <Text className="mt-4 font-bold text-[18px]">
-            {isWeb3Enabled ? "지갑을 연결하고 있어요" : "기기에서 본인 확인 중이에요"}
+            {!isWeb3Enabled
+              ? "기기에서 본인 확인 중이에요"
+              : provisioning
+                ? "지갑을 만들고 있어요"
+                : "지갑을 연결하고 있어요"}
           </Text>
           <Text className="mt-1.5 text-[13px] text-sub">
-            {isWeb3Enabled
-              ? "처음이면 PIN 6자리를 정해 주세요"
-              : "Face ID나 지문으로 승인해 주세요"}
+            {!isWeb3Enabled
+              ? "Face ID나 지문으로 승인해 주세요"
+              : provisioning
+                ? "잠시만 기다려 주세요 · 몇 초 걸려요"
+                : "처음이면 PIN 6자리를 정해 주세요"}
           </Text>
           <ActivityIndicator className="mt-6" color={colors.navy} />
         </View>
