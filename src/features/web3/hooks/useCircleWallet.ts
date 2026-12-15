@@ -57,13 +57,15 @@ export const useConnectCircleWallet = () => {
   const setSession = useCircleSessionStore((state) => state.setSession);
 
   return useMutation({
-    mutationFn: async () => {
+    // onCreating: PIN 설정이 끝나 Circle 이 지갑을 만드는 동안(몇 초) 화면에 '만들고 있어요'를 띄우게 알린다
+    mutationFn: async (options?: { onCreating?: () => void }) => {
       const session = await walletApi.session();
       setSession(session);
 
       const init = await walletApi.initialize();
       if (!init.alreadyInitialized && init.challengeId) {
         await circleSdk.execute(session, [init.challengeId]);
+        options?.onCreating?.();
         // Circle 은 PIN 설정이 끝난 뒤 지갑을 비동기로 만든다 → 바로 조회하면 404 라 잠깐씩 다시 본다
         return waitForWallet(walletApi.me);
       }
