@@ -8,8 +8,9 @@ import { Platform } from "react-native";
 import { saveSession } from "@/features/auth/lib/session";
 import { parseSuspension, type Suspension } from "@/features/auth/lib/suspension";
 import { toApiError } from "@/shared/api/apiError";
-import { AUTH_TIMEOUT_MS } from "@/shared/api/client";
-import { cancelGoogleSignup, googleLogin } from "@/shared/api/generated/auth/auth";
+import { AUTH_TIMEOUT_MS, SIGNUP_TIMEOUT_MS } from "@/shared/api/client";
+import { cancelGoogleSignup, googleLogin, googleSignup } from "@/shared/api/generated/auth/auth";
+import type { GoogleSignupRequest } from "@/shared/api/generated/model";
 import { env } from "@/shared/lib/env";
 import type { SessionUser } from "@/shared/stores/sessionStore";
 
@@ -114,3 +115,7 @@ export const discardGoogleSignup = (signupToken?: string) => {
   if (!signupToken) return;
   cancelGoogleSignup({ signupToken }).catch(() => undefined);
 };
+
+// Google 가입 완료 요청. 서버 처리가 수십 초~몇 분 걸리는 일이 있어 넉넉히(120초) 기다린다
+export const completeGoogleSignup = (request: GoogleSignupRequest) =>
+  googleSignup(request, { timeout: SIGNUP_TIMEOUT_MS });

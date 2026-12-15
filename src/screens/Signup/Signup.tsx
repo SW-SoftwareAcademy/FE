@@ -10,6 +10,7 @@ import {
 } from "@/features/artistApply/components/ApplySteps";
 import AgeChips from "@/features/auth/components/AgeChips";
 import AuthInput from "@/features/auth/components/AuthInput";
+import CheckingOverlay from "@/features/auth/components/CheckingOverlay";
 import CountrySelect from "@/features/auth/components/CountrySelect";
 import EmailVerifyField from "@/features/auth/components/EmailVerifyField";
 import NicknameField from "@/features/auth/components/NicknameField";
@@ -18,7 +19,7 @@ import TermsAgreement from "@/features/auth/components/TermsAgreement";
 import { type AgeGroup, PASSWORD_RULE } from "@/features/auth/constants";
 import { createEmailSignup } from "@/features/auth/api/signupApi";
 import useAndroidBack from "@/shared/hooks/useAndroidBack";
-import useCompleteSignup from "@/features/auth/hooks/useCompleteSignup";
+import useCompleteSignup, { SIGNUP_FINISHING } from "@/features/auth/hooks/useCompleteSignup";
 import useSignupTerms from "@/features/auth/hooks/useSignupTerms";
 import { isValidPassword, normalizeName } from "@/features/auth/lib/validators";
 import StepHeader from "@/shared/components/layout/StepHeader";
@@ -96,6 +97,7 @@ export default function Signup() {
       terms: signupTerms.terms,
       agreed,
       portfolio,
+      email,
       send: (body) =>
         sendSignup({
           ...body,
@@ -119,10 +121,13 @@ export default function Signup() {
     else leave();
   };
 
-  // 기기 뒤로 가기·스와이프도 화면 뒤로 버튼과 같게 처리한다 (가입 요청 중·완료 이동 때는 막지 않음)
+  // 기기 뒤로 가기·스와이프도 화면 뒤로 버튼과 같게 처리한다. 가입 요청 중에는 기기 뒤로 가기를 무시하고
+  // (화면은 진행 안내가 덮음), 완료 이동은 막지 않게 화면 제거 막기는 풀어 둔다
   // 안드로이드 기기 뒤로 가기는 여기서 먼저 받아 끝낸다. 내비게이션까지 가면 화면 제거 막기와
   // 이중으로 처리돼 확인 창에서 '계속 작성'을 눌러도 화면이 닫히는 일이 있었다
-  useAndroidBack(!loading && !leaving, back);
+  useAndroidBack(!leaving, () => {
+    if (!loading) back();
+  });
   usePreventRemove(!loading && !leaving, () => back());
   useEffect(() => {
     if (leaving) router.back();
@@ -242,6 +247,8 @@ export default function Signup() {
           />
         </View>
       </KeyboardAvoidingView>
+      {/* 가입 완료 요청 중에는 화면을 덮어 뒤로 가기·중복 탭을 막는다 */}
+      <CheckingOverlay visible={loading} label={SIGNUP_FINISHING} />
       <ConfirmDialog
         visible={leaveVisible}
         title="회원가입을 그만둘까요?"

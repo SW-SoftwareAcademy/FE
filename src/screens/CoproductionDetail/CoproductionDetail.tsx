@@ -277,10 +277,6 @@ function BottomBar({ item, isGuest }: { item: Detail; isGuest: boolean }) {
           closeSheet();
           router.push({ pathname: "/auth/login", params: { back: "1" } });
         }}
-        onSignUp={() => {
-          closeSheet();
-          router.push({ pathname: "/auth/signup", params: { back: "1" } });
-        }}
       />
       <ConfirmDialog
         visible={sheet === "cancelBoarding"}

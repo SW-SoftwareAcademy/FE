@@ -5,6 +5,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import useOwnerProfile, { channelKindLabel } from "@/features/artistAccount/hooks/useOwnerProfile";
 import { useSettlements } from "@/features/artistAccount/hooks/useSettlements";
 import { useWaitingInquiryCount } from "@/features/artistInquiry/hooks/useReceivedInquiries";
+import { goGuestHome } from "@/features/auth/lib/goGuestHome";
 import { logout } from "@/features/auth/lib/session";
 import { MenuRow, MenuSection } from "@/features/mypage/components/MenuRow";
 import BackHeader from "@/shared/components/layout/BackHeader";
@@ -65,7 +66,7 @@ export default function ArtistMenu() {
           setLogoutOpen(false);
           logout();
           showToast("로그아웃했어요");
-          router.replace("/auth/login");
+          goGuestHome();
         }}
       />
     </SafeAreaView>

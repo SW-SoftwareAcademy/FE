@@ -47,8 +47,31 @@ interface CompleteParams {
   terms: SignupTerm[];
   agreed: string[];
   portfolio?: PortfolioValue;
+  // 이메일 가입: 시간 초과 뒤 로그인 화면에 채워 둘 이메일
+  email?: string;
   send: (body: SignupBody) => Promise<SessionResponse>;
 }
+
+// 가입 완료 요청을 기다리는 동안 화면에 띄우는 안내
+export const SIGNUP_FINISHING = "가입을 마무리하고 있어요 · 잠시만 기다려 주세요";
+
+// 넉넉히 기다려도 시간 초과면 서버는 아직 가입을 처리하는 중일 수 있다.
+// 오류로 보이지 않게 안내하고, 가입 폼을 다시 채우지 않도록 로그인 화면으로 보낸다
+// (나중에 로그인하면 가입된 회원으로 바로 들어온다)
+export const afterSignupTimeout = (provider: AuthProvider, email?: string) => {
+  useToastStore
+    .getState()
+    .show(
+      provider === "google"
+        ? "가입을 처리하고 있어요 · 잠시 후 Google로 다시 로그인해 주세요"
+        : "가입을 처리하고 있어요 · 잠시 후 다시 로그인해 주세요",
+    );
+  router.replace(
+    provider === "email" && email
+      ? { pathname: "/auth/login", params: { email } }
+      : { pathname: "/auth/login" },
+  );
+};
 
 const toSignupBody = (
   profile: SignupProfile,
@@ -76,7 +99,16 @@ export default function useCompleteSignup(provider: AuthProvider, onVerifyAgain?
   const [emailTaken, setEmailTaken] = useState(false);
   const signIn = useSessionStore((state) => state.signIn);
 
-  const complete = async ({ profile, terms, agreed, portfolio, send }: CompleteParams) => {
+  const complete = async ({ profile, terms, agreed, portfolio, email, send }: CompleteParams) => {
+    // 가입 요청에는 SNS·포트폴리오가 없어 작가 신청서로 채워 두고 신청 화면에서 보낸다
+    const saveArtistDraft = () => {
+      if (profile.role !== "artist" || !portfolio) return;
+      useArtistApplyStore.getState().saveDraft({
+        artistName: normalizeName(profile.nickname, true),
+        ...portfolio,
+        files: portfolio.files.filter((file) => !file.error),
+      });
+    };
     setLoading(true);
     try {
       const session = await send(toSignupBody(profile, terms, agreed));
@@ -86,14 +118,7 @@ export default function useCompleteSignup(provider: AuthProvider, onVerifyAgain?
       }
       signIn(user);
       syncArtistStatus(user);
-      // 가입 요청에는 SNS·포트폴리오가 없어 작가 신청서로 채워 두고 신청 화면에서 보낸다
-      if (profile.role === "artist" && portfolio) {
-        useArtistApplyStore.getState().saveDraft({
-          artistName: normalizeName(profile.nickname, true),
-          ...portfolio,
-          files: portfolio.files.filter((file) => !file.error),
-        });
-      }
+      saveArtistDraft();
       if (needsArtistApply(user)) {
         // 가입 완료 화면을 건너뛰므로 알림 권한은 여기서 묻는다 (심사 결과를 알림으로 받음)
         useNotificationStore.getState().enable();
@@ -105,7 +130,9 @@ export default function useCompleteSignup(provider: AuthProvider, onVerifyAgain?
       const { code, isTimeout } = toApiError(error);
       const toast = useToastStore.getState().show;
       if (isTimeout) {
-        toast("응답이 늦어지고 있어요 · 잠시 후 다시 시도해 주세요");
+        // 나중에 로그인하면 작가 신청 화면에서 이어 쓰도록 포트폴리오도 남겨 둔다
+        saveArtistDraft();
+        afterSignupTimeout(provider, email);
       } else if (code === EMAIL_TAKEN) {
         setEmailTaken(true);
       } else if (code === VERIFY_AGAIN && onVerifyAgain) {

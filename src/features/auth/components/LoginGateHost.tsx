@@ -14,10 +14,6 @@ export default function LoginGateHost() {
         close();
         router.push({ pathname: "/auth/login", params: { back: "1" } });
       }}
-      onSignUp={() => {
-        close();
-        router.push({ pathname: "/auth/signup", params: { back: "1" } });
-      }}
     />
   );
 }

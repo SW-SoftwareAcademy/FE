@@ -1,5 +1,5 @@
 import { toApiError } from "@/shared/api/apiError";
-import { AUTH_TIMEOUT_MS } from "@/shared/api/client";
+import { AUTH_TIMEOUT_MS, SIGNUP_TIMEOUT_MS } from "@/shared/api/client";
 import {
   checkName,
   confirmEmailVerification,
@@ -94,14 +94,14 @@ export const verifyEmailCode = async (email: string, code: string): Promise<Code
 const DONE_BEFORE_CODES = ["AUTH409_01", "AUTH400_08"]; // 이메일 선점 · 인증 토큰 이미 사용
 
 // 이메일 가입 요청 (가입 화면마다 하나 만든다)
-// 첫 가입은 서버가 회원·지갑 준비까지 해 오래 걸릴 수 있어 넉넉히 기다린다.
+// 첫 가입은 서버 처리가 오래 걸릴 수 있어 넉넉히(120초) 기다린다.
 // 그래도 시간 초과되면 서버는 가입을 끝냈을 수 있으니 같은 이메일·비밀번호로 로그인해 이어 간다
 export const createEmailSignup = () => {
   let timedOut = false;
 
   return async (request: SignUpRequest) => {
     try {
-      return await signUp(request, { timeout: AUTH_TIMEOUT_MS });
+      return await signUp(request, { timeout: SIGNUP_TIMEOUT_MS });
     } catch (error) {
       const apiError = toApiError(error);
       const maybeDone =

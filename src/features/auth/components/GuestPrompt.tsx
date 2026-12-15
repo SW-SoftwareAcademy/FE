@@ -11,9 +11,16 @@ interface GuestPromptProps {
   title: string;
   description: string;
   bottomInset?: number;
+  // false 면 '회원가입' 링크 없이 로그인 버튼만 (회원가입은 로그인 화면 아래 링크로)
+  signUp?: boolean;
 }
 
-export default function GuestPrompt({ title, description, bottomInset = 0 }: GuestPromptProps) {
+export default function GuestPrompt({
+  title,
+  description,
+  bottomInset = 0,
+  signUp = true,
+}: GuestPromptProps) {
   return (
     <View
       className="flex-1 items-center justify-center px-5"
@@ -26,10 +33,14 @@ export default function GuestPrompt({ title, description, bottomInset = 0 }: Gue
         label="로그인"
         className="mt-6"
         onPress={() => router.push({ pathname: "/auth/login", params: { back: "1" } })}
-        secondary={{
-          label: "회원가입",
-          onPress: () => router.push({ pathname: "/auth/signup", params: { back: "1" } }),
-        }}
+        secondary={
+          signUp
+            ? {
+                label: "회원가입",
+                onPress: () => router.push({ pathname: "/auth/signup", params: { back: "1" } }),
+              }
+            : undefined
+        }
       />
     </View>
   );
