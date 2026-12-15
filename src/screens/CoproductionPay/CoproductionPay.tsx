@@ -10,9 +10,14 @@ import { usePaymentMethodStore } from "@/features/coproduction/store/paymentMeth
 import type { CoproductionDetail } from "@/features/coproduction/types";
 import WalletCreateSheet from "@/features/paymentMethod/components/WalletCreateSheet";
 import { useCancelTicket } from "@/features/ticket/hooks/useTicketMutations";
-import { toServerId, useTicketPayment } from "@/features/ticket/hooks/useTicketQuery";
+import useTicketQuery, {
+  toServerId,
+  useTicketPayment,
+} from "@/features/ticket/hooks/useTicketQuery";
+import { toRemainingLabel } from "@/features/ticket/lib/ticketDate";
 import { toEscrowTerms } from "@/features/ticket/lib/toTicket";
 import ChargeSheet from "@/features/wallet/components/ChargeSheet";
+import FaucetSheet from "@/features/wallet/components/FaucetSheet";
 import { CHARGE_MIN } from "@/features/wallet/constants";
 import { useWalletStore } from "@/features/wallet/store/walletStore";
 import useApproxWon from "@/shared/hooks/useApproxWon";
@@ -25,6 +30,7 @@ import {
   FAUCET_GUIDE,
   requiredUnits,
 } from "@/features/web3/lib/paymentBalance";
+import { refreshParticipations } from "@/features/web3/lib/watchEscrowPaid";
 import { formatUnits, unitsToDisplayNumber } from "@/features/web3/lib/usdcUnits";
 import { isCanceled, web3ErrorMessage } from "@/features/web3/lib/web3ErrorMessage";
 import { useCircleSessionStore } from "@/features/web3/store/circleSessionStore";
@@ -73,7 +79,9 @@ function PayBody({ detail, ticketId }: { detail: CoproductionDetail; ticketId?: 
   const mockWallet = usePaymentMethodStore((state) =>
     state.methods.find((method) => method.kind === "usdc"),
   );
-  const [sheet, setSheet] = useState<"passkey" | "cancel" | "charge" | "connect" | null>(null);
+  const [sheet, setSheet] = useState<"passkey" | "cancel" | "charge" | "faucet" | "connect" | null>(
+    null,
+  );
   const cancel = useCancelTicket();
   const participationId = toServerId(ticketId ?? item.participationId);
   // 실제 지갑(Circle) 안전결제: 지갑 로그인 후 서버 금액으로 예치, 완료는 체인 이벤트로 확인
@@ -87,6 +95,8 @@ function PayBody({ detail, ticketId }: { detail: CoproductionDetail; ticketId?: 
   // 발송 기한은 서버 결제 조회 값을 쓴다. 연동 전에는 비어 있을 수 있어 안내만 하고 막지 않는다 (최종 판단은 서버)
   const paymentQuery = useTicketPayment(participationId?.toString());
   const terms = toEscrowTerms(paymentQuery.data);
+  // 결제 기한은 공동제작 전체가 아니라 내 결제 기한 (뱃표 상세와 같은 값)
+  const ticketQuery = useTicketQuery(participationId?.toString());
   const noShipDate = live && terms.shipDeadlineMissing;
   const liveBalance = circleBalance ? unitsToDisplayNumber(circleBalance.amount) : 0;
   const wallet = live
@@ -102,6 +112,7 @@ function PayBody({ detail, ticketId }: { detail: CoproductionDetail; ticketId?: 
     payEscrow.mutate(undefined, {
       onSuccess: () => {
         useToastStore.getState().show("결제를 보냈어요 · 블록체인에서 확인되면 뱃표에 반영돼요");
+        void refreshParticipations();
         router.back();
       },
       onError: (error) => {
@@ -115,8 +126,7 @@ function PayBody({ detail, ticketId }: { detail: CoproductionDetail; ticketId?: 
     if (live && (!connected || !circleWallet)) return setSheet("connect");
     if (live && !circleBalance) return useToastStore.getState().show("잔액을 확인하고 있어요");
     if (shortfall > 0) {
-      if (live) return useToastStore.getState().show(FAUCET_GUIDE);
-      return setSheet("charge");
+      return setSheet(live ? "faucet" : "charge");
     }
     if (gasEmpty) {
       return useToastStore
@@ -125,7 +135,9 @@ function PayBody({ detail, ticketId }: { detail: CoproductionDetail; ticketId?: 
     }
     setSheet("passkey");
   };
-  const quantity = item.myQuantity ?? 0;
+  const payment = paymentQuery.data;
+  // 수량은 결제 조회 값 우선 (없으면 공동제작의 내 수량)
+  const quantity = payment?.quantity || item.myQuantity || 0;
   const estimate = estimateBoarding(item, myCountry, quantity, false);
 
   if (!estimate || !item.boardingNumber || !wallet) {
@@ -137,6 +149,12 @@ function PayBody({ detail, ticketId }: { detail: CoproductionDetail; ticketId?: 
   }
 
   const countryLabel = t(estimate.country.label);
+  // 묶음 배송비 구간: 서버가 확정한 구간 수량, 없으면 내 수량. 0 이면 개수 문구를 뺀다
+  const tierQuantity = payment?.amounts?.shippingTierQuantity || quantity || undefined;
+  const myRemaining =
+    toRemainingLabel(payment?.paymentDeadline) ??
+    ticketQuery.data?.item.remainingLabel ??
+    item.remainingLabel;
   // 표시 금액은 회원 표시 통화(서버 displayAmounts), 없으면 원화. 실제 보낼 USDC 는 아래 계산 그대로
   const display = paymentQuery.data?.displayAmounts;
   const shown = (price: Parameters<typeof formatPriceDisplay>[0], won: number) =>
@@ -181,10 +199,14 @@ function PayBody({ detail, ticketId }: { detail: CoproductionDetail; ticketId?: 
             value={shown(display?.itemAmount, estimate.goods)}
           />
           <Row
-            label={t("묶음 배송비 · {{country}} 배 {{n}}개 구간으로 확정", {
-              country: countryLabel,
-              n: estimate.currentTier.minQuantity,
-            })}
+            label={`${t("묶음 배송비")}${
+              tierQuantity
+                ? t(" · {{country}} 배 {{n}}개 구간으로 확정", {
+                    country: countryLabel,
+                    n: tierQuantity,
+                  })
+                : ""
+            }`}
             value={shown(display?.bundleShippingFee, estimate.bundleFee)}
           />
           <Row
@@ -194,7 +216,7 @@ function PayBody({ detail, ticketId }: { detail: CoproductionDetail; ticketId?: 
           <Row label="관세·세금" value={shown(display?.dutiesAndTaxes, estimate.tax)} />
         </View>
         {/* 탑승 때 합계는 원화 기록뿐이라 다른 통화로 보는 회원에겐 비교 문구를 섞지 않는다 */}
-        {boardedTotal !== undefined && diff !== 0 && wonShown && (
+        {boardedTotal !== undefined && diff !== 0 && wonShown && tierQuantity && (
           <Text className="mt-3 text-[12px] leading-[19px] text-sub">
             {t(
               diff > 0
@@ -204,7 +226,7 @@ function PayBody({ detail, ticketId }: { detail: CoproductionDetail; ticketId?: 
                 before: formatWon(boardedTotal),
                 diff: formatWon(Math.abs(diff)),
                 country: countryLabel,
-                n: estimate.currentTier.minQuantity,
+                n: tierQuantity,
               },
             )}
           </Text>
@@ -271,7 +293,7 @@ function PayBody({ detail, ticketId }: { detail: CoproductionDetail; ticketId?: 
           관세·세금이 포함된 금액이에요 · 받을 때 추가 비용이 없어요
         </Text>
         <Text className="mt-3 text-[12px] leading-[19px] text-terra">
-          {t("결제 기한까지 {{remaining}}", { remaining: item.remainingLabel })}
+          {t("결제 기한까지 {{remaining}}", { remaining: myRemaining })}
           {"\n"}지나면 내 자리가 대기 1번에게 넘어가요
         </Text>
       </ScrollView>
@@ -326,6 +348,7 @@ function PayBody({ detail, ticketId }: { detail: CoproductionDetail; ticketId?: 
         }}
       />
       {live && <WalletCreateSheet visible={sheet === "connect"} onClose={() => setSheet(null)} />}
+      {live && <FaucetSheet visible={sheet === "faucet"} onClose={() => setSheet(null)} />}
       {sheet === "charge" && (
         <ChargeSheet visible suggestedAmount={suggestedCharge} onClose={() => setSheet(null)} />
       )}

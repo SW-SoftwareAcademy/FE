@@ -409,5 +409,13 @@
   "결제 상태 다시 확인하기": "Check payment status again",
   "결제 결과를 확인하지 못했어요. 잠시 뒤 다시 확인해 주세요": "Couldn't check the payment result. Please check again shortly",
   "지갑을 만들고 있어요": "Creating your wallet",
-  "잠시만 기다려 주세요 · 몇 초 걸려요": "Please wait a moment · it takes a few seconds"
+  "잠시만 기다려 주세요 · 몇 초 걸려요": "Please wait a moment · it takes a few seconds",
+  "Base Sepolia 네트워크 · USDC 를 골라 주소를 붙여 넣으면 받을 수 있어요": "Choose the Base Sepolia network · USDC and paste your address to receive it",
+  "내 지갑 주소": "My wallet address",
+  "주소 복사": "Copy address",
+  "faucet 열기": "Open faucet",
+  "받은 뒤 이 화면을 다시 열면 잔액이 바뀌어요": "After receiving it, reopen this screen to see your new balance",
+  "지갑 주소를 복사했어요": "Wallet address copied",
+  "복사하지 못했어요": "Couldn't copy",
+  "faucet 을 열지 못했어요": "Couldn't open the faucet"
 }

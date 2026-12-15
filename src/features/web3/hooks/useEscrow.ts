@@ -10,6 +10,7 @@ import {
 } from "@/features/web3/api/escrowApi";
 import { web3Keys } from "@/features/web3/hooks/useCircleWallet";
 import { CircleSdkError, circleSdk } from "@/features/web3/lib/circleSdk";
+import { refreshParticipations, watchEscrowPaid } from "@/features/web3/lib/watchEscrowPaid";
 import { useCircleSessionStore } from "@/features/web3/store/circleSessionStore";
 
 const escrowKey = (participationId: number) =>
@@ -55,6 +56,11 @@ export const usePayWithEscrow = (participationId: number) => {
       const request = await escrowApi.paymentRequest(participationId);
       await circleSdk.execute(session, request.challengeIds);
       return request;
+    },
+    // 뱃표 목록 · 결제 대기 배너 · 마이 요약도 다시 읽고, 서버가 결제 완료로 바꿀 때까지 지켜본다
+    onSuccess: () => {
+      void refreshParticipations();
+      watchEscrowPaid(participationId);
     },
     onSettled: after,
   });

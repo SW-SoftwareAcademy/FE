@@ -6,6 +6,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { usdcToWon } from "@/features/coproduction/lib/boardingEstimate";
 import WalletCreateSheet from "@/features/paymentMethod/components/WalletCreateSheet";
 import ChargeSheet from "@/features/wallet/components/ChargeSheet";
+import FaucetSheet from "@/features/wallet/components/FaucetSheet";
 import WalletTxRow from "@/features/wallet/components/WalletTxRow";
 import useWalletView from "@/features/wallet/hooks/useWalletView";
 import { formatTxDate, formatUsd, formatUsdc } from "@/features/wallet/lib/walletFormat";
@@ -16,7 +17,6 @@ import SortMenu from "@/shared/components/ui/SortMenu";
 import Text from "@/shared/components/ui/Text";
 import { useT } from "@/shared/i18n";
 import { formatWon } from "@/shared/lib/currency";
-import { useToastStore } from "@/shared/stores/toastStore";
 import { colors } from "@/shared/theme/colors";
 import { useAutoConnectWallet } from "@/features/web3/hooks/useCircleWallet";
 
@@ -79,6 +79,7 @@ export default function Wallet() {
   const [filter, setFilter] = useState<TxFilter>("all");
   const [chargeKey, setChargeKey] = useState(0);
   const [chargeOpen, setChargeOpen] = useState(false);
+  const [faucetOpen, setFaucetOpen] = useState(false);
   const allTxs = mockEmpty === "1" ? [] : view.txs;
   const visible = filter === "all" ? allTxs : allTxs.filter((tx) => tx.kind === filter);
   const balance = view.balance;
@@ -111,11 +112,9 @@ export default function Wallet() {
             <View className="mt-5 flex-row gap-1.5">
               <Pressable
                 onPress={() => {
-                  // 실제 지갑은 테스트넷이라 카드 충전 대신 무료 테스트 USDC 를 안내한다
+                  // 실제 지갑은 테스트넷이라 카드 충전 대신 무료 테스트 USDC 받기 시트를 연다
                   if (view.live) {
-                    useToastStore
-                      .getState()
-                      .show("테스트 USDC는 faucet.circle.com 에서 Base Sepolia로 받을 수 있어요");
+                    setFaucetOpen(true);
                     return;
                   }
                   setChargeKey((prev) => prev + 1);
@@ -185,6 +184,7 @@ export default function Wallet() {
         </ScrollView>
       )}
       <ChargeSheet key={chargeKey} visible={chargeOpen} onClose={() => setChargeOpen(false)} />
+      {view.live && <FaucetSheet visible={faucetOpen} onClose={() => setFaucetOpen(false)} />}
     </SafeAreaView>
   );
 }
