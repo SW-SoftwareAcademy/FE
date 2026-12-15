@@ -715,7 +715,7 @@ export const useCancelParticipation = <TError = ErrorType<unknown>, TContext = u
 };
 /**
  * 본인 뱃표를 상태별로 필터링합니다. 화면의 상태 표시는 displayState를 사용합니다.
- * counts는 선택한 탭 전체를 화면 표시 상태별로 집계합니다.
+ * counts는 선택한 탭 전체를 화면 표시 상태별로 집계합니다. 일반 미결제의 개인/전체 결제기한이 지나면 결제 대기 칩과 ACTIVE 목록에서 제외하고 PAST/PAYMENT_EXPIRED로 표시합니다. PG 승인·취소 확인 중인 보류 건은 임의 만료시키지 않습니다.
  * @summary 내 뱃표 목록 조회
  */
 export const getMyParticipations = (
@@ -785,7 +785,7 @@ export type GetMyParticipationsInfiniteQueryError = ErrorType<unknown>;
 
 /**
  * 본인 뱃표를 상태별로 필터링합니다. 화면의 상태 표시는 displayState를 사용합니다.
- * counts는 선택한 탭 전체를 화면 표시 상태별로 집계합니다.
+ * counts는 선택한 탭 전체를 화면 표시 상태별로 집계합니다. 일반 미결제의 개인/전체 결제기한이 지나면 결제 대기 칩과 ACTIVE 목록에서 제외하고 PAST/PAYMENT_EXPIRED로 표시합니다. PG 승인·취소 확인 중인 보류 건은 임의 만료시키지 않습니다.
  * @summary 내 뱃표 목록 조회
  */
 export function useGetMyParticipationsInfinite<
@@ -821,7 +821,7 @@ export function useGetMyParticipationsInfinite<
 ): DefinedUseInfiniteQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 /**
  * 본인 뱃표를 상태별로 필터링합니다. 화면의 상태 표시는 displayState를 사용합니다.
- * counts는 선택한 탭 전체를 화면 표시 상태별로 집계합니다.
+ * counts는 선택한 탭 전체를 화면 표시 상태별로 집계합니다. 일반 미결제의 개인/전체 결제기한이 지나면 결제 대기 칩과 ACTIVE 목록에서 제외하고 PAST/PAYMENT_EXPIRED로 표시합니다. PG 승인·취소 확인 중인 보류 건은 임의 만료시키지 않습니다.
  * @summary 내 뱃표 목록 조회
  */
 export function useGetMyParticipationsInfinite<
@@ -857,7 +857,7 @@ export function useGetMyParticipationsInfinite<
 ): UseInfiniteQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 /**
  * 본인 뱃표를 상태별로 필터링합니다. 화면의 상태 표시는 displayState를 사용합니다.
- * counts는 선택한 탭 전체를 화면 표시 상태별로 집계합니다.
+ * counts는 선택한 탭 전체를 화면 표시 상태별로 집계합니다. 일반 미결제의 개인/전체 결제기한이 지나면 결제 대기 칩과 ACTIVE 목록에서 제외하고 PAST/PAYMENT_EXPIRED로 표시합니다. PG 승인·취소 확인 중인 보류 건은 임의 만료시키지 않습니다.
  * @summary 내 뱃표 목록 조회
  */
 export function useGetMyParticipationsInfinite<
@@ -884,7 +884,7 @@ export function useGetMyParticipationsInfinite<
 ): UseInfiniteQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 /**
  * 본인 뱃표를 상태별로 필터링합니다. 화면의 상태 표시는 displayState를 사용합니다.
- * counts는 선택한 탭 전체를 화면 표시 상태별로 집계합니다.
+ * counts는 선택한 탭 전체를 화면 표시 상태별로 집계합니다. 일반 미결제의 개인/전체 결제기한이 지나면 결제 대기 칩과 ACTIVE 목록에서 제외하고 PAST/PAYMENT_EXPIRED로 표시합니다. PG 승인·취소 확인 중인 보류 건은 임의 만료시키지 않습니다.
  * @summary 내 뱃표 목록 조회
  */
 export function useGetMyParticipationsInfinite<
@@ -952,7 +952,7 @@ export type GetMyParticipationsQueryError = ErrorType<unknown>;
 
 /**
  * 본인 뱃표를 상태별로 필터링합니다. 화면의 상태 표시는 displayState를 사용합니다.
- * counts는 선택한 탭 전체를 화면 표시 상태별로 집계합니다.
+ * counts는 선택한 탭 전체를 화면 표시 상태별로 집계합니다. 일반 미결제의 개인/전체 결제기한이 지나면 결제 대기 칩과 ACTIVE 목록에서 제외하고 PAST/PAYMENT_EXPIRED로 표시합니다. PG 승인·취소 확인 중인 보류 건은 임의 만료시키지 않습니다.
  * @summary 내 뱃표 목록 조회
  */
 export function useGetMyParticipations<
@@ -978,7 +978,7 @@ export function useGetMyParticipations<
 ): DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 /**
  * 본인 뱃표를 상태별로 필터링합니다. 화면의 상태 표시는 displayState를 사용합니다.
- * counts는 선택한 탭 전체를 화면 표시 상태별로 집계합니다.
+ * counts는 선택한 탭 전체를 화면 표시 상태별로 집계합니다. 일반 미결제의 개인/전체 결제기한이 지나면 결제 대기 칩과 ACTIVE 목록에서 제외하고 PAST/PAYMENT_EXPIRED로 표시합니다. PG 승인·취소 확인 중인 보류 건은 임의 만료시키지 않습니다.
  * @summary 내 뱃표 목록 조회
  */
 export function useGetMyParticipations<
@@ -1004,7 +1004,7 @@ export function useGetMyParticipations<
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 /**
  * 본인 뱃표를 상태별로 필터링합니다. 화면의 상태 표시는 displayState를 사용합니다.
- * counts는 선택한 탭 전체를 화면 표시 상태별로 집계합니다.
+ * counts는 선택한 탭 전체를 화면 표시 상태별로 집계합니다. 일반 미결제의 개인/전체 결제기한이 지나면 결제 대기 칩과 ACTIVE 목록에서 제외하고 PAST/PAYMENT_EXPIRED로 표시합니다. PG 승인·취소 확인 중인 보류 건은 임의 만료시키지 않습니다.
  * @summary 내 뱃표 목록 조회
  */
 export function useGetMyParticipations<
@@ -1022,7 +1022,7 @@ export function useGetMyParticipations<
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 /**
  * 본인 뱃표를 상태별로 필터링합니다. 화면의 상태 표시는 displayState를 사용합니다.
- * counts는 선택한 탭 전체를 화면 표시 상태별로 집계합니다.
+ * counts는 선택한 탭 전체를 화면 표시 상태별로 집계합니다. 일반 미결제의 개인/전체 결제기한이 지나면 결제 대기 칩과 ACTIVE 목록에서 제외하고 PAST/PAYMENT_EXPIRED로 표시합니다. PG 승인·취소 확인 중인 보류 건은 임의 만료시키지 않습니다.
  * @summary 내 뱃표 목록 조회
  */
 export function useGetMyParticipations<

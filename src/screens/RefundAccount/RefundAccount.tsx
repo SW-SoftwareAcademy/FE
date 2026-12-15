@@ -13,6 +13,7 @@ import { FormInput } from "@/shared/components/ui/FormSection";
 import Text from "@/shared/components/ui/Text";
 import { useT } from "@/shared/i18n";
 import { formatWon } from "@/shared/lib/currency";
+import { formatPriceDisplay } from "@/shared/lib/priceDisplay";
 import { useToastStore } from "@/shared/stores/toastStore";
 
 // 계좌번호는 숫자 8~20자리, 은행·예금주 30자 (서버 검증과 같음 · 원문은 암호화 저장)
@@ -69,7 +70,9 @@ function AccountForm({
           <Text className="font-bold text-[16px]">환불 받을 계좌</Text>
           <Text className="mt-1 text-[13px] leading-[19px] text-sub">
             카드로 자동 환불하지 못해 계좌로 돌려드려요
-            {refund.amount ? ` · ${formatWon(refund.amount)}` : ""}
+            {refund.amount
+              ? ` · ${formatPriceDisplay(refund.displayAmount) ?? formatWon(refund.amount)}`
+              : ""}
           </Text>
           {refund.account?.accountMasked && (
             <Text className="mt-2 text-[13px]">

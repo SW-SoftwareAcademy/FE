@@ -57,5 +57,7 @@ export interface StudioProjectDetail {
   nextReminderAvailableAt?: string | null;
   /** 최근 작가 운영 알림의 재확인 상태 PENDING/DUE/RESOLVED */
   followUpStatus?: StudioProjectDetailFollowUpStatus;
+  /** 현재 결제 다시 알리기 가능 여부. 미결제 대상·기한·12시간 간격을 모두 확인합니다 */
+  canRemind?: boolean;
   translation?: TranslationBlock;
 }

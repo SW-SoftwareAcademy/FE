@@ -30,6 +30,7 @@ import type {
   TicketDetails,
   TicketDetailsTimelineStepStep as TimelineStepStep,
   TicketPaymentDetails,
+  TicketRefund,
 } from "@/shared/api/generated/model";
 
 // 목록 · 상세가 같은 모양의 프로젝트 요약 · 금액을 쓴다 (스키마 이름만 다름)
@@ -127,6 +128,15 @@ const toTicketItem = (
     achievementRate: project?.achievementRate ?? undefined,
     fundedAmount: project?.fundedAmount ?? undefined,
     goalAmount: project?.goalAmount ?? undefined,
+    // 표시 통화 금액도 상세 요약에만 있다
+    goalAmountText:
+      project && "displayGoalAmount" in project
+        ? formatPriceDisplay(project.displayGoalAmount)
+        : undefined,
+    fundedAmountText:
+      project && "displayFundedAmount" in project
+        ? formatPriceDisplay(project.displayFundedAmount)
+        : undefined,
     status: projectStatus?.status ?? "recruiting",
     closed: projectStatus?.closed,
     boardingNumber: mine.boardingNumber,
@@ -260,6 +270,16 @@ export const toTicketDetail = (source: TicketDetails): Ticket | null => {
       progress?.paidCount != null && progress.participantCount != null
         ? { paidCount: progress.paidCount, participantCount: progress.participantCount }
         : undefined,
+  };
+};
+
+// 결제 조회의 환불 진행(refund)을 뱃표 환불 금액에 반영한다. 표시 통화 금액(displayAmount)이 먼저, 없으면 상세 closure 값
+export const withRefundDisplay = (ticket: Ticket, refund?: TicketRefund | null): Ticket => {
+  if (!refund) return ticket;
+  return {
+    ...ticket,
+    refundAmount: ticket.refundAmount ?? refund.amount,
+    refundAmountText: formatPriceDisplay(refund.displayAmount) ?? ticket.refundAmountText,
   };
 };
 

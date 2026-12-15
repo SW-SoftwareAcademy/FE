@@ -14,6 +14,7 @@ export interface PostFeedOpenProject {
   projectId?: number;
   title?: string;
   artistName?: string;
+  artistId?: number;
   thumbnailUrl?: string;
   deadline?: string;
   currentQuantity?: number;

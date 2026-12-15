@@ -7,6 +7,8 @@ export interface OpenItem {
   kind: OpenItemKind;
   dDay: number;
   title: string;
+  // 서버 artistId (없으면 빈 값)
+  artistId: string;
   artistName: string;
   image: ImageAsset;
   respondentCount?: number;

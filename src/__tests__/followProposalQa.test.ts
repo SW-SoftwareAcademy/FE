@@ -137,13 +137,20 @@ describe("작가 소식 모두 보기 (#53)", () => {
   ];
 
   it("한 작가 것이면 그 작가의 목록, 여러 작가면 팔로잉 작가 목록", () => {
-    expect(newsListTarget(stories, "ships", ["별빛소품실", "별빛소품실"])).toEqual({
+    expect(newsListTarget(stories, "ships", ["8", "8"])).toEqual({
       pathname: "/artists/[artistId]",
       params: { artistId: "8", tab: "ships" },
     });
-    expect(newsListTarget(stories, "ships", ["별빛소품실", "Mint Fox"])).toEqual({
+    // 팔로우 작가 줄에 없는 작가여도 서버 artistId 로 바로 간다
+    expect(newsListTarget([], "ships", ["21"])).toEqual({
+      pathname: "/artists/[artistId]",
+      params: { artistId: "21", tab: "ships" },
+    });
+    expect(newsListTarget(stories, "ships", ["8", "3"])).toEqual({
       pathname: "/following",
     });
+    // artistId 가 빠진 항목이 있으면 팔로잉 목록
+    expect(newsListTarget(stories, "ships", ["8", ""])).toEqual({ pathname: "/following" });
     expect(newsListTarget(stories, "posts")).toEqual({ pathname: "/following" });
     expect(newsListTarget(stories.slice(0, 1), "posts")).toEqual({
       pathname: "/artists/[artistId]",

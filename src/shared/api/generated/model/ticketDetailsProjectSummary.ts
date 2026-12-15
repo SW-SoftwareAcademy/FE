@@ -5,6 +5,7 @@
  * 한국 문화 기반 굿즈 공동제작 플랫폼 JOGAKBO의 API 문서
  * OpenAPI spec version: v1
  */
+import type { PriceDisplay } from "./priceDisplay";
 import type { TicketDetailsProjectSummaryStatus } from "./ticketDetailsProjectSummaryStatus";
 import type { TranslationBlock } from "./translationBlock";
 
@@ -22,5 +23,7 @@ export interface TicketDetailsProjectSummary {
   fundedAmount?: number;
   /** 공동제작 목표 금액(원) */
   goalAmount?: number;
+  displayFundedAmount?: PriceDisplay;
+  displayGoalAmount?: PriceDisplay;
   translation?: TranslationBlock;
 }
