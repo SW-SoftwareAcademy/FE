@@ -102,9 +102,11 @@ export default function useCompleteSignup(provider: AuthProvider, onVerifyAgain?
       }
       router.replace({ pathname: "/auth/done", params: { role: profile.role } });
     } catch (error) {
-      const { code } = toApiError(error);
+      const { code, isTimeout } = toApiError(error);
       const toast = useToastStore.getState().show;
-      if (code === EMAIL_TAKEN) {
+      if (isTimeout) {
+        toast("응답이 늦어지고 있어요 · 잠시 후 다시 시도해 주세요");
+      } else if (code === EMAIL_TAKEN) {
         setEmailTaken(true);
       } else if (code === VERIFY_AGAIN && onVerifyAgain) {
         toast("이메일 인증 시간이 지났어요. 다시 인증해 주세요");

@@ -8,6 +8,7 @@ import { Platform } from "react-native";
 import { saveSession } from "@/features/auth/lib/session";
 import { parseSuspension, type Suspension } from "@/features/auth/lib/suspension";
 import { toApiError } from "@/shared/api/apiError";
+import { AUTH_TIMEOUT_MS } from "@/shared/api/client";
 import { cancelGoogleSignup, googleLogin } from "@/shared/api/generated/auth/auth";
 import { env } from "@/shared/lib/env";
 import type { SessionUser } from "@/shared/stores/sessionStore";
@@ -61,6 +62,7 @@ export type GoogleResult =
   | { ok: false; reason: "emailAccount" }
   | { ok: false; reason: "suspended"; suspension: Suspension }
   | { ok: false; reason: "cancelled" }
+  | { ok: false; reason: "timeout" }
   | { ok: false; reason: "failed"; message?: string };
 
 export const signInWithGoogle = async (): Promise<GoogleResult> => {
@@ -75,7 +77,8 @@ export const signInWithGoogle = async (): Promise<GoogleResult> => {
   if (!credential?.trim()) return { ok: false, reason: "cancelled" };
 
   try {
-    const result = await googleLogin({ credential });
+    // 첫 가입이면 서버가 회원 준비까지 해서 오래 걸릴 수 있어 기본(10초)보다 넉넉히 기다린다
+    const result = await googleLogin({ credential }, { timeout: AUTH_TIMEOUT_MS });
     if (result.status === GOOGLE_STATUS.login && result.session) {
       return { ok: true, user: saveSession(result.session, "google") };
     }
@@ -90,6 +93,9 @@ export const signInWithGoogle = async (): Promise<GoogleResult> => {
     return { ok: false, reason: "failed" };
   } catch (error) {
     const apiError = toApiError(error);
+    // 시간 초과여도 서버는 처리를 끝냈을 수 있다. 다시 누르면 Google 계정을 새로 골라 새 ID 토큰으로
+    // 다시 묻고, 서버가 그때 상태(가입 필요·로그인)를 알려 주므로 정상 흐름으로 이어진다
+    if (apiError.isTimeout) return { ok: false, reason: "timeout" };
     if (apiError.code === EMAIL_ACCOUNT_EXISTS) return { ok: false, reason: "emailAccount" };
     const suspension =
       apiError.code === ACCOUNT_UNAVAILABLE ? parseSuspension(apiError.data) : undefined;

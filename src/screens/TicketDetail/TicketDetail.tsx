@@ -20,6 +20,7 @@ import TicketPass from "@/features/ticket/components/TicketPass";
 import TicketProgress from "@/features/ticket/components/TicketProgress";
 import { useCancelTicket, useReceiveTicket } from "@/features/ticket/hooks/useTicketMutations";
 import useTicketQuery, {
+  isRefreshingOutdated,
   toServerId,
   useTicketPayment,
 } from "@/features/ticket/hooks/useTicketQuery";
@@ -662,7 +663,10 @@ function TicketBody({ ticket, onRefresh }: { ticket: Ticket; onRefresh: () => vo
 export default function TicketDetail() {
   const t = useT();
   const { ticketId = "" } = useLocalSearchParams<{ ticketId: string }>();
-  const { data: ticket, isPending, isError, refetch } = useTicketQuery(ticketId);
+  const query = useTicketQuery(ticketId);
+  const { data: ticket, isPending, isError, refetch } = query;
+  // 오래된 캐시를 다시 받는 중이면 예전 상태 대신 불러오는 모양을 보여 준다
+  const outdated = isRefreshingOutdated(query);
 
   return (
     <SafeAreaView edges={["top", "bottom"]} className="flex-1 bg-paper">
@@ -691,7 +695,7 @@ export default function TicketDetail() {
           <Text className="text-[14px] text-sub">뱃표를 불러오지 못했어요</Text>
           <CenterButton label="다시 시도" className="mt-4" onPress={() => refetch()} />
         </View>
-      ) : isPending && toServerId(ticketId) !== undefined ? (
+      ) : (isPending && toServerId(ticketId) !== undefined) || outdated ? (
         <View className="gap-4 px-5 pt-3">
           <Skeleton height={168} radius={16} />
           <Skeleton height={320} radius={12} />

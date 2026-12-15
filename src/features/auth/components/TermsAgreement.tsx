@@ -14,6 +14,8 @@ interface TermsAgreementProps {
   agreed: string[];
   onChange: (agreed: string[]) => void;
   loading?: boolean;
+  // 불러오는 중이 오래 이어지면 다시 불러오기를 함께 보여 준다
+  slow?: boolean;
   failed?: boolean;
   onRetry?: () => void;
   title?: string;
@@ -25,6 +27,7 @@ export default function TermsAgreement({
   agreed,
   onChange,
   loading = false,
+  slow = false,
   failed = false,
   onRetry,
   title = "약관에 동의해 주세요",
@@ -40,7 +43,16 @@ export default function TermsAgreement({
     <View>
       <Text className="font-bold text-[20px]">{title}</Text>
       <Text className="mt-1.5 text-[13px] text-sub">{description}</Text>
-      {loading && <Text className="mt-5 text-[13px] text-sub">약관을 불러오고 있어요</Text>}
+      {loading && !slow && (
+        <Text className="mt-5 text-[13px] text-sub">약관을 불러오고 있어요</Text>
+      )}
+      {loading && slow && (
+        <Pressable onPress={onRetry} hitSlop={6} className="mt-5 self-start py-1">
+          <Text className="text-[13px] text-terra underline">
+            약관을 불러오는 데 시간이 걸리고 있어요 · 다시 불러오기
+          </Text>
+        </Pressable>
+      )}
       {failed && (
         <Pressable onPress={onRetry} hitSlop={6} className="mt-5 self-start py-1">
           <Text className="text-[13px] text-terra underline">

@@ -33,9 +33,15 @@ export class ApiError extends Error {
   get isNetworkError() {
     return this.status === 0;
   }
+
+  // 응답을 기다리다 시간 초과 (서버는 처리를 끝냈을 수도 있다)
+  get isTimeout() {
+    return this.code === TIMEOUT_ERROR_CODE;
+  }
 }
 
 export const NETWORK_ERROR_CODE = "NETWORK_ERROR";
+export const TIMEOUT_ERROR_CODE = "TIMEOUT";
 
 // Retry-After 는 남은 초(예: "1800") 또는 HTTP 날짜 형식으로 올 수 있다
 const parseRetryAfter = (value: unknown) => {
@@ -57,7 +63,12 @@ export const toApiError = (error: unknown): ApiError => {
   if (isAxiosError<Partial<BaseResponse<unknown>>>(error)) {
     const response = error.response;
     if (!response) {
-      return new ApiError({ status: 0, code: NETWORK_ERROR_CODE, message: error.message });
+      const timedOut = error.code === "ECONNABORTED" || error.code === "ETIMEDOUT";
+      return new ApiError({
+        status: 0,
+        code: timedOut ? TIMEOUT_ERROR_CODE : NETWORK_ERROR_CODE,
+        message: error.message,
+      });
     }
 
     return new ApiError({

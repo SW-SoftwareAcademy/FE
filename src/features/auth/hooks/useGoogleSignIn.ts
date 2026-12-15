@@ -1,5 +1,5 @@
 import { router, useLocalSearchParams } from "expo-router";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { signInWithGoogle } from "@/features/auth/api/googleApi";
 import useFinishSignIn from "@/features/auth/hooks/useFinishSignIn";
 import type { Suspension } from "@/features/auth/lib/suspension";
@@ -10,11 +10,17 @@ export default function useGoogleSignIn() {
   const [checking, setChecking] = useState(false);
   const [suspension, setSuspension] = useState<Suspension>();
   const finish = useFinishSignIn();
+  // 진행 중 다시 누르면 무시한다 (두 번째 계정 선택 창이 IN_PROGRESS 로 '취소' 안내를 띄우지 않게)
+  const running = useRef(false);
 
   const start = async () => {
+    if (running.current) return;
+    running.current = true;
     setChecking(true);
-    const result = await signInWithGoogle();
-    setChecking(false);
+    const result = await signInWithGoogle().finally(() => {
+      running.current = false;
+      setChecking(false);
+    });
 
     if (result.ok) {
       finish(result.user);
@@ -34,6 +40,10 @@ export default function useGoogleSignIn() {
     }
     if (result.reason === "suspended") {
       setSuspension(result.suspension);
+      return;
+    }
+    if (result.reason === "timeout") {
+      useToastStore.getState().show("응답이 늦어지고 있어요 · 잠시 후 다시 시도해 주세요");
       return;
     }
     if (result.reason === "emailAccount") {

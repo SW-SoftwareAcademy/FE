@@ -4,6 +4,7 @@ import type { Ticket, TicketStatus, TicketTab } from "@/features/ticket/types";
 import { useGetMyParticipationsInfinite } from "@/shared/api/generated/boat-ticket/boat-ticket";
 import type { TicketListItemDisplayState as ItemDisplayState } from "@/shared/api/generated/model";
 import { flattenPages, pageInfiniteOptions } from "@/shared/api/pagination";
+import { STALE_TIME } from "@/shared/api/queryClient";
 import { useSessionStore } from "@/shared/stores/sessionStore";
 
 const TAB_PARAM = { active: "ACTIVE", past: "PAST" } as const;
@@ -16,7 +17,15 @@ export function useMyTicketList(tab: TicketTab) {
   const isLoggedIn = useSessionStore((state) => state.isLoggedIn);
   const query = useGetMyParticipationsInfinite(
     { tab: TAB_PARAM[tab] },
-    { query: { ...pageInfiniteOptions, enabled: isLoggedIn } },
+    {
+      query: {
+        ...pageInfiniteOptions,
+        enabled: isLoggedIn,
+        // 결제 대기·탑승 중 같은 상태가 자주 바뀐다. 앱으로 돌아오면 늘 다시 받는다
+        staleTime: STALE_TIME.short,
+        refetchOnWindowFocus: "always",
+      },
+    },
   );
   const pages = query.data?.pages;
 

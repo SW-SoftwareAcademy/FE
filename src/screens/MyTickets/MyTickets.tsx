@@ -1,5 +1,5 @@
-import { router, useLocalSearchParams } from "expo-router";
-import { type ReactNode, useState } from "react";
+import { router, useFocusEffect, useLocalSearchParams } from "expo-router";
+import { type ReactNode, useCallback, useRef, useState } from "react";
 import { type NativeScrollEvent, ScrollView, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import GuestPrompt from "@/features/auth/components/GuestPrompt";
@@ -256,6 +256,15 @@ function ActiveTickets({ list }: { list: TicketList }) {
 
 function TabBody({ tab }: { tab: TicketTab }) {
   const list = useMyTicketList(tab);
+  const { refetch } = list;
+  // 뱃표 탭에 다시 들어오면(다른 화면·탭에 다녀옴) 상태를 새로 받는다. 처음 들어올 때는 이미 받고 있다
+  const focusedBefore = useRef(false);
+  useFocusEffect(
+    useCallback(() => {
+      if (focusedBefore.current) void refetch();
+      focusedBefore.current = true;
+    }, [refetch]),
+  );
 
   if (list.isError) return <ErrorState onRetry={() => list.refetch()} />;
   if (list.isPending) return <TicketSkeleton />;
