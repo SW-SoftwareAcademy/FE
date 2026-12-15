@@ -2,14 +2,10 @@
 // (Circle · Base Sepolia 테스트넷)을, 없으면 기존 mock 을 쓴다. 실제 지갑은 이메일 인증으로 로그인해야 보인다.
 import { useEffect, useMemo } from "react";
 import { usePaymentMethodStore } from "@/features/coproduction/store/paymentMethodStore";
-import {
-  useCircleBalanceQuery,
-  useCircleTransactionsQuery,
-  useCircleWalletQuery,
-} from "@/features/web3/hooks/useCircleWallet";
+import { useCircleBalanceQuery, useCircleWalletQuery } from "@/features/web3/hooks/useCircleWallet";
 import { unitsToDisplayNumber } from "@/features/web3/lib/usdcUnits";
 import { useCircleSessionStore } from "@/features/web3/store/circleSessionStore";
-import { toWalletTx } from "@/features/wallet/lib/toWalletTx";
+import { useLocalTxStore } from "@/features/wallet/store/localTxStore";
 import { useWalletStore } from "@/features/wallet/store/walletStore";
 import type { WalletTx } from "@/features/wallet/types";
 import { isWeb3Enabled } from "@/shared/lib/env";
@@ -26,7 +22,6 @@ export default function useWalletView() {
 
   const walletQuery = useCircleWalletQuery();
   const balanceQuery = useCircleBalanceQuery();
-  const txQuery = useCircleTransactionsQuery();
 
   const balance = balanceQuery.data ? unitsToDisplayNumber(balanceQuery.data.amount) : 0;
   const address = walletQuery.data?.address;
@@ -36,10 +31,16 @@ export default function useWalletView() {
     if (live && connected && address) syncWallet({ address, balance });
   }, [live, connected, address, balance, syncWallet]);
 
-  const liveTxs = useMemo(
-    () => (txQuery.data?.content ?? []).map(toWalletTx).filter((tx): tx is WalletTx => tx !== null),
-    [txQuery.data],
+  // 서버 거래 내역 API 가 새 지갑에서 실패해(백엔드 확인 중) 이 기기에서 본 잔액 변화로 기록을 만든다
+  const observe = useLocalTxStore((state) => state.observe);
+  const ledger = useLocalTxStore((state) =>
+    address ? state.ledgers[address.toLowerCase()] : undefined,
   );
+  useEffect(() => {
+    if (live && connected && address && balanceQuery.data) observe(address, balance);
+  }, [live, connected, address, balance, balanceQuery.data, observe]);
+  const liveTxs = useMemo(() => ledger?.txs ?? [], [ledger]);
+  // 서버 거래 내역(useCircleTransactionsQuery · toWalletTx)은 백엔드 수정 뒤 다시 연결한다
 
   if (!live) {
     return {
@@ -63,12 +64,11 @@ export default function useWalletView() {
     // EOA 지갑이라 테스트 ETH(가스비)가 없으면 결제 거래를 보낼 수 없다
     gasEmpty: balanceQuery.data ? balanceQuery.data.gasAmount === "0" : false,
     txs: liveTxs,
-    loading: connected && (walletQuery.isPending || balanceQuery.isPending || txQuery.isPending),
-    error: walletQuery.error ?? balanceQuery.error ?? txQuery.error,
+    loading: connected && (walletQuery.isPending || balanceQuery.isPending),
+    error: walletQuery.error ?? balanceQuery.error,
     refetch: () => {
       void walletQuery.refetch();
       void balanceQuery.refetch();
-      void txQuery.refetch();
     },
   };
 }
