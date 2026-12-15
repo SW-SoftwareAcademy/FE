@@ -1,6 +1,6 @@
 import { router, useLocalSearchParams } from "expo-router";
 import { ChevronLeft } from "lucide-react-native";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { KeyboardAvoidingView, Platform, Pressable, ScrollView, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { loginWithEmail } from "@/features/auth/api/loginApi";
@@ -12,6 +12,7 @@ import SuspendedDialog from "@/features/auth/components/SuspendedDialog";
 import { LOGIN_LOCK_COUNT, LOGIN_LOCK_MINUTES } from "@/features/auth/constants";
 import useFinishSignIn from "@/features/auth/hooks/useFinishSignIn";
 import useGoogleSignIn from "@/features/auth/hooks/useGoogleSignIn";
+import { prefetchSignupTerms } from "@/features/auth/hooks/useSignupTerms";
 import type { Suspension } from "@/features/auth/lib/suspension";
 import { isEmail } from "@/features/auth/lib/validators";
 import ConfirmDialog from "@/shared/components/ui/ConfirmDialog";
@@ -45,6 +46,11 @@ export default function Login() {
   const canSubmit = isEmail(email) && password.length > 0;
   const canGoBack = params.back === "1" && router.canGoBack();
 
+  // 가입 약관은 고정 값이라 로그인 화면에서 미리 받아 둔다 (가입 마지막 단계에서 기다리지 않게)
+  useEffect(() => {
+    prefetchSignupTerms();
+  }, []);
+
   const submit = async () => {
     setLoading(true);
     setError(undefined);
@@ -57,6 +63,10 @@ export default function Login() {
     }
     if (result.reason === "network") {
       useToastStore.getState().show("연결이 불안정해요. 잠시 후 다시 시도해 주세요");
+      return;
+    }
+    if (result.reason === "timeout") {
+      useToastStore.getState().show("응답이 늦어지고 있어요 · 잠시 후 다시 시도해 주세요");
       return;
     }
     setPassword("");

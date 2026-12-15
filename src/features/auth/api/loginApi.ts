@@ -1,6 +1,7 @@
 import { saveSession } from "@/features/auth/lib/session";
 import { parseSuspension, type Suspension } from "@/features/auth/lib/suspension";
 import { toApiError } from "@/shared/api/apiError";
+import { AUTH_TIMEOUT_MS } from "@/shared/api/client";
 import { login } from "@/shared/api/generated/auth/auth";
 import type { SessionUser } from "@/shared/stores/sessionStore";
 
@@ -14,14 +15,15 @@ export type LoginResult =
   | { ok: true; user: SessionUser }
   | { ok: false; reason: "locked"; retryAfterSeconds?: number }
   | { ok: false; reason: "suspended"; message?: string; suspension?: Suspension }
-  | { ok: false; reason: "wrong" | "network" | "other"; message?: string };
+  | { ok: false; reason: "wrong" | "network" | "timeout" | "other"; message?: string };
 
 export const loginWithEmail = async (email: string, password: string): Promise<LoginResult> => {
   try {
-    const session = await login({ email: email.trim(), password });
+    const session = await login({ email: email.trim(), password }, { timeout: AUTH_TIMEOUT_MS });
     return { ok: true, user: saveSession(session, "email") };
   } catch (error) {
     const apiError = toApiError(error);
+    if (apiError.isTimeout) return { ok: false, reason: "timeout" };
     if (apiError.isNetworkError || apiError.status >= 500) return { ok: false, reason: "network" };
     if (apiError.code === LOCKED || apiError.status === 429) {
       return { ok: false, reason: "locked", retryAfterSeconds: apiError.retryAfterSeconds };

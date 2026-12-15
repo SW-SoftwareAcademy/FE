@@ -1,10 +1,13 @@
 import { toApiError } from "@/shared/api/apiError";
+import { AUTH_TIMEOUT_MS } from "@/shared/api/client";
 import {
   checkName,
   confirmEmailVerification,
+  login,
   sendEmailVerification,
+  signUp,
 } from "@/shared/api/generated/auth/auth";
-import { CheckNameMemberType } from "@/shared/api/generated/model";
+import { CheckNameMemberType, type SignUpRequest } from "@/shared/api/generated/model";
 
 // 인증번호 확인 에러 코드 (Notion 명세)
 const CODE_WRONG = "AUTH400_03"; // 틀림: data.failedAttempts·maxAttempts (발송 이력이 없으면 data null)
@@ -85,4 +88,35 @@ export const verifyEmailCode = async (email: string, code: string): Promise<Code
     }
     return { ok: false, reason: "other", message: apiError.message };
   }
+};
+
+// 가입 요청 결과가 이 코드면, 앞서 시간 초과된 요청을 서버가 이미 끝낸 것일 수 있다
+const DONE_BEFORE_CODES = ["AUTH409_01", "AUTH400_08"]; // 이메일 선점 · 인증 토큰 이미 사용
+
+// 이메일 가입 요청 (가입 화면마다 하나 만든다)
+// 첫 가입은 서버가 회원·지갑 준비까지 해 오래 걸릴 수 있어 넉넉히 기다린다.
+// 그래도 시간 초과되면 서버는 가입을 끝냈을 수 있으니 같은 이메일·비밀번호로 로그인해 이어 간다
+export const createEmailSignup = () => {
+  let timedOut = false;
+
+  return async (request: SignUpRequest) => {
+    try {
+      return await signUp(request, { timeout: AUTH_TIMEOUT_MS });
+    } catch (error) {
+      const apiError = toApiError(error);
+      const maybeDone =
+        apiError.isTimeout || (timedOut && DONE_BEFORE_CODES.includes(apiError.code));
+      if (apiError.isTimeout) timedOut = true;
+      if (!maybeDone) throw error;
+      try {
+        return await login(
+          { email: request.email, password: request.password },
+          { timeout: AUTH_TIMEOUT_MS },
+        );
+      } catch {
+        // 아직 가입 전이면 원래 에러로 안내한다
+        throw error;
+      }
+    }
+  };
 };

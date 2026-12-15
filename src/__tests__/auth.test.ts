@@ -178,7 +178,10 @@ describe("loginWithEmail", () => {
 
     const result = await loginWithEmail(" fan@test.com ", "pw1234567");
 
-    expect(mockedLogin).toHaveBeenCalledWith({ email: "fan@test.com", password: "pw1234567" });
+    expect(mockedLogin).toHaveBeenCalledWith(
+      { email: "fan@test.com", password: "pw1234567" },
+      expect.objectContaining({ timeout: expect.any(Number) }),
+    );
     expect(result).toMatchObject({ ok: true, user: { memberId: 7 } });
     expect(tokenStorage.getRefreshToken()).toBe("refresh");
   });
@@ -192,6 +195,7 @@ describe("loginWithEmail", () => {
     [new ApiError({ status: 401, code: "AUTH401_03", message: "" }), "wrong"],
     [new ApiError({ status: 400, code: "GLOBAL400", message: "email: 형식" }), "other"],
     [new ApiError({ status: 0, code: "NETWORK_ERROR", message: "" }), "network"],
+    [new ApiError({ status: 0, code: "TIMEOUT", message: "" }), "timeout"],
   ])("에러를 화면 상태로 바꾼다 (%#)", async (error, reason) => {
     mockedLogin.mockRejectedValue(error);
 

@@ -27,14 +27,18 @@ interface SessionTokens {
   refreshToken: string;
 }
 
+export const DEFAULT_TIMEOUT_MS = 10000;
+// 로그인·가입은 첫 가입 때 서버가 회원·지갑(Circle) 준비까지 해 10초를 넘길 수 있다
+export const AUTH_TIMEOUT_MS = 40000;
+
 export const axiosInstance = create({
   baseURL: env.apiBaseUrl,
-  timeout: 10000,
+  timeout: DEFAULT_TIMEOUT_MS,
   headers: { "Content-Type": "application/json" },
 });
 
 // 재발급 전용 (인터셉터를 타지 않아 401 무한 반복이 없다)
-const refreshClient = create({ baseURL: env.apiBaseUrl, timeout: 10000 });
+const refreshClient = create({ baseURL: env.apiBaseUrl, timeout: DEFAULT_TIMEOUT_MS });
 
 // 재발급 실패(세션 만료) 시 화면 쪽 정리 (로그아웃 처리·캐시 비우기)는 루트 레이아웃이 등록한다
 let handleSessionExpired: () => void = () => {};

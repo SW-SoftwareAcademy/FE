@@ -16,10 +16,11 @@ import NicknameField from "@/features/auth/components/NicknameField";
 import PrimaryAction from "@/features/auth/components/PrimaryAction";
 import TermsAgreement from "@/features/auth/components/TermsAgreement";
 import { type AgeGroup, PASSWORD_RULE } from "@/features/auth/constants";
+import { createEmailSignup } from "@/features/auth/api/signupApi";
+import useAndroidBack from "@/shared/hooks/useAndroidBack";
 import useCompleteSignup from "@/features/auth/hooks/useCompleteSignup";
 import useSignupTerms from "@/features/auth/hooks/useSignupTerms";
 import { isValidPassword, normalizeName } from "@/features/auth/lib/validators";
-import { signUp } from "@/shared/api/generated/auth/auth";
 import StepHeader from "@/shared/components/layout/StepHeader";
 import ConfirmDialog from "@/shared/components/ui/ConfirmDialog";
 import RadioCard from "@/shared/components/ui/RadioCard";
@@ -58,6 +59,7 @@ export default function Signup() {
     setStep(2);
   });
   const signupTerms = useSignupTerms(type);
+  const [sendSignup] = useState(createEmailSignup);
 
   const emailVerified = verificationToken !== undefined;
   const isArtist = type === "artist";
@@ -95,7 +97,7 @@ export default function Signup() {
       agreed,
       portfolio,
       send: (body) =>
-        signUp({
+        sendSignup({
           ...body,
           email,
           verificationToken: verificationToken ?? "",
@@ -118,6 +120,9 @@ export default function Signup() {
   };
 
   // 기기 뒤로 가기·스와이프도 화면 뒤로 버튼과 같게 처리한다 (가입 요청 중·완료 이동 때는 막지 않음)
+  // 안드로이드 기기 뒤로 가기는 여기서 먼저 받아 끝낸다. 내비게이션까지 가면 화면 제거 막기와
+  // 이중으로 처리돼 확인 창에서 '계속 작성'을 눌러도 화면이 닫히는 일이 있었다
+  useAndroidBack(!loading && !leaving, back);
   usePreventRemove(!loading && !leaving, () => back());
   useEffect(() => {
     if (leaving) router.back();
@@ -215,6 +220,7 @@ export default function Signup() {
               agreed={agreed}
               onChange={setAgreed}
               loading={signupTerms.loading}
+              slow={signupTerms.slow}
               failed={signupTerms.failed}
               onRetry={signupTerms.retry}
             />

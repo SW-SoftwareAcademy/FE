@@ -17,9 +17,11 @@ import NicknameField from "@/features/auth/components/NicknameField";
 import PrimaryAction from "@/features/auth/components/PrimaryAction";
 import TermsAgreement from "@/features/auth/components/TermsAgreement";
 import type { AgeGroup } from "@/features/auth/constants";
+import useAndroidBack from "@/shared/hooks/useAndroidBack";
 import useCompleteSignup from "@/features/auth/hooks/useCompleteSignup";
 import useSignupTerms from "@/features/auth/hooks/useSignupTerms";
 import { normalizeName } from "@/features/auth/lib/validators";
+import { AUTH_TIMEOUT_MS } from "@/shared/api/client";
 import { googleSignup } from "@/shared/api/generated/auth/auth";
 import ConfirmDialog from "@/shared/components/ui/ConfirmDialog";
 import RadioCard from "@/shared/components/ui/RadioCard";
@@ -85,6 +87,9 @@ export default function GoogleSignup() {
   };
 
   // 기기 뒤로 가기·스와이프도 화면 뒤로 버튼과 같게 처리한다 (가입 요청 중·완료 이동 때는 막지 않음)
+  // 안드로이드 기기 뒤로 가기는 여기서 먼저 받아 끝낸다. 내비게이션까지 가면 화면 제거 막기와
+  // 이중으로 처리돼 확인 창에서 '계속 작성'을 눌러도 화면이 닫히는 일이 있었다
+  useAndroidBack(!loading && !leaving, back);
   usePreventRemove(!loading && !leaving, () => back());
   useEffect(() => {
     if (leaving === "back") router.back();
@@ -110,7 +115,8 @@ export default function GoogleSignup() {
       terms: signupTerms.terms,
       agreed,
       portfolio,
-      send: (body) => googleSignup({ ...body, signupToken }),
+      // 첫 가입은 서버가 회원·지갑 준비까지 해 오래 걸릴 수 있어 넉넉히 기다린다
+      send: (body) => googleSignup({ ...body, signupToken }, { timeout: AUTH_TIMEOUT_MS }),
     });
   };
 
@@ -177,6 +183,7 @@ export default function GoogleSignup() {
               agreed={agreed}
               onChange={setAgreed}
               loading={signupTerms.loading}
+              slow={signupTerms.slow}
               failed={signupTerms.failed}
               onRetry={signupTerms.retry}
             />
