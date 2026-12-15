@@ -9,7 +9,6 @@ interface LoginRequiredSheetProps {
   title?: string;
   onClose: () => void;
   onLogin: () => void;
-  onSignUp: () => void;
 }
 
 export default function LoginRequiredSheet({
@@ -17,7 +16,6 @@ export default function LoginRequiredSheet({
   title = "로그인하고 이용해요",
   onClose,
   onLogin,
-  onSignUp,
 }: LoginRequiredSheetProps) {
   return (
     <BottomSheet visible={visible} onClose={onClose}>
@@ -37,8 +35,9 @@ export default function LoginRequiredSheet({
         >
           <Text className="font-bold text-[16px] text-white">로그인</Text>
         </Pressable>
+        {/* 회원가입도 로그인 화면으로 보낸다 (로그인 화면 아래 회원가입 링크로 이어 간다) */}
         <Pressable
-          onPress={onSignUp}
+          onPress={onLogin}
           className="mt-3 h-[52px] items-center justify-center rounded-[10px] border border-navy bg-card"
         >
           <Text className="font-bold text-[16px] text-navy">회원가입</Text>

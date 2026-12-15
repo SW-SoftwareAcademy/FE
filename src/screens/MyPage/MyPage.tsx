@@ -8,6 +8,7 @@ import { useArtistApplyStore } from "@/features/artistApply/store/artistApplySto
 import ModeSwitchCard from "@/features/artistMode/components/ModeSwitchCard";
 import useArtistIdentity from "@/features/artistMode/hooks/useArtistIdentity";
 import GuestPrompt from "@/features/auth/components/GuestPrompt";
+import { goGuestHome } from "@/features/auth/lib/goGuestHome";
 import { logout } from "@/features/auth/lib/session";
 import { usePaymentMethodStore } from "@/features/coproduction/store/paymentMethodStore";
 import ActivityStats from "@/features/mypage/components/ActivityStats";
@@ -61,6 +62,8 @@ function GuestBody() {
       title="로그인하고 내 활동을 확인해요"
       description="뱃표, 지갑, 팔로우한 작가를 한곳에서 볼 수 있어요"
       bottomInset={TAB_BAR_HEIGHT}
+      // 회원가입은 로그인 화면 아래 링크로 들어간다 (로그인 버튼 하나만)
+      signUp={false}
     />
   );
 }
@@ -244,6 +247,8 @@ function MyPageBody({ profile }: { profile: MyProfile }) {
           setLogoutVisible(false);
           logout();
           useToastStore.getState().show("로그아웃했어요");
+          // 로그인 화면 대신 홈(조각보 탭)으로. 비로그인으로 둘러보다 필요할 때 로그인한다
+          goGuestHome();
         }}
       />
     </ScrollView>

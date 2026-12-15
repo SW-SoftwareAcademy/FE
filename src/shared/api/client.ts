@@ -30,6 +30,8 @@ interface SessionTokens {
 export const DEFAULT_TIMEOUT_MS = 10000;
 // 로그인·가입은 첫 가입 때 서버가 회원·지갑(Circle) 준비까지 해 10초를 넘길 수 있다
 export const AUTH_TIMEOUT_MS = 40000;
+// 가입 완료 요청은 서버 처리가 수십 초~몇 분 걸리는 일이 있어 더 넉넉히 기다린다
+export const SIGNUP_TIMEOUT_MS = 120000;
 
 export const axiosInstance = create({
   baseURL: env.apiBaseUrl,

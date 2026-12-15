@@ -10,6 +10,7 @@ import { Platform, View } from "react-native";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import LoginGateHost from "@/features/auth/components/LoginGateHost";
 import SplashOverlay from "@/features/auth/components/SplashOverlay";
+import { goGuestHome } from "@/features/auth/lib/goGuestHome";
 import { clearSession } from "@/features/auth/lib/session";
 import usePushDeviceRegistration from "@/features/notification/hooks/usePushDeviceRegistration";
 import usePushNavigation from "@/features/notification/hooks/usePushNavigation";
@@ -29,10 +30,10 @@ setupForegroundNotification();
 setupReactQueryNative();
 installWebDragScroll();
 
-// 토큰 재발급까지 실패하면 로그아웃 처리 후 로그인 화면으로
+// 토큰 재발급까지 실패하면 로그아웃 처리 후 홈으로 (비로그인으로 둘러보고, 필요할 때 로그인 안내)
 setSessionExpiredHandler(() => {
   clearSession();
-  router.replace("/auth/login");
+  goGuestHome();
 });
 
 // 스플래시 진행 상태 (레이아웃이 다시 만들어져도 유지)
