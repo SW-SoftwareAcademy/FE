@@ -11,7 +11,7 @@ interface GuestPromptProps {
   title: string;
   description: string;
   bottomInset?: number;
-  // false 면 '회원가입' 링크 없이 로그인 버튼만 (회원가입은 로그인 화면 아래 링크로)
+  // true 면 '회원가입' 링크도 함께 (기본은 로그인 버튼만 · 회원가입은 로그인 화면 아래 링크로)
   signUp?: boolean;
 }
 
@@ -19,7 +19,7 @@ export default function GuestPrompt({
   title,
   description,
   bottomInset = 0,
-  signUp = true,
+  signUp = false,
 }: GuestPromptProps) {
   return (
     <View

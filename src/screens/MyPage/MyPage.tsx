@@ -62,8 +62,6 @@ function GuestBody() {
       title="로그인하고 내 활동을 확인해요"
       description="뱃표, 지갑, 팔로우한 작가를 한곳에서 볼 수 있어요"
       bottomInset={TAB_BAR_HEIGHT}
-      // 회원가입은 로그인 화면 아래 링크로 들어간다 (로그인 버튼 하나만)
-      signUp={false}
     />
   );
 }
