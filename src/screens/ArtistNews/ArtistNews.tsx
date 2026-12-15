@@ -118,7 +118,7 @@ export default function ArtistNews() {
                       : newsListTarget(
                           data.stories,
                           "ships",
-                          data.openItems.map((item) => item.artistName),
+                          data.openItems.map((item) => item.artistId),
                         ),
                   )
                 }

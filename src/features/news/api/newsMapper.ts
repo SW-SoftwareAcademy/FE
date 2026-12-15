@@ -67,6 +67,7 @@ const isSurvey = (item: OpenItemDto): item is PostFeedOpenSurvey => item.type ==
 export const toOpenItem = (item: OpenItemDto): OpenItem => {
   const base = {
     title: translated(item.translation, "title", item.title) ?? "",
+    artistId: item.artistId != null ? String(item.artistId) : "",
     artistName: item.artistName ?? "",
     image: toImage(item.thumbnailUrl),
     dDay: Math.max(0, daysUntil(item.deadline) ?? 0),

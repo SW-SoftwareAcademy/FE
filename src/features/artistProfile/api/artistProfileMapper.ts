@@ -254,4 +254,6 @@ export const toArtistReview = (review: ArtistReviewDto): ArtistReview => ({
   helpfulCount: review.helpfulCount ?? 0,
   helpful: review.helpful,
   photos: review.imageUrls?.length ? review.imageUrls : undefined,
+  // 내 후기 배지 (서버 구분 필드)
+  mine: review.mine ?? false,
 });

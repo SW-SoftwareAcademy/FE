@@ -24,7 +24,11 @@ import useTicketQuery, {
   toServerId,
   useTicketPayment,
 } from "@/features/ticket/hooks/useTicketQuery";
-import { ticketCountryLabel, toEscrowTerms } from "@/features/ticket/lib/toTicket";
+import {
+  ticketCountryLabel,
+  toEscrowTerms,
+  withRefundDisplay,
+} from "@/features/ticket/lib/toTicket";
 import type { Ticket } from "@/features/ticket/types";
 import type { TicketRefund } from "@/shared/api/generated/model";
 import usePaymentRecheck from "@/features/ticket/hooks/usePaymentRecheck";
@@ -372,7 +376,8 @@ function TicketBody({ ticket, onRefresh }: { ticket: Ticket; onRefresh: () => vo
   const displayAmountText =
     formatPriceDisplay(paymentQuery.data?.displayAmounts?.totalAmount) ?? ticket.paymentAmountText;
   const amountText = displayAmountText ?? formatWon(amount);
-  const ended = END_MESSAGE[status]?.(ticket, { refunded, t });
+  // 환불 금액은 결제 조회의 표시 통화 금액(refund.displayAmount)을 먼저 쓴다
+  const ended = END_MESSAGE[status]?.(withRefundDisplay(ticket, refund), { refunded, t });
   const trackingUrl = meta.trackingUrl;
   const showProgress = !ended;
   const receiptId = ticket.payment?.method === "card" ? ticket.payment.paymentId : undefined;
@@ -543,7 +548,7 @@ function TicketBody({ ticket, onRefresh }: { ticket: Ticket; onRefresh: () => vo
                       goal:
                         item.goalAmount !== undefined
                           ? t("(목표 {{amount}}{{rate}})", {
-                              amount: formatWon(item.goalAmount),
+                              amount: item.goalAmountText ?? formatWon(item.goalAmount),
                               rate:
                                 item.achievementRate !== undefined
                                   ? ` · ${item.achievementRate}%`

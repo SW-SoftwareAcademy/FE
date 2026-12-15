@@ -3,11 +3,10 @@ import type { PaymentReminderResult } from "@/shared/api/generated/model/payment
 import { parseServerDate } from "@/shared/api/serverDate";
 import { tr } from "@/shared/i18n";
 
-// 결제 다시 알리기 결과의 실제 수신 인원 (명세의 recipientCount, 없으면 notifiedCount·sentCount)
-export const reminderRecipientCount = (result: PaymentReminderResult) => {
-  const raw = result as PaymentReminderResult & { recipientCount?: number | null };
-  return raw.recipientCount ?? result.notifiedCount ?? result.sentCount ?? undefined;
-};
+// 결제 다시 알리기 결과의 알림 대상 인원 (서버 recipientCount · 중복 없는 회원 수).
+// 예전 서버 응답에만 남은 notifiedCount·sentCount 는 recipientCount 가 없을 때만 본다
+export const reminderRecipientCount = (result: PaymentReminderResult) =>
+  result.recipientCount ?? result.notifiedCount ?? result.sentCount ?? undefined;
 
 // 0명이면 보낸 것처럼 말하지 않는다 (0명 요청은 서버가 쿨다운을 쓰지 않는다)
 export const reminderResultMessage = (result: PaymentReminderResult) => {

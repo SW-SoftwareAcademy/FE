@@ -6,18 +6,22 @@ export type NewsListTarget =
 
 // 소식 '모두 보기' 로 이동할 곳
 // 항목이 모두 한 작가 것이면 그 작가 프로필의 게시물·나룻배 목록, 아니면 팔로잉 작가 목록에서 작가를 고르게 한다
-// artistNames 가 없으면 팔로우 작가 전체를 기준으로 본다
-// (피드의 열린 항목에는 작가 이름만 있어서 팔로우 작가 줄의 이름으로 작가 id 를 찾는다)
+// artistIds(피드 열린 항목의 서버 artistId)가 없으면 팔로우 작가 전체를 기준으로 본다
 export const newsListTarget = (
   stories: FollowingStory[],
   tab: "posts" | "ships",
-  artistNames?: string[],
+  artistIds?: string[],
 ): NewsListTarget => {
-  const names = artistNames && new Set(artistNames);
-  const candidates = names ? stories.filter((story) => names.has(story.name)) : stories;
-  const single = candidates.length === 1 && (!names || names.size === 1);
+  if (artistIds) {
+    const ids = new Set(artistIds);
+    const [only] = ids;
+    // artistId 가 빠진 항목이 있으면 어느 작가인지 몰라 팔로잉 목록으로 보낸다
+    return ids.size === 1 && only
+      ? { pathname: "/artists/[artistId]", params: { artistId: only, tab } }
+      : { pathname: "/following" };
+  }
 
-  return single
-    ? { pathname: "/artists/[artistId]", params: { artistId: candidates[0].artistId, tab } }
+  return stories.length === 1 && stories[0].artistId
+    ? { pathname: "/artists/[artistId]", params: { artistId: stories[0].artistId, tab } }
     : { pathname: "/following" };
 };

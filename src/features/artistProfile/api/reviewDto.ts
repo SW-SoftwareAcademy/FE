@@ -37,6 +37,8 @@ export interface ArtistReviewDto {
   helpful?: boolean;
   // 후기 사진 (서버 REVIEW_IMAGE 주소)
   imageUrls?: string[];
+  // 로그인한 본인이 쓴 후기인지 (비로그인은 false)
+  mine?: boolean;
   // 작성 글 번역 (content)
   translation?: TranslationBlock;
 }

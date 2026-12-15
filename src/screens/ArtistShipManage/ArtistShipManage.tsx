@@ -194,7 +194,7 @@ export default function ArtistShipManage() {
   const statusChange = useChangeShipStatus(shipId);
   const shipDate = useChangeShipDate(shipId);
   const sample = useCompleteSample(shipId);
-  // 결제 대기 수량·다시 알리기 가능 여부(canRemind)는 작가 홈 할 일 응답에 있다
+  // 결제 대기 수량·결제 기한은 작가 홈 할 일 응답에서 함께 본다 (다시 알리기 가능 여부는 관리 상세 canRemind 우선)
   const { data: home } = useArtistHomeQuery();
   const remindTodo = home?.payingShip?.id === shipId ? home.payingShip : undefined;
   const sending = useRef(false);
@@ -249,7 +249,7 @@ export default function ArtistShipManage() {
     !ship.paymentExpired &&
     canSendReminder({
       pendingPeople: ship.pendingPeople,
-      canRemind: remindTodo?.canRemind,
+      canRemind: ship.canRemind ?? remindTodo?.canRemind,
       paymentDeadline: remindTodo?.paymentDeadline,
       nextReminderAvailableAt: nextReminder,
     });

@@ -5,6 +5,7 @@
  * 한국 문화 기반 굿즈 공동제작 플랫폼 JOGAKBO의 API 문서
  * OpenAPI spec version: v1
  */
+import type { PriceDisplay } from "./priceDisplay";
 import type { TicketRefundAccount } from "./ticketRefundAccount";
 import type { TicketRefundCompletionMethod } from "./ticketRefundCompletionMethod";
 import type { TicketRefundReason } from "./ticketRefundReason";
@@ -22,6 +23,8 @@ export interface TicketRefund {
   reason?: TicketRefundReason;
   /** 환불 금액(원). 결제 합계 전액 */
   amount?: number;
+  /** 회원 표시 통화로 환산한 환불 참고 금액. 실제 카드 취소/체인 통화는 바꾸지 않습니다 */
+  displayAmount?: PriceDisplay;
   /**
    * CARD_CANCEL 카드 취소, BANK_TRANSFER 계좌이체, USDC_ESCROW 체인 환불. 완료 전 null
    * @nullable

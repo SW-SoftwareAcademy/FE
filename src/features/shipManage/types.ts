@@ -81,4 +81,6 @@ export interface ManagedShip {
   canShip: boolean;
   allowedActions: string[];
   nextReminderAvailableAt?: string;
+  // 서버 canRemind (관리 상세). 없으면 홈 할 일 값으로 대신한다
+  canRemind?: boolean;
 }

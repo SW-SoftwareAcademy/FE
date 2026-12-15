@@ -61,6 +61,9 @@ export interface TicketItem {
   achievementRate?: number;
   fundedAmount?: number;
   goalAmount?: number;
+  // 서버가 표시 통화로 환산한 목표 · 모은 금액 문구 (뱃표 상세만). 없으면 원화로 보여 준다
+  goalAmountText?: string;
+  fundedAmountText?: string;
   daysLeft?: number;
   remainingLabel?: string;
   paidPeople?: number;

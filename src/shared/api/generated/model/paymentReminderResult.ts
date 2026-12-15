@@ -14,4 +14,6 @@ export interface PaymentReminderResult {
   sentAt?: string;
   nextReminderAvailableAt?: string;
   nextAvailableAt?: string;
+  /** 인앱 결제 알림 저장 대상의 중복 제거 회원 수. FCM 기기 수신 보장은 아닙니다 */
+  recipientCount?: number;
 }

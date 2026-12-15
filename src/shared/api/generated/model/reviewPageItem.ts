@@ -20,5 +20,7 @@ export interface ReviewPageItem {
   helpfulCount?: number;
   helpful?: boolean;
   imageUrls?: string[];
+  /** 로그인한 활성 회원 본인이 작성한 후기인지. 비로그인은 false */
+  mine?: boolean;
   translation?: TranslationBlock;
 }

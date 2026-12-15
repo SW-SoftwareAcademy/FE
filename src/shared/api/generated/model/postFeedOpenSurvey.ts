@@ -13,6 +13,7 @@ export interface PostFeedOpenSurvey {
   surveyId?: number;
   title?: string;
   artistName?: string;
+  artistId?: number;
   thumbnailUrl?: string;
   deadline?: string;
   respondentCount?: number;

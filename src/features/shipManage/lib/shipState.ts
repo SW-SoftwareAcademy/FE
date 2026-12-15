@@ -130,6 +130,8 @@ export const toManagedShip = (detail: StudioProjectDetail): ManagedShip => {
     canShip: detail.production?.canShip ?? false,
     allowedActions: detail.allowedActions ?? [],
     nextReminderAvailableAt: detail.nextReminderAvailableAt ?? undefined,
+    // 지금 결제 다시 알리기를 보낼 수 있는지 (서버가 미결제 대상·기한·12시간 간격을 함께 판단)
+    canRemind: detail.canRemind,
   };
 };
 
