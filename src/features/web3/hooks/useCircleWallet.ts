@@ -7,6 +7,7 @@ import { STALE_TIME } from "@/shared/api/queryClient";
 import { isWeb3Enabled } from "@/shared/lib/env";
 import { type CircleWalletInfo, walletApi } from "@/features/web3/api/walletApi";
 import { circleSdk } from "@/features/web3/lib/circleSdk";
+import { waitForWallet } from "@/features/web3/lib/waitForWallet";
 import { useCircleSessionStore } from "@/features/web3/store/circleSessionStore";
 
 export const web3Keys = {
@@ -63,6 +64,8 @@ export const useConnectCircleWallet = () => {
       const init = await walletApi.initialize();
       if (!init.alreadyInitialized && init.challengeId) {
         await circleSdk.execute(session, [init.challengeId]);
+        // Circle 은 PIN 설정이 끝난 뒤 지갑을 비동기로 만든다 → 바로 조회하면 404 라 잠깐씩 다시 본다
+        return waitForWallet(walletApi.me);
       }
       return walletApi.me();
     },
