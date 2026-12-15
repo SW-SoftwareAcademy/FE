@@ -1,7 +1,7 @@
 // 뱃표 상세의 '안전결제' 영역: 체인 기준 상태 · 거래 링크 · 환불받기 / 구매확정 / 문제 신고
 // 기존 뱃표 상세의 안내 상자 · 버튼 · 시트 모양을 그대로 쓴다 (새 디자인 없음)
 import { router } from "expo-router";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Linking, Pressable, TextInput, View } from "react-native";
 import type { EscrowStatus } from "@/features/web3/api/escrowApi";
 import {
@@ -11,6 +11,7 @@ import {
   useOpenDispute,
 } from "@/features/web3/hooks/useEscrow";
 import { describeEscrow } from "@/features/web3/lib/escrowText";
+import { refreshParticipations, watchEscrowPaid } from "@/features/web3/lib/watchEscrowPaid";
 import { isCanceled, web3ErrorMessage } from "@/features/web3/lib/web3ErrorMessage";
 import BottomSheet from "@/shared/components/ui/BottomSheet";
 import Button from "@/shared/components/ui/Button";
@@ -87,6 +88,21 @@ export default function EscrowSection({
   const dispute = useOpenDispute(participationId);
   const demo = useDemoOperate(participationId);
   const [sheet, setSheet] = useState<"refund" | "receipt" | "dispute" | null>(null);
+  const pendingKind = status?.pending?.kind;
+  const chainState = status?.state;
+
+  // 블록체인 확인 중(결제)이면 서버가 뱃표를 결제 완료로 바꿀 때까지 짧게 다시 읽는다
+  useEffect(() => {
+    if (pendingKind === "DEPOSIT") watchEscrowPaid(participationId);
+  }, [pendingKind, participationId]);
+  // 체인 상태가 바뀌면(처음 읽은 값 제외) 뱃표 상세 · 목록 · 결제 대기 배너도 새로 읽는다
+  const seenState = useRef(chainState);
+  useEffect(() => {
+    if (!chainState || seenState.current === chainState) return;
+    const first = seenState.current === undefined;
+    seenState.current = chainState;
+    if (!first) void refreshParticipations();
+  }, [chainState]);
 
   if (!status || status.state === "NONE") return null;
   const text = describeEscrow(status, shipDeadline);

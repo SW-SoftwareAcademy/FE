@@ -14,7 +14,7 @@ export const toBalanceTx = (diff: number, createdAt: string, seq: number): Walle
     ? {
         id: `local-${seq}`,
         kind: "charge",
-        title: "충전 · 테스트 USDC",
+        title: "테스트 USDC",
         caption: "지갑으로 받음",
         amount: diff,
         createdAt,
@@ -22,11 +22,19 @@ export const toBalanceTx = (diff: number, createdAt: string, seq: number): Walle
     : {
         id: `local-${seq}`,
         kind: "payment",
-        title: "결제 · 공동제작 안전결제",
+        title: "공동제작 안전결제",
         caption: "예치",
         amount: diff,
         createdAt,
       };
+
+// 예전 버전이 제목에 붙여 저장한 '충전 · '·'결제 · ' 를 뗀다 (화면이 종류를 앞에 붙임)
+const OLD_PREFIX = /^(충전|결제) · /;
+
+export const cleanLedgerTitles = (ledger: WalletLedger): WalletLedger => ({
+  ...ledger,
+  txs: ledger.txs.map((tx) => ({ ...tx, title: tx.title.replace(OLD_PREFIX, "") })),
+});
 
 export const nextLedger = (ledger: WalletLedger | undefined, balance: number, now: Date) => {
   const current = round2(balance);
